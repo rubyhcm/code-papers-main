@@ -137,33 +137,64 @@
 
 ## 📝 NHẬT KÝ THỰC HIỆN
 
-### 2026-12-16 (Ngày khởi tạo)
+### 2026-12-16 (TASK 1.0 HOÀN THÀNH ✅)
 
 **Công việc:**
 - ✅ Tạo file `TRACKING.md`
 - ✅ Xác nhận tất cả file kế hoạch đã đồng bộ với đề cương S01
-- ⬜ Chưa bắt đầu TASK 1.0
+- ✅ **TASK 1.0 (HOÀN THÀNH 100%):**
+  - ✅ Tạo cấu trúc thư mục dự án (theo mục 2.1)
+  - ✅ Tạo `docs/setup_checklist.md` với hướng dẫn chi tiết
+  - ✅ Cập nhật `.gitignore` (bảo mật + file lớn)
+  - ✅ Tạo thư mục `patches/` cho các sửa đổi baseline
+  - ✅ Khởi tạo `literature/02_papers.bib` (5 bài báo cốt lõi)
+  - ✅ Tạo `env/pricing.json` (OpenAI + OpenRouter pricing)
+  - ✅ Tạo `docs/openrouter_setup.md` (hướng dẫn OpenRouter)
+  - ✅ Tạo test scripts (test_task_1.0_setup.py, test_openrouter.py)
+  - ✅ Setup Kaggle/HuggingFace/OpenRouter (người dùng hoàn tất)
+  - ✅ **ALL TESTS PASSED** (GPU + HF + OpenRouter verified)
 
 **Quyết định:**
-- Sẵn sàng bắt đầu TASK 1.0: Chuẩn bị hạ tầng
+- Chọn Option A: Giữ 3 repo baseline trong `.gitignore`, dùng `patches/` cho sửa đổi
+- Chọn BibTeX thuần (không dùng Zotero GUI)
+- **Chọn OpenRouter** cho testing phase (free models: Nemotron 3 Ultra 550B MoE)
+
+**Infrastructure đã xác nhận:**
+- Kaggle: 2× Tesla T4 (15.64GB each), ~29GB RAM
+- HuggingFace: Mistral-7B-Instruct-v0.2 accessible
+- OpenRouter: nvidia/nemotron-3-ultra-550b-a55b:free working
 
 **Vấn đề:**
-- Không có
+- ⚠️ OpenRouter free models đã thay đổi (Dec 2026): Updated pricing.json
+- ⚠️ Syntax error trong test script: Fixed
 
 **Ghi chú:**
-- Các file kế hoạch v2 đã được rà soát toàn diện
-- Đã kiểm toán lỗi mã nguồn gốc (LightAD, LogFormer, LogRAG)
-- 12 quyết định thiết kế (D1-D12) đã được định nghĩa rõ ràng
+- 🎉 TASK 1.0 acceptance criteria 100% met
+- 💰 Chi phí đến giờ: $0.00 (all free tier)
+- 🚀 Sẵn sàng bắt đầu TASK 1.1
 
 ---
 
 ## 🔥 CÔNG VIỆC ĐANG LÀM
 
-**Hiện tại:** Chưa có task đang thực hiện
+**Hiện tại:** 🎉 TASK 1.0 hoàn thành! Chuẩn bị TASK 1.1
+
+**TASK 1.0 ✅ HOÀN THÀNH 100%:**
+- ✅ Tạo cấu trúc thư mục đầy đủ
+- ✅ Tạo `docs/setup_checklist.md` + `docs/openrouter_setup.md`
+- ✅ Cập nhật `.gitignore` với quy tắc bảo mật
+- ✅ Tạo `patches/` structure + README
+- ✅ Khởi tạo `literature/02_papers.bib`
+- ✅ Tạo `env/pricing.json` (OpenAI + OpenRouter)
+- ✅ Tạo 2 test scripts (full setup + OpenRouter only)
+- ✅ Setup Kaggle/HF/OpenRouter (người dùng hoàn tất)
+- ✅ **ALL TESTS PASSED** (verified with real API calls)
 
 **Kế hoạch tiếp theo:**
-1. TASK 1.0: Chuẩn bị hạ tầng (Kaggle, HuggingFace, OpenAI)
-2. TASK 1.1: Đọc và đối chiếu 3 bài báo gốc
+1. Commit TASK 1.0
+2. Bắt đầu TASK 1.1: Đọc và đối chiếu 3 bài báo gốc (6-8 giờ)
+   - Input: LightAD.pdf, LogFormer.pdf, LogRAG.pdf + mã nguồn
+   - Output: literature/01_core_papers_summary.md
 
 ---
 

@@ -1,8 +1,53 @@
+# Các repo không dùng
 CoLog/*
 FastLogAD/*
-LightAD/*
-LogFormer/*
-LogRAG/*
 Logs2Graph/*
 SemPCA/*
 decuong-copy.md
+
+# Dữ liệu lớn (không commit)
+data/raw/*
+data/parsed/*
+runs/*
+*.npz
+*.parquet
+*.zip
+*.log
+
+# API Keys & Secrets (TUYỆT ĐỐI KHÔNG commit)
+*.key
+*.env
+.env*
+*_token.txt
+*_api_key.txt
+
+# Checkpoints & Models
+*.pth
+*.ckpt
+*.pt
+*.bin
+*.safetensors
+pretrained/
+checkpoints/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Tạm thời
+tmp/
+temp/
+*.tmp
+
+# Note: LightAD/, LogFormer/, LogRAG/ giữ nguyên ignore
+# Các patch sẽ lưu trong patches/ thay thế

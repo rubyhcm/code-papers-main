@@ -1,0 +1,85 @@
+{
+  "pricing_sources": {
+    "openai": "https://openai.com/api/pricing/",
+    "openrouter": "https://openrouter.ai/models"
+  },
+  "last_verified": "2026-12-16",
+  "note": "Xác minh lại giá trước khi chạy thực nghiệm chính thức. Dùng OpenRouter free models để test.",
+  
+  "openai_models": {
+    "gpt-4o-mini-2024-07-18": {
+      "input_per_1m": 0.150,
+      "output_per_1m": 0.600,
+      "unit": "USD",
+      "context_window": 128000,
+      "note": "Model chính cho LogRAG trong luận văn (kế hoạch gốc)"
+    },
+    "gpt-6-luna": {
+      "input_per_1m": 0.1,
+      "output_per_1m": 0.5,
+      "cached_input_per_1m": 0.01,
+      "unit": "USD",
+      "context_window": 1050000,
+      "max_input_tokens": 922000,
+      "max_output_tokens": 128000,
+      "note": "Model mới hơn nếu có (giá giả định)"
+    }
+  },
+  
+  "openrouter_free_models": {
+    "note": "Free models để testing. Không tính phí. Updated Dec 2026.",
+    "last_verified": "2026-12-16",
+    "source": "https://openrouter.ai/collections/free-models",
+    "recommended_for_testing": [
+      {
+        "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "context": 1000000,
+        "params": "55B active / 550B total MoE",
+        "note": "Best reasoning model, 1M context, hybrid Transformer-Mamba"
+      },
+      {
+        "id": "nvidia/nemotron-3.5-super-vl:free",
+        "context": 1000000,
+        "params": "12B active / 120B MoE",
+        "note": "Multimodal (text+image+video), 1M context"
+      },
+      {
+        "id": "google/gemma-4-26b-a4b-it:free",
+        "context": 262000,
+        "params": "3.8B active / 25.2B MoE",
+        "note": "Multimodal, 256K context, function calling"
+      },
+      {
+        "id": "liquid/lfm-3-1.7b:free",
+        "context": 262000,
+        "params": "1.7B",
+        "note": "Compact model, 256K context, good for simple tasks"
+      },
+      {
+        "id": "openrouter/free",
+        "context": "varies",
+        "note": "Auto-router: picks best available free model for each request"
+      }
+    ],
+    "rate_limits": {
+      "unfunded_account": "20 req/min, 50 req/day",
+      "funded_account": "20 req/min, 1000 req/day (after spending $10)"
+    }
+  },
+  
+  "openrouter_paid_models": {
+    "openai/gpt-4o-mini": {
+      "input_per_1m": 0.150,
+      "output_per_1m": 0.600,
+      "unit": "USD",
+      "note": "Giống OpenAI direct, nhưng qua OpenRouter"
+    }
+  },
+  
+  "budget": {
+    "total_usd": 30,
+    "soft_limit_usd": 20,
+    "testing_strategy": "Dùng OpenRouter free models trước, chỉ dùng paid khi ready production",
+    "note": "Đủ cho toàn bộ luận văn (LogRAG gọi LLM ít - 1 lần/unique template)"
+  }
+}
