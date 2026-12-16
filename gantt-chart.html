@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kế hoạch thực hiện Luận văn</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f5f5f5;
+      padding: 30px 20px;
+      color: #333;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: white;
+      padding: 40px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    /* Header */
+    .header {
+      border-bottom: 2px solid #333;
+      padding-bottom: 20px;
+      margin-bottom: 30px;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #666;
+      font-style: italic;
+      margin-bottom: 12px;
+    }
+
+    .info {
+      font-size: 12px;
+      color: #666;
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 25px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid #ddd;
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .legend-box {
+      width: 24px;
+      height: 14px;
+      border-radius: 2px;
+    }
+
+    .box-main { background: #333; }
+    .box-support { background: #999; }
+
+    /* Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      background: #f8f8f8;
+      padding: 12px 8px;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 2px solid #333;
+    }
+
+    th.month {
+      text-align: center;
+      width: 11%;
+    }
+
+    td {
+      padding: 14px 8px;
+      border-bottom: 1px solid #eee;
+      vertical-align: middle;
+    }
+
+    .task-name {
+      font-weight: 500;
+      color: #333;
+    }
+
+    .month-cell {
+      text-align: center;
+      padding: 8px;
+    }
+
+    .bar {
+      height: 24px;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .bar-main {
+      background: #333;
+      color: white;
+    }
+
+    .bar-support {
+      background: #999;
+      color: white;
+    }
+
+    .bar-empty {
+      background: transparent;
+    }
+
+    /* Milestones */
+    .milestone-section {
+      margin-top: 35px;
+      padding-top: 25px;
+      border-top: 2px solid #333;
+    }
+
+    .milestone-section h2 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 15px;
+      color: #333;
+    }
+
+    .milestone-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .milestone-table th {
+      background: #f8f8f8;
+      padding: 10px;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .milestone-table td {
+      padding: 12px 10px;
+      border-bottom: 1px solid #eee;
+      vertical-align: top;
+    }
+
+    .milestone-table td:first-child {
+      font-weight: 600;
+      width: 80px;
+    }
+
+    .milestone-table td:nth-child(2) {
+      width: 200px;
+    }
+
+    @media print {
+      body { background: white; padding: 0; }
+      .container { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Đánh giá thực nghiệm các phương pháp phát hiện bất thường dựa trên dữ liệu log:<br>Từ học máy đến mô hình ngôn ngữ lớn</h1>
+    <div class="subtitle">An Empirical Evaluation of Log-Based Anomaly Detection Methods: From Machine Learning to Large Language Models</div>
+    <div class="info">
+      <span><strong>Thời gian:</strong> 6 tháng</span>
+      <span><strong>Phương pháp:</strong> LightAD, LogFormer, LogRAG</span>
+      <span><strong>Dataset:</strong> HDFS_v1, BGL</span>
+      <span><strong>Môi trường:</strong> Kaggle 2×T4 GPUs</span>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-box box-main"></div>
+      <span>Hoạt động chính</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-box box-support"></div>
+      <span>Hoạt động hỗ trợ</span>
+    </div>
+  </div>
+
+  <!-- Gantt Chart -->
+  <table>
+    <thead>
+      <tr>
+        <th>Nội dung công việc</th>
+        <th class="month">T1</th>
+        <th class="month">T2</th>
+        <th class="month">T3</th>
+        <th class="month">T4</th>
+        <th class="month">T5</th>
+        <th class="month">T6</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="task-name">Tổng quan tài liệu & Dữ liệu log</td>
+        <td class="month-cell"><div class="bar bar-main">Chính</div></td>
+        <td class="month-cell"><div class="bar bar-support">Bổ sung</div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+      </tr>
+
+      <tr>
+        <td class="task-name">Pipeline tiền xử lý log</td>
+        <td class="month-cell"><div class="bar bar-main">Chính</div></td>
+        <td class="month-cell"><div class="bar bar-support">Hoàn tất</div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+      </tr>
+
+      <tr>
+        <td class="task-name">Khung khái niệm phát hiện bất thường</td>
+        <td class="month-cell"><div class="bar bar-support">Chuẩn bị</div></td>
+        <td class="month-cell"><div class="bar bar-main">Chính</div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+      </tr>
+
+      <tr>
+        <td class="task-name">Taxonomy & Môi trường thực nghiệm</td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-main">Chính</div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+      </tr>
+
+      <tr>
+        <td class="task-name">Tái lập 3 phương pháp & Unified pipeline</td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-main">Chính</div></td>
+        <td class="month-cell"><div class="bar bar-support">Kiểm tra</div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+      </tr>
+
+      <tr>
+        <td class="task-name">Benchmark RQ1 & RQ2</td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-main">Chính</div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+      </tr>
+
+      <tr>
+        <td class="task-name">Phân tích RQ3 & RQ4</td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-support">Sơ bộ</div></td>
+        <td class="month-cell"><div class="bar bar-main">Chính</div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+      </tr>
+
+      <tr>
+        <td class="task-name">Đề xuất & Thử nghiệm LogRAG-TG</td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-main">Chính</div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+      </tr>
+
+      <tr>
+        <td class="task-name">Viết luận văn</td>
+        <td class="month-cell"><div class="bar bar-support">Ch 1-2</div></td>
+        <td class="month-cell"><div class="bar bar-support">Ch 3</div></td>
+        <td class="month-cell"><div class="bar bar-support">Ch 3</div></td>
+        <td class="month-cell"><div class="bar bar-support">Ch 4-5</div></td>
+        <td class="month-cell"><div class="bar bar-support">Ch 4-5</div></td>
+        <td class="month-cell"><div class="bar bar-main">Hoàn tất</div></td>
+      </tr>
+
+      <tr>
+        <td class="task-name">Đóng gói mã nguồn & Bảo vệ</td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-empty"></div></td>
+        <td class="month-cell"><div class="bar bar-support">Chuẩn bị</div></td>
+        <td class="month-cell"><div class="bar bar-main">Bảo vệ</div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Milestones -->
+  <div class="milestone-section">
+    <h2>Sản phẩm chính theo thời gian</h2>
+    <table class="milestone-table">
+      <thead>
+        <tr>
+          <th>Thời điểm</th>
+          <th>Sản phẩm</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Cuối T1</td>
+          <td>Dữ liệu & Pipeline</td>
+          <td>Tổng quan tài liệu, pipeline Drain parsing, phân tích 2 datasets, bản nháp Ch 1-2</td>
+        </tr>
+        <tr>
+          <td>Cuối T2</td>
+          <td>Khung khái niệm</td>
+          <td>Taxonomy anomaly detection, môi trường Kaggle sẵn sàng, bản nháp Ch 3</td>
+        </tr>
+        <tr>
+          <td>Cuối T3</td>
+          <td>3 Baselines</td>
+          <td>LightAD, LogFormer, LogRAG (2 LLMs), unified splits, RAG knowledge base</td>
+        </tr>
+        <tr>
+          <td>Cuối T4</td>
+          <td>Benchmark</td>
+          <td>Kết quả RQ1 (P/R/F1/PR-AUC), RQ2 (latency, memory, API cost), kiểm định thống kê</td>
+        </tr>
+        <tr>
+          <td>Cuối T5</td>
+          <td>Phân tích & Cải tiến</td>
+          <td>RQ3 (trade-off), RQ4 (phân loại lỗi), cẩm nang khuyến nghị, LogRAG-TG (proof-of-concept), ablation study, bản nháp Ch 4-5</td>
+        </tr>
+        <tr>
+          <td>Cuối T6</td>
+          <td>Hoàn thành</td>
+          <td>Luận văn hoàn chỉnh, repository mã nguồn, slide bảo vệ</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>
