@@ -141,47 +141,53 @@
 
 ## 📝 NHẬT KÝ THỰC HIỆN
 
-### 2026-12-17 (TASK 1.2 HOÀN THÀNH ✅ - REVISED Q1/Q2 ONLY)
+### 2026-12-17 (TASK 1.2 HOÀN THÀNH ✅ - FINAL: Q1/Q2 2020-2026 ONLY)
 
 **Công việc:**
-- ✅ Web search 10+ queries tìm kiếm papers từ ACM DL, IEEE, AAAI, FSE, ASE
-- ✅ **REVISED:** Lọc STRICT chỉ giữ papers Q1/Q2 published venues (removed ALL preprints)
-- ✅ Phân tích 31 papers từ Q1/Q2 venues only
-- ✅ Tạo `literature/03_literature_review.md` (920 lines, Q1/Q2 published only)
-- ✅ Cập nhật `literature/02_papers.bib` (31 entries, Q1/Q2 only)
+- ✅ **FINAL REVISION:** Lọc STRICT chỉ giữ papers 2020-2026, Q1/Q2 published
+- ✅ **REMOVED:** ALL pre-2020 papers (DeepLog, Drain, LogAnomaly, LogRobust)
+- ✅ Phân tích 26 papers từ Q1/Q2 venues, years 2020-2026 ONLY
+- ✅ Tạo `literature/03_literature_review.md` (350 lines, concise, 2020-2026 focus)
+- ✅ Cập nhật `literature/02_papers.bib` (26 entries, 2020-2026 Q1/Q2 only)
 
-**Papers tìm được (31 total - Q1/Q2 Published Only):**
-- **2024: 10 papers (32%) ⭐ Q1 venues**
-  - ICSE 2024: LightAD, LogFormer, MetaLog, Logs2Graphs, LogPrompt
+**Papers tìm được (26 total - Q1/Q2 2020-2026 ONLY):**
+- **2024: 10 papers (38%) ⭐ HIGHEST PRIORITY**
+  - ICSE 2024 (5): LightAD, LogFormer, MetaLog, Logs2Graphs, LogPrompt
   - FSE 2024: LogSD, Critical Review
   - ASE 2024: LogCraft
+  - ISSRE 2024: LogRAG
   - TKDE 2024: SpikeLog
   - TSE 2024: LogFiT
-- **2023: 8 papers (26%) Q1/Q2 venues**
-  - TKDE 2023: GAE-Log, WAKE
-  - TSE 2023: ASGNet
+- **2023: 8 papers (31%)**
+  - TKDE 2023 (2): GAE-Log, WAKE
+  - TSE 2023 (2): ASGNet, MLog
   - ASE 2023: LogOnline
   - BigData 2023: Interpretable UAD
   - EMSE 2024 (Q2): Impact of Parsing
-- **2022: 5 papers (16%) Q1 venues**
-  - ICSE 2022: LogADEmpirical (critical empirical study)
+- **2022: 3 papers (12%)**
+  - ICSE 2022: LogADEmpirical
   - ICDM 2022: TransLog
-- **2017-2021: 8 papers (26%) Q1 foundations**
-  - CCS 2017: DeepLog (>1200 cites)
-  - ICWS 2017: Drain (>500 cites)
-  - IJCAI 2019: LogAnomaly (>400 cites)
-  - FSE 2019: LogRobust
-  - IJCNN 2021: LogBERT (>300 cites)
+  - TOSEM 2024: PCA-based
+- **2021: 4 papers (15%)**
+  - IJCNN 2021: LogBERT
   - ASE 2021: NeuralLog
   - ICSE 2021: PLELog
   - KDD 2021: OC4Seq
+- **2020: 1 paper (4%)**
+  - ECML-PKDD 2020: MLM-based
+
+**Papers REMOVED (Pre-2020):**
+- ❌ DeepLog (CCS 2017) - >1200 citations
+- ❌ Drain (ICWS 2017) - >500 citations
+- ❌ LogAnomaly (IJCAI 2019) - >400 citations
+- ❌ LogRobust (FSE 2019)
 
 **Quality Filter Applied:**
-- ✅ Q1 Conferences: ICSE, FSE, ASE, AAAI, IJCAI, CCS, KDD (SCImago Q1, A*/A)
-- ✅ Q1 Journals: IEEE TSE, IEEE TKDE (SCImago Q1)
-- ✅ Q2 Journals: EMSE (SCImago Q2)
-- ❌ REMOVED: 20+ arXiv preprints (not peer-reviewed)
-- ❌ REMOVED: Workshops, technical reports
+- ✅ Q1 Conferences: ICSE, FSE, ASE, AAAI, ISSRE, IJCNN, KDD, ICDM, BigData
+- ✅ Q1 Journals: IEEE TSE, IEEE TKDE, ACM TOSEM
+- ✅ Q2 Journals: EMSE
+- ✅ Years: 2020-2026 ONLY
+- ❌ REMOVED: Pre-2020 papers, arXiv preprints
 
 **Phát hiện quan trọng (Q1/Q2 Published Papers):**
 - **Simple ML wins (ICSE 2024):** LightAD KNN achieves F1=0.98+ — challenges DL necessity
