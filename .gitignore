@@ -52,3 +52,5 @@ temp/
 
 # Note: LightAD/, LogFormer/, LogRAG/ giữ nguyên ignore
 # Các patch sẽ lưu trong patches/ thay thế
+# Python virtual environment
+venv/
