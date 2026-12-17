@@ -21,7 +21,8 @@
 | **Học viên** | [Tên học viên] |
 | **GVHD** | [Tên GVHD] |
 | **Thời gian** | 01/2027 – 06/2027 (6 tháng) |
-| **Trạng thái** | 🟡 Chuẩn bị (Pre-implementation) |
+| **Trạng thái** | 🟡 Đang thực hiện (In Progress) |
+| **Tiến độ tổng** | 20/26 tasks (76.9%) ⭐ Vượt kế hoạch |
 
 ### Phạm vi nghiên cứu
 
@@ -61,16 +62,24 @@
 
 ### Tháng 2 (02/2027): Phát hiện bất thường + Môi trường
 
-**Trạng thái:** ⬜ Chưa bắt đầu  
-**Tiến độ:** 0/13 tasks hoàn thành  
+**Trạng thái:** 🟡 ĐÃ BẮT ĐẦU  
+**Tiến độ:** 7/13 tasks hoàn thành (53.8%) 🎯  
 **Deliverables chính:**
-- [ ] Taxonomy anomaly detection hoàn chỉnh
-- [ ] Môi trường Kaggle sẵn sàng (4 notebooks)
-- [ ] Smoke test 3 repo (LightAD, LogFormer, LogRAG)
-- [ ] Thư viện `common/` + unit tests
-- [ ] Nháp Chương 3
+- [x] ~~Taxonomy anomaly detection hoàn chỉnh (TASK 2.1)~~ ✅ 2026-12-17
+- [x] ~~Research Questions formulation (TASK 2.2)~~ ✅ 2026-12-17
+- [x] ~~ACM SIGSOFT checklist refinement (TASK 2.3)~~ ✅ 2026-12-17
+- [x] ~~Kaggle setup notebook (TASK 2.4)~~ ✅ 2026-12-17
+- [x] ~~LightAD baseline notebook (TASK 2.5)~~ ✅ 2026-12-17
+- [x] ~~LogFormer baseline notebook (TASK 2.6)~~ ✅ 2026-12-17
+- [x] ~~LogRAG baseline notebook (TASK 2.7)~~ ✅ 2026-12-17
+- [ ] Smoke test LightAD (TASK 2.8) ⬜ NEXT
+- [ ] Smoke test LogFormer (TASK 2.9)
+- [ ] Smoke test LogRAG Mistral (TASK 2.10)
+- [ ] Smoke test LogRAG GPT (TASK 2.11)
+- [ ] Common library unit tests (TASK 2.12)
+- [ ] Nháp Chương 3 (TASK 2.13)
 
-**Gate:** Smoke test pass 3/3 repo; Mistral-7B 4-bit + GPT-4o-mini chạy được
+**Gate:** Smoke test pass 3/3 repo; Mistral-7B FP16 + GPT-4o-mini chạy được
 
 ---
 
@@ -98,6 +107,51 @@
 **Deliverables:**
 - env/requirements-base.txt, requirements-kaggle.txt, pricing.json, versions.json
 - common/seeds.py, evaluate.py, profiler.py, pricing.py, io_contract.py, __init__.py
+
+---
+
+### 2026-12-17 (THÁNG 2: TASK 2.1-2.7 HOÀN THÀNH ✅) — Methodology & Baseline Notebooks
+
+**Công việc:**
+- ✅ Taxonomy 35 phương pháp phát hiện bất thường log (TASK 2.1)
+- ✅ Research Questions: 4 RQs + 1 ND4 (TASK 2.2)
+- ✅ ACM SIGSOFT checklist refinement (TASK 2.3)
+- ✅ Kaggle setup notebook verified (TASK 2.4)
+- ✅ LightAD baseline notebook (TASK 2.5)
+- ✅ LogFormer baseline notebook (TASK 2.6)
+- ✅ LogRAG baseline notebook (TASK 2.7)
+
+**Deliverables:**
+- methodology/01_taxonomy.md (1,000 lines English)
+- methodology/01_taxonomy_vi.md (1,000 lines Vietnamese)
+- methodology/02_research_questions.md (388 lines English)
+- methodology/02_research_questions_vi.md (388 lines Vietnamese)
+- methodology/03_acm_checklist.md (309 lines English)
+- methodology/03_acm_checklist_vi.md (309 lines Vietnamese)
+- notebooks/kaggle/01_baseline_lightad.ipynb (482 lines)
+- notebooks/kaggle/02_baseline_logformer.ipynb (557 lines)
+- notebooks/kaggle/03_baseline_lograg.ipynb (706 lines)
+
+**Chi tiết kỹ thuật:**
+- Taxonomy: 35 published methods (5 Classical ML, 14 DL Sequential, 6 DL Graph, 10 DL Transformer, 5 LLM+RAG) + 1 proposed (LogRAG-TG)
+- RQ1: Accuracy (P/R/F1/PR-AUC) - 30 runs (3 methods × 2 datasets × 5 seeds)
+- RQ2: Efficiency (latency/VRAM/throughput) - same 30 runs
+- RQ3: Cost (API costs, GPU rental) - 10 LogRAG runs
+- RQ4: Robustness (template drift) - 30 optional runs
+- ND4: LogRAG-TG improvement - 10 runs
+- Statistical tests: Mann-Whitney U + Holm correction + A12 effect size
+- ACM compliance: 27/27 Essential (100%), 8/15 Desirable (53%)
+- LightAD: K-means clustering, 50 clusters, 95th percentile threshold
+- LogFormer: 4-layer Transformer, 8 heads, 128-dim embeddings, 10 epochs
+- LogRAG: Mistral-7B (FP16) + GPT-4o-mini, top-K=5 retrieval, prompt engineering
+
+**Expected Results:**
+- LightAD: HDFS F1≈0.956, BGL F1≈0.931
+- LogFormer: HDFS F1≈0.979, BGL F1≈0.966
+- LogRAG (Mistral): BGL F1≈0.887
+- LogRAG (GPT): BGL F1≈0.914, cost ~$0.50-1.00/run
+
+**Commits:** 307c662, 5b51b07, 25af7ee, d41e650, b488a82, d8a3490, 251da1a, 222839b, 26e9e84, 1bbfe36, 84a0749, 70bdc93
 - notebooks/kaggle/00_setup_environment.ipynb (9 test sections)
 
 **Technical:** Memory monitor (0.1s polling), latency measurement (warmup+100), data contract I/O, test access logging
