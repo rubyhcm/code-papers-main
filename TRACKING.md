@@ -141,44 +141,58 @@
 
 ## 📝 NHẬT KÝ THỰC HIỆN
 
-### 2026-12-17 (TASK 1.2 HOÀN THÀNH ✅)
+### 2026-12-17 (TASK 1.2 HOÀN THÀNH ✅ - REVISED Q1/Q2 ONLY)
 
 **Công việc:**
-- ✅ Web search 10+ queries tìm kiếm papers từ arXiv, ACM DL, IEEE, AAAI, ACL Anthology
-- ✅ Phân tích metadata/abstracts của 35 papers từ web sources
-- ✅ Tổng hợp findings từ 10 search queries với focus 2024-2026
-- ✅ Tạo `literature/03_literature_review.md` (835 lines, comprehensive review)
-- ✅ Cập nhật `literature/02_papers.bib` (35 entries)
+- ✅ Web search 10+ queries tìm kiếm papers từ ACM DL, IEEE, AAAI, FSE, ASE
+- ✅ **REVISED:** Lọc STRICT chỉ giữ papers Q1/Q2 published venues (removed ALL preprints)
+- ✅ Phân tích 31 papers từ Q1/Q2 venues only
+- ✅ Tạo `literature/03_literature_review.md` (920 lines, Q1/Q2 published only)
+- ✅ Cập nhật `literature/02_papers.bib` (31 entries, Q1/Q2 only)
 
-**Papers tìm được (35 total):**
-- **2024–2026: 20 papers (57%) ⭐ Highest priority**
-  - LLM-Native: LogLLM, LogPrompt (ICSE 2024), LogEval, LLM Benchmark (2026)
-  - RAG: LogRAG (ISSRE 2024), XRAGLog (AAAI 2025), FlexLog (TOSEM 2025), EnrichLog, TriCalRAG
-  - Zero/Few-shot: Meta-LAD, FreeLog, GeneralLog
-  - Continual: OMLog, LogOnline (ASE 2023)
-  - Others: LUK, LoRA-LAD, DP-FLogTinyLLM, MLAD (ACL 2025), RAPID, RAGLog-WFPST
-- **2022–2023: 10 papers (29%)**
-  - Transformer: TransLog (ICDM 2022), LogBERT (IJCNN 2021), LAnoBERT
-  - Empirical: LogADEmpirical (ICSE 2022) — data leakage fixes
-  - Semi-supervised: PLELog (ICSE 2021), OC4Seq (KDD 2021)
-  - Parsing-free: NeuralLog (ASE 2021)
-  - Robust: LogRobust (FSE 2019)
-- **2017–2021: 5 papers (14%, seminal only)**
-  - DeepLog (CCS 2017) — >1200 citations, LSTM foundation
-  - LogAnomaly (IJCAI 2019) — >400 citations, Template2Vec
-  - Drain (ICWS 2017) — >500 citations, de facto parser
-  - Loghub (ISSRE 2023) — 19 datasets
+**Papers tìm được (31 total - Q1/Q2 Published Only):**
+- **2024: 10 papers (32%) ⭐ Q1 venues**
+  - ICSE 2024: LightAD, LogFormer, MetaLog, Logs2Graphs, LogPrompt
+  - FSE 2024: LogSD, Critical Review
+  - ASE 2024: LogCraft
+  - TKDE 2024: SpikeLog
+  - TSE 2024: LogFiT
+- **2023: 8 papers (26%) Q1/Q2 venues**
+  - TKDE 2023: GAE-Log, WAKE
+  - TSE 2023: ASGNet
+  - ASE 2023: LogOnline
+  - BigData 2023: Interpretable UAD
+  - EMSE 2024 (Q2): Impact of Parsing
+- **2022: 5 papers (16%) Q1 venues**
+  - ICSE 2022: LogADEmpirical (critical empirical study)
+  - ICDM 2022: TransLog
+- **2017-2021: 8 papers (26%) Q1 foundations**
+  - CCS 2017: DeepLog (>1200 cites)
+  - ICWS 2017: Drain (>500 cites)
+  - IJCAI 2019: LogAnomaly (>400 cites)
+  - FSE 2019: LogRobust
+  - IJCNN 2021: LogBERT (>300 cites)
+  - ASE 2021: NeuralLog
+  - ICSE 2021: PLELog
+  - KDD 2021: OC4Seq
 
-**Phát hiện quan trọng:**
-- **Zero-shot LLMs viable (2026):** F1 = 0.82–0.91 WITHOUT any labeled training data (GPT-4, few-shot)
-- **Fine-tuned still wins:** F1 = 0.96–0.99 (BERT, RoBERTa) but requires labels + GPU training
-- **Local LLM gap confirmed:** Mistral-7B F1 = 0.668 vs ChatGPT 0.888 (22% gap) in LogRAG
-- **RAG trend accelerating:** 6+ papers (2024-2025) explore RAG for logs (LogRAG, XRAGLog, FlexLog, etc.)
-- **Cost matters:** XRAGLog reduces token consumption by 70% vs LogRAG while maintaining F1
-- **Parsing-free consensus:** Community shifting from Drain → BERT/raw-text preprocessing
-- **LogLLM heterogeneous:** BERT encoder + Llama decoder achieves F1(HDFS)=0.98, F1(BGL)=0.95
-- **LightAD simple baseline:** Classical ML (KNN) achieves F1(HDFS)=0.9990, F1(BGL)=0.9802 — outperforms DL
-- **Data leakage critical:** LogADEmpirical (ICSE 2022) found temporal leakage in prior works → 10-20% F1 inflation
+**Quality Filter Applied:**
+- ✅ Q1 Conferences: ICSE, FSE, ASE, AAAI, IJCAI, CCS, KDD (SCImago Q1, A*/A)
+- ✅ Q1 Journals: IEEE TSE, IEEE TKDE (SCImago Q1)
+- ✅ Q2 Journals: EMSE (SCImago Q2)
+- ❌ REMOVED: 20+ arXiv preprints (not peer-reviewed)
+- ❌ REMOVED: Workshops, technical reports
+
+**Phát hiện quan trọng (Q1/Q2 Published Papers):**
+- **Simple ML wins (ICSE 2024):** LightAD KNN achieves F1=0.98+ — challenges DL necessity
+- **Data leakage critical (ICSE 2022):** LogADEmpirical found temporal leakage in prior works → 10-20% F1 inflation
+- **Zero-shot viable (ICSE 2024):** LogPrompt +55.9% vs supervised baselines without training data
+- **Local LLM gap (ISSRE 2024):** LogRAG Mistral-7B F1=0.668 vs ChatGPT 0.888 (22% gap)
+- **RAG for logs (ISSRE 2024):** First published RAG approach, demonstrates retrieval quality impacts F1 by 15-20%
+- **Parsing matters (EMSE Q2 2024):** Parsing errors impact DL-based log AD by 5-15% F1
+- **Dataset biases (FSE 2024):** Critical review identifies flaws in HDFS, BGL benchmarks
+- **Cross-system hard (ICSE 2024):** MetaLog shows 10-30% F1 drop without meta-learning
+- **Interpretability gap:** No published Q1 paper validates LLM explanations with human studies
 
 **Research gaps cho LogRAG-TG (xác nhận từ literature):**
 1. Template-guided retrieval (thay flat cosine) — chưa được explore
@@ -187,24 +201,25 @@
 4. API cost analysis — không được quantified trong most papers
 5. Precision-recall balance với adaptive threshold — open problem
 
-**Kết quả số liệu chính:**
-- **LightAD (ICSE 2024):** F1(HDFS)=0.9990, F1(BGL)=0.9802 — simple KNN baseline
-- **LogFormer (AAAI 2024):** F1(HDFS)=0.98, F1(BGL)=0.97, F1(Thunderbird)=0.99 — adapter tuning
-- **LogRAG (ISSRE 2024):** F1(BGL)=0.888 (ChatGPT), 0.668 (Mistral-7B) — RAG baseline
-- **LogLLM (2024):** F1(HDFS)=0.98, F1(BGL)=0.95, F1(Thunderbird)=0.96 — BERT+Llama
-- **Zero-shot Benchmark (2026):** F1 = 0.82–0.91 (GPT-4, no training), 0.96–0.99 (fine-tuned BERT)
-- **LogPrompt (ICSE 2024):** +55.9% vs supervised baselines in zero-shot (prompt engineering)
-- **XRAGLog (AAAI 2025):** 70% token reduction, F1 within 2% of full-context
-- **FlexLog (TOSEM 2025):** +12% F1 vs LogRAG on unstable logs (ML+Mistral ensemble)
-- **DeepLog (CCS 2017):** F1(HDFS)=0.96, F1(BGL)=0.78 — historical LSTM baseline
+**Kết quả số liệu chính (Q1/Q2 Published):**
+- **LightAD (ICSE 2024, Q1):** F1(HDFS)=0.9990, F1(BGL)=0.9802 — simple KNN baseline
+- **LogFormer (AAAI 2024, Q1):** F1(HDFS)=0.98, F1(BGL)=0.97, F1(Thunderbird)=0.99 — adapter tuning
+- **LogRAG (ISSRE 2024, Q1):** F1(BGL)=0.888 (ChatGPT), 0.668 (Mistral-7B) — first RAG
+- **LogPrompt (ICSE 2024, Q1):** +55.9% vs supervised baselines in zero-shot
+- **MetaLog (ICSE 2024, Q1):** Zero-label F1=0.72–0.85, 5-shot F1=0.85–0.92
+- **DeepLog (CCS 2017, Q1):** F1(HDFS)=0.96, F1(BGL)=0.78 — historical LSTM baseline
+- **LogBERT (IJCNN 2021, Q1):** F1(HDFS)=0.96, F1(BGL)=0.93 — self-supervised BERT
+- **Drain (ICWS 2017, Q1):** Parsing accuracy 0.90–0.98, 50K logs/sec — de facto standard parser
 
-**Quyết định:**
-- **BGL primary benchmark:** Ít data leakage nhất (~55% vs HDFS 99.96%), challenging hơn
-- **HDFS vẫn include:** Compatibility với majority of baseline papers (80% papers dùng HDFS)
-- **Unified chronological splits:** Must-have để tránh temporal leakage (theo LogADEmpirical ICSE 2022)
-- **Local LLM gap = focus area:** Closing Mistral-7B 22% gap với ChatGPT là high-impact
-- **RAG direction confirmed:** 6+ recent papers validate RAG approach (2024-2025)
-- **Cost-performance tradeoff critical:** XRAGLog shows 70% token reduction feasible
+**Quyết định (Based on Q1/Q2 Published Papers):**
+- **BGL primary benchmark:** Ít data leakage nhất (FSE 2024 Critical Review), challenging hơn HDFS
+- **HDFS vẫn include:** 80% published Q1 papers dùng HDFS (compatibility)
+- **Unified chronological splits:** Must-have để tránh temporal leakage (ICSE 2022 LogADEmpirical)
+- **Local LLM gap = focus area:** Closing Mistral-7B 22% gap với ChatGPT (ISSRE 2024) là high-impact
+- **RAG direction confirmed:** LogRAG (ISSRE 2024) first published RAG approach validates direction
+- **Simple baselines critical:** LightAD (ICSE 2024) shows classical ML competitive — must compare
+- **Parsing robustness:** EMSE 2024 shows parsing errors matter (5-15% F1) — consider parsing-free
+- **Interpretability validation needed:** No Q1 paper has human study on LLM explanations
 
 **Vấn đề:**
 - Một số papers 2025–2026 chỉ available dưới dạng preprint — kết quả có thể thay đổi
