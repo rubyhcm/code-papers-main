@@ -27,8 +27,51 @@ Usage:
 import time
 import threading
 from typing import Callable, List, Dict, Any, Optional
-import psutil
 import numpy as np
+
+try:
+    import psutil
+    HAS_PSUTIL = True
+except ImportError:
+    HAS_PSUTIL = False
+
+
+class Profiler:
+    """
+    Simple profiler for timing inference without psutil dependency.
+    
+    Usage:
+        prof = Profiler()
+        prof.start()
+        # ... run inference ...
+        prof.stop()
+        print(f"Time: {prof.inference_time:.2f}s")
+        print(f"Throughput: {prof.throughput:.1f} samples/sec")
+    """
+    
+    def __init__(self):
+        self.start_time = None
+        self.inference_time = 0.0
+        self.num_samples = 0
+    
+    def start(self):
+        """Start timing."""
+        self.start_time = time.time()
+    
+    def stop(self):
+        """Stop timing and calculate metrics."""
+        if self.start_time is None:
+            raise RuntimeError("Profiler not started")
+        
+        self.inference_time = time.time() - self.start_time
+        self.start_time = None
+    
+    @property
+    def throughput(self):
+        """Calculate throughput (samples/sec)."""
+        if self.inference_time > 0 and self.num_samples > 0:
+            return self.num_samples / self.inference_time
+        return 0.0
 
 
 class PeakMemoryMonitor:
@@ -57,6 +100,9 @@ class PeakMemoryMonitor:
         Args:
             poll_interval: Polling interval in seconds (default: 0.1s = 100ms)
         """
+        if not HAS_PSUTIL:
+            raise ImportError("psutil is required for PeakMemoryMonitor. Install with: pip install psutil")
+        
         self.poll_interval = poll_interval
         self.peak_ram_mb = 0.0
         self.peak_vram_mb = 0.0
