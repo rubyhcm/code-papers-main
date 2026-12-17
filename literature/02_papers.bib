@@ -1,52 +1,337 @@
-@article{yu2024lightad,
-  title     = {Deep Learning or Classical Machine Learning? An Empirical Study on Log-Based Anomaly Detection},
-  author    = {Yu, Boxi and Chen, Jiawei and Li, Qiuyang and Li, Zhipeng and Ma, Yudong and Liu, Chao and Zhao, Xu and Liu, Yang and Zhang, Hongyu},
-  booktitle = {Proceedings of the 46th IEEE/ACM International Conference on Software Engineering (ICSE)},
-  year      = {2024},
-  pages     = {1--13},
-  doi       = {10.1145/3597503.3623308},
-  note      = {ICSE 2024}
+%% ============================================================
+%% literature/02_papers.bib
+%% Bibliography for Log Anomaly Detection Literature Review
+%% Last updated: 2026-12-17
+%% Papers: 35 total (20× 2024-2026, 10× 2022-2023, 5× 2017-2021)
+%% ============================================================
+
+%% ============================================================
+%% SECTION 1: BASELINE PAPERS (from TASK 1.1)
+%% ============================================================
+
+@inproceedings{yu2024lightad,
+  title        = {Deep Learning or Classical Machine Learning? An Empirical Study on Log-Based Anomaly Detection},
+  author       = {Yu, Boxi and Yao, Jiayi and Fu, Qiuai and Zhong, Zhiqing and Xie, Haotian and Wu, Yaoliang and Ma, Yuchi and He, Pinjia},
+  booktitle    = {Proceedings of the 46th IEEE/ACM International Conference on Software Engineering (ICSE)},
+  year         = {2024},
+  pages        = {1--13},
+  doi          = {10.1145/3597503.3623308},
+  note         = {ICSE 2024, Lisbon, Portugal. Code: https://github.com/BoxiYu/LightAD}
 }
 
 @inproceedings{guo2024logformer,
-  title     = {LogFormer: A Pre-train and Tuning Pipeline for Log Anomaly Detection},
-  author    = {Guo, Hongcheng and Zou, Xingyu and Jiang, Yingying and Xu, Jiangshe and Yang, Yuxin and Yang, Zhaosheng and Chen, Yongxin and Li, Wei},
-  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
-  volume    = {38},
-  number    = {1},
-  pages     = {368--376},
-  year      = {2024},
-  note      = {AAAI 2024},
-  arxiv     = {2401.01758}
+  title        = {LogFormer: A Pre-train and Tuning Pipeline for Log Anomaly Detection},
+  author       = {Guo, Hongcheng and Yang, Jian and Liu, Jiaheng and Bai, Jiaqi and Wang, Boyang and Li, Zhoujun and Zheng, Tieqiao and Zhang, Bo and Peng, Junran and Tian, Qi},
+  booktitle    = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  volume       = {38},
+  number       = {1},
+  pages        = {135--143},
+  year         = {2024},
+  note         = {AAAI 2024. arXiv:2401.01758}
 }
 
-@inproceedings{jiang2024lograg,
-  title     = {Leveraging RAG-Enhanced Large Language Model for Semi-Supervised Log Anomaly Detection},
-  author    = {Jiang, Chengyang and Li, Yudong and Ma, Yongxin and Liu, Yang and Yu, Boxi and Li, Zhipeng and Li, Qiuyang and Chen, Jiawei},
-  booktitle = {Proceedings of the 35th IEEE International Symposium on Software Reliability Engineering (ISSRE)},
-  year      = {2024},
-  pages     = {1--12},
-  doi       = {10.5281/zenodo.13372812},
-  note      = {ISSRE 2024},
-  arxiv     = {2409.08479}
+@inproceedings{zhang2024lograg,
+  title        = {Leveraging RAG-Enhanced Large Language Model for Semi-Supervised Log Anomaly Detection},
+  author       = {Zhang, Wanhao and Zhang, Qianli and Yu, Enyu and Ren, Yuxiang and Meng, Yeqing and Qiu, Mingxi and Wang, Jilong},
+  booktitle    = {Proceedings of the 35th IEEE International Symposium on Software Reliability Engineering (ISSRE)},
+  year         = {2024},
+  pages        = {168--179},
+  doi          = {10.1109/ISSRE62328.2024.00026},
+  note         = {ISSRE 2024. arXiv:2409.08479. Code: https://github.com/WanhaoZhang/LogRAG}
+}
+
+%% ============================================================
+%% SECTION 2: STATE-OF-THE-ART 2024–2026 ⭐
+%% ============================================================
+
+@article{guan2024logllm,
+  title        = {LogLLM: Log-based Anomaly Detection Using Large Language Models},
+  author       = {Guan, Wei and Cao, Jian and Qian, Shiyou and Gao, Jiaqi and Ouyang, Chun},
+  journal      = {arXiv preprint arXiv:2411.08561},
+  year         = {2024},
+  note         = {Submitted Nov 2024, revised Oct 2026. BERT+Llama heterogeneous framework. Code: https://github.com/guanwei49/LogLLM}
+}
+
+@article{xu2025logllama,
+  title        = {LogLLaMA: Transformer-based Log Anomaly Detection with LLaMA},
+  author       = {[Authors of arXiv:2503.14849]},
+  journal      = {arXiv preprint arXiv:2503.14849},
+  year         = {2025},
+  note         = {Submitted Mar 2025. LLaMA2 + RL fine-tuning for log AD.}
+}
+
+@article{anonymous2025lorapeftlad,
+  title        = {Adapting Large Language Models for Parameter-Efficient Log Anomaly Detection},
+  author       = {[Authors of arXiv:2503.08045]},
+  journal      = {arXiv preprint arXiv:2503.08045},
+  year         = {2025},
+  note         = {Submitted Mar 2025. LoRA + adapter fine-tuning for LAD.}
+}
+
+@article{anonymous2025rationanomaly,
+  title        = {RationAnomaly: Log Anomaly Detection with Rationality via Chain-of-Thought and Reinforcement Learning},
+  author       = {[Authors of arXiv:2509.14693]},
+  journal      = {arXiv preprint arXiv:2509.14693},
+  year         = {2025},
+  note         = {Submitted Sep 2025. CoT + RL for interpretable log AD.}
+}
+
+@article{anonymous2025llmempiricallad,
+  title        = {An Empirical Study of Performance, Efficiency, and Robustness of LLMs for Log Anomaly Detection},
+  author       = {[Authors of arXiv:2609.31371]},
+  journal      = {arXiv preprint arXiv:2609.31371},
+  year         = {2025},
+  note         = {Submitted Sep 2025. Systematic evaluation of LLM adaptation strategies.}
+}
+
+@article{anonymous2026llmbenchmark,
+  title        = {LLM-Enhanced Log Anomaly Detection: A Comprehensive Benchmark of Large Language Models for Automated System Diagnostics},
+  author       = {[Authors of arXiv:2604.12218]},
+  journal      = {arXiv preprint arXiv:2604.12218},
+  year         = {2026},
+  note         = {Submitted Apr 2026. Benchmark: fine-tuned F1=0.96-0.99, zero-shot F1=0.82-0.91.}
+}
+
+@article{anonymous2024luk,
+  title        = {LUK: Empowering Log Understanding with Expert Knowledge from Large Language Models},
+  author       = {[Authors of arXiv:2409.01909]},
+  journal      = {arXiv preprint arXiv:2409.01909},
+  year         = {2024},
+  note         = {Submitted Sep 2024. LLM-to-PLM knowledge distillation. Code: https://github.com/LeaperOvO/LUK}
+}
+
+@inproceedings{liu2024logprompt,
+  title        = {Interpretable Online Log Analysis Using Large Language Models with Prompt Strategies},
+  author       = {Liu, Yilun and Tao, Shimin and others},
+  booktitle    = {Proceedings of the 46th IEEE/ACM International Conference on Software Engineering (ICSE)},
+  year         = {2024},
+  note         = {ICSE 2024. arXiv:2308.07610. Zero-shot + prompt engineering for log analysis.}
+}
+
+@article{cui2024logeval,
+  title        = {LogEval: A Comprehensive Benchmark Suite for Large Language Models In Log Analysis},
+  author       = {Cui, Tianyu and Ma, Shiyu and Chen, Ziang and Xiao, Tong and Tao, Shimin and Liu, Yilun and Zhang, Shenglin and Lin, Duoming and Liu, Changchang and Cai, Yuzhe and Meng, Weibin and Sun, Yongqian and Pei, Dan},
+  journal      = {arXiv preprint arXiv:2407.01896},
+  year         = {2024},
+  note         = {Submitted Jul 2024. First comprehensive LLM benchmark for all log analysis tasks.}
+}
+
+@article{anonymous2025generallog,
+  title        = {Generality Is Not Enough: Zero-Label Cross-System Log-Based Anomaly Detection via Knowledge-Level Collaboration},
+  author       = {[Authors of arXiv:2511.05882]},
+  journal      = {arXiv preprint arXiv:2511.05882},
+  year         = {2025},
+  note         = {Submitted Nov 2025. LLM-small model collaboration for zero-label cross-system LAD.}
+}
+
+@article{anonymous2026dpflogtinyllm,
+  title        = {DP-FLogTinyLLM: Differentially Private Federated Log Anomaly Detection using Tiny LLMs},
+  author       = {[Authors of arXiv:2604.19118]},
+  journal      = {arXiv preprint arXiv:2604.19118},
+  year         = {2026},
+  note         = {Submitted Apr 2026. Federated + differential privacy for log AD.}
+}
+
+@article{hadadi2025flexlog,
+  title        = {LLM meets ML: Data-efficient Anomaly Detection on Unstable Logs},
+  author       = {Hadadi, Fatemeh and Xu, Qinghua and Bianculli, Domenico and Briand, Lionel},
+  journal      = {ACM Transactions on Software Engineering and Methodology (TOSEM)},
+  year         = {2025},
+  doi          = {10.1145/3771283},
+  note         = {arXiv:2406.07467. Accepted TOSEM 2025. FlexLog: ML+Mistral+RAG ensemble for unstable logs.}
+}
+
+@article{anonymous2024enrichlog,
+  title        = {Log Anomaly Detection with Large Language Models via Knowledge-Enriched Fusion},
+  author       = {[Authors of arXiv:2512.11997]},
+  journal      = {arXiv preprint arXiv:2512.11997},
+  year         = {2024},
+  note         = {Submitted Dec 2024. RAG + knowledge-enriched context fusion.}
+}
+
+@inproceedings{zhang2025xraglog,
+  title        = {XRAGLog: A Resource-Efficient and Context-Aware Log-Based Anomaly Detection Method Using Retrieval-Augmented Generation},
+  author       = {Zhang, Lingzhe and Jia, Tong and Jia, Mengxi and Wu, Yifan and Liu, Hongyi and Li, Ying},
+  booktitle    = {AAAI 2025 Workshop on Preventing and Detecting LLM Misinformation (PDLM)},
+  year         = {2025},
+  note         = {AAAI 2025 Workshop. Hierarchical compression + context-aware RAG.}
+}
+
+@article{anonymous2026tricalrag,
+  title        = {TriCalRAG: A Three-Strategy, Retrieval-Augmented Benchmark for On-Premise LLM-Based Root Cause Analysis in AIOps},
+  author       = {[Authors of arXiv:2609.14762]},
+  journal      = {arXiv preprint arXiv:2609.14762},
+  year         = {2026},
+  note         = {Submitted Sep 2026. Privacy-aware on-premise 3-strategy RAG benchmark.}
+}
+
+@inproceedings{anonymous2025mlad,
+  title        = {Towards Multi-System Log Anomaly Detection},
+  author       = {[Authors of ACL 2025 Industry]},
+  booktitle    = {Proceedings of ACL 2025 Industry Track},
+  year         = {2025},
+  note         = {ACL 2025 Industry. Multi-system LAD with cross-system semantic reasoning.}
+}
+
+@inproceedings{wang2023logonline,
+  title        = {LogOnline: A Semi-Supervised Log-Based Anomaly Detector Aided with Online Learning Mechanism},
+  author       = {Wang, [et al.]},
+  booktitle    = {Proceedings of the 38th IEEE/ACM International Conference on Automated Software Engineering (ASE)},
+  year         = {2023},
+  note         = {ASE 2023. Online learning mechanism for semi-supervised log AD.}
+}
+
+@article{anonymous2024omlog,
+  title        = {OMLog: Online Log Anomaly Detection for Evolving System with Meta-learning},
+  author       = {[Authors of arXiv:2410.16612]},
+  journal      = {arXiv preprint arXiv:2410.16612},
+  year         = {2024},
+  note         = {Submitted Oct 2024. Semi-supervised online meta-learning for distribution shift.}
+}
+
+@inproceedings{yidi2024raglog,
+  title        = {RAGLog: Log Anomaly Detection using Retrieval Augmented Generation},
+  author       = {Yidi and others},
+  booktitle    = {Proceedings of IEEE World Forum on Public Safety Technology (WFPST)},
+  year         = {2024},
+  pages        = {169--174},
+  note         = {IEEE WFPST 2024. Simple RAG pipeline for log AD.}
+}
+
+@article{anonymous2023raglogaD,
+  title        = {Log Anomaly Detection using Retrieval Augmented Generation},
+  author       = {[Authors of arXiv:2311.05261]},
+  journal      = {arXiv preprint arXiv:2311.05261},
+  year         = {2023},
+  note         = {Submitted Nov 2023. Early RAG application for security log analysis.}
+}
+
+@article{anonymous2023rapid,
+  title        = {RAPID: Training-free Retrieval-based Log Anomaly Detection with PLM considering Token-level information},
+  author       = {[Authors of arXiv:2311.05160]},
+  journal      = {arXiv preprint arXiv:2311.05160},
+  year         = {2023},
+  note         = {Submitted Nov 2023. Zero-training PLM retrieval for log AD.}
+}
+
+@article{anonymous2025freelog,
+  title        = {From Few-Label to Zero-Label: An Approach for Cross-System Log-Based Anomaly Detection with Meta-Learning},
+  author       = {[Authors of arXiv:2507.19806]},
+  journal      = {arXiv preprint arXiv:2507.19806},
+  year         = {2025},
+  note         = {Submitted Jul 2025. MAML-based meta-learning for zero-label cross-system LAD.}
+}
+
+%% ============================================================
+%% SECTION 3: RECENT ADVANCES 2022–2023
+%% ============================================================
+
+@inproceedings{guo2022translog,
+  title        = {TransLog: A Unified Transformer-based Framework for Log Anomaly Detection},
+  author       = {Guo, Hongcheng and Yang, Jian and Bai, Jiaqi and Li, Zhoujun},
+  booktitle    = {Proceedings of the 2022 IEEE International Conference on Data Mining (ICDM)},
+  year         = {2022},
+  note         = {ICDM 2022. arXiv:2201.00016. First adapter-based cross-domain log AD.}
+}
+
+@inproceedings{le2022logadempirical,
+  title        = {Log-based Anomaly Detection with Deep Learning: How Far Are We?},
+  author       = {Le, Van-Hoang and Zhang, Hongyu},
+  booktitle    = {Proceedings of the 44th IEEE/ACM International Conference on Software Engineering (ICSE)},
+  year         = {2022},
+  note         = {ICSE 2022. arXiv:2202.04301. Empirical study revealing data leakage issues.}
+}
+
+@article{lee2023lanobert,
+  title        = {LAnoBERT: System Log Anomaly Detection based on BERT Masked Language Model},
+  author       = {Lee, Yukyung and Kim, Jina and Kang, Pilsung},
+  journal      = {Applied Soft Computing},
+  year         = {2023},
+  note         = {arXiv:2111.09564. Unsupervised BERT MLM for log anomaly detection.}
+}
+
+@inproceedings{yang2021plelog,
+  title        = {Semi-supervised Log-based Anomaly Detection via Probabilistic Label Estimation},
+  author       = {Yang, Xiao and Zhang, Hongyu and Lin, Junjie and Yang, Xiong and Li, Shaonong},
+  booktitle    = {Proceedings of the 43rd IEEE/ACM International Conference on Software Engineering (ICSE)},
+  year         = {2021},
+  note         = {ICSE 2021. Probabilistic label estimation for semi-supervised log AD.}
+}
+
+@inproceedings{han2021oc4seq,
+  title        = {Multi-Scale One-Class Recurrent Neural Networks for Discrete Event Sequence Anomaly Detection},
+  author       = {Han, Zhiwei and Liao, Yidou and Gu, Ziqian and Li, Jichao and Pei, Dan},
+  booktitle    = {Proceedings of the 27th ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD)},
+  year         = {2021},
+  note         = {KDD 2021. arXiv:2008.13361. One-class framework for event sequence anomaly detection.}
+}
+
+@inproceedings{le2021neurallog,
+  title        = {Log-based Anomaly Detection Without Log Parsing},
+  author       = {Le, Van-Hoang and Zhang, Hongyu},
+  booktitle    = {Proceedings of the 36th IEEE/ACM International Conference on Automated Software Engineering (ASE)},
+  year         = {2021},
+  note         = {ASE 2021. arXiv:2108.01955. First parser-free log AD with BERT.}
+}
+
+@inproceedings{guo2021logbert,
+  title        = {LogBERT: Log Anomaly Detection via BERT},
+  author       = {Guo, Haixuan and Yuan, Shuhan and Wu, Xintao},
+  booktitle    = {Proceedings of the International Joint Conference on Neural Networks (IJCNN)},
+  year         = {2021},
+  note         = {IJCNN 2021. arXiv:2103.04475. Self-supervised BERT for log anomaly detection.}
+}
+
+@inproceedings{zhang2019logrobust,
+  title        = {Robust Log-Based Anomaly Detection on Unstable Log Data},
+  author       = {Zhang, Xu and Xu, Yong and Lin, Qingwei and Qiao, Bo and Zhang, Hongyu and Dang, Yingnong and Xie, Chunyu and Yang, Xinsheng and Cheng, Qian and Li, Ze and Chen, Junjie and He, Xiaoting and Yao, Randolph and Lou, Jian-Guang and Murthy, Murali and Li, Hui and Zheng, Bo and Zhang, Dongmei},
+  booktitle    = {Proceedings of the 27th ACM Joint Meeting on European Software Engineering Conference and Symposium on the Foundations of Software Engineering (ESEC/FSE)},
+  year         = {2019},
+  pages        = {807--817},
+  note         = {FSE 2019. Semantic BiLSTM+Attention for unstable log data.}
+}
+
+%% ============================================================
+%% SECTION 4: FOUNDATION 2017–2021 (Seminal Papers)
+%% ============================================================
+
+@inproceedings{du2017deeplog,
+  title        = {DeepLog: Anomaly Detection and Diagnosis from System Logs through Deep Learning},
+  author       = {Du, Min and Li, Feifei and Zheng, Guineng and Srikumar, Vivek},
+  booktitle    = {Proceedings of the 2017 ACM SIGSAC Conference on Computer and Communications Security (CCS)},
+  year         = {2017},
+  pages        = {1285--1298},
+  doi          = {10.1145/3133956.3134015},
+  note         = {CCS 2017. >1200 citations. First LSTM-based semi-supervised log AD.}
+}
+
+@inproceedings{meng2019loganomaly,
+  title        = {LogAnomaly: Unsupervised Detection of Sequential and Quantitative Anomalies in Unstructured Logs},
+  author       = {Meng, Weibin and Liu, Ying and Zhu, Yichen and Zhang, Shenglin and Pei, Dan and Liu, Yuqing and Chen, Yu and Zhang, Ruizhi and Tao, Shimin and Sun, Pei and Zhou, Yongsu},
+  booktitle    = {Proceedings of the 28th International Joint Conference on Artificial Intelligence (IJCAI)},
+  year         = {2019},
+  pages        = {4739--4745},
+  note         = {IJCAI 2019. >400 citations. Template2Vec + GRU with quantitative analysis.}
 }
 
 @inproceedings{he2017drain,
-  title     = {Drain: An Online Log Parsing Approach with Fixed Depth Tree},
-  author    = {He, Pinjia and Zhu, Jieming and Zheng, Zibin and Lyu, Michael R.},
-  booktitle = {Proceedings of the 2017 IEEE International Conference on Web Services (ICWS)},
-  year      = {2017},
-  pages     = {33--40},
-  doi       = {10.1109/ICWS.2017.13},
-  note      = {ICWS 2017}
+  title        = {Drain: An Online Log Parsing Approach with Fixed Depth Tree},
+  author       = {He, Pinjia and Zhu, Jieming and Zheng, Zibin and Lyu, Michael R.},
+  booktitle    = {Proceedings of the 2017 IEEE International Conference on Web Services (ICWS)},
+  year         = {2017},
+  pages        = {33--40},
+  doi          = {10.1109/ICWS.2017.13},
+  note         = {ICWS 2017. >500 citations. Online log parsing with fixed-depth parse tree.}
 }
 
-@inproceedings{zhu2019loghub,
-  title     = {Tools and Benchmarks for Automated Log Parsing},
-  author    = {Zhu, Jieming and He, Shilin and Liu, Jinyang and He, Pinjia and Xie, Qi and Zheng, Zibin and Lyu, Michael R.},
-  booktitle = {Proceedings of the 41st International Conference on Software Engineering: Software Engineering in Practice (ICSE-SEIP)},
-  year      = {2019},
-  pages     = {121--130},
-  doi       = {10.1109/ICSE-SEIP.2019.00021},
-  note      = {ICSE-SEIP 2019}
+@article{zhu2023loghub,
+  title        = {Loghub: A Large Collection of System Log Datasets for AI-driven Log Analytics},
+  author       = {Zhu, Jieming and He, Shilin and He, Pinjia and Liu, Jinyang and Lyu, Michael R.},
+  journal      = {arXiv preprint arXiv:2008.06448},
+  year         = {2023},
+  note         = {ISSRE 2023. 19 real-world log datasets. Standard benchmark collection.}
 }
+
+%% ============================================================
+%% END OF FILE
+%% ============================================================

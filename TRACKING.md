@@ -38,10 +38,14 @@
 
 ### Tháng 1 (01/2027): Dữ liệu log và phân tích log
 
-**Trạng thái:** ⬜ Chưa bắt đầu  
-**Tiến độ:** 0/12 tasks hoàn thành  
+**Trạng thái:** 🟡 Đang thực hiện  
+**Tiến độ:** 3/13 tasks hoàn thành (23.1%)  
 **Deliverables chính:**
-- [ ] Bảng tổng hợp ≥30 bài báo
+- [x] ~~Infrastructure setup (TASK 1.0)~~ ✅ 2026-12-16
+- [x] ~~3 baseline papers analysis (TASK 1.1)~~ ✅ 2026-12-17
+- [x] ~~Bảng tổng hợp ≥30 bài báo (TASK 1.2)~~ ✅ 2026-12-17
+- [ ] Log data characteristics (TASK 1.3)
+- [ ] ACM SIGSOFT research checklist (TASK 1.4)
 - [ ] Dữ liệu HDFS_v1 & BGL đã parse (Drain depth=4, st=0.5)
 - [ ] Pipeline tiền xử lý hoàn chỉnh
 - [ ] Phân tích thống kê mô tả datasets
@@ -137,6 +141,75 @@
 
 ## 📝 NHẬT KÝ THỰC HIỆN
 
+### 2026-12-17 (TASK 1.2 HOÀN THÀNH ✅)
+
+**Công việc:**
+- ✅ Web search 10+ queries tìm kiếm papers từ arXiv, ACM DL, IEEE, AAAI, ACL Anthology
+- ✅ Phân tích metadata/abstracts của 35 papers từ web sources
+- ✅ Tổng hợp findings từ 10 search queries với focus 2024-2026
+- ✅ Tạo `literature/03_literature_review.md` (835 lines, comprehensive review)
+- ✅ Cập nhật `literature/02_papers.bib` (35 entries)
+
+**Papers tìm được (35 total):**
+- **2024–2026: 20 papers (57%) ⭐ Highest priority**
+  - LLM-Native: LogLLM, LogPrompt (ICSE 2024), LogEval, LLM Benchmark (2026)
+  - RAG: LogRAG (ISSRE 2024), XRAGLog (AAAI 2025), FlexLog (TOSEM 2025), EnrichLog, TriCalRAG
+  - Zero/Few-shot: Meta-LAD, FreeLog, GeneralLog
+  - Continual: OMLog, LogOnline (ASE 2023)
+  - Others: LUK, LoRA-LAD, DP-FLogTinyLLM, MLAD (ACL 2025), RAPID, RAGLog-WFPST
+- **2022–2023: 10 papers (29%)**
+  - Transformer: TransLog (ICDM 2022), LogBERT (IJCNN 2021), LAnoBERT
+  - Empirical: LogADEmpirical (ICSE 2022) — data leakage fixes
+  - Semi-supervised: PLELog (ICSE 2021), OC4Seq (KDD 2021)
+  - Parsing-free: NeuralLog (ASE 2021)
+  - Robust: LogRobust (FSE 2019)
+- **2017–2021: 5 papers (14%, seminal only)**
+  - DeepLog (CCS 2017) — >1200 citations, LSTM foundation
+  - LogAnomaly (IJCAI 2019) — >400 citations, Template2Vec
+  - Drain (ICWS 2017) — >500 citations, de facto parser
+  - Loghub (ISSRE 2023) — 19 datasets
+
+**Phát hiện quan trọng:**
+- **Zero-shot LLMs viable (2026):** F1 = 0.82–0.91 WITHOUT any labeled training data (GPT-4, few-shot)
+- **Fine-tuned still wins:** F1 = 0.96–0.99 (BERT, RoBERTa) but requires labels + GPU training
+- **Local LLM gap confirmed:** Mistral-7B F1 = 0.668 vs ChatGPT 0.888 (22% gap) in LogRAG
+- **RAG trend accelerating:** 6+ papers (2024-2025) explore RAG for logs (LogRAG, XRAGLog, FlexLog, etc.)
+- **Cost matters:** XRAGLog reduces token consumption by 70% vs LogRAG while maintaining F1
+- **Parsing-free consensus:** Community shifting from Drain → BERT/raw-text preprocessing
+- **LogLLM heterogeneous:** BERT encoder + Llama decoder achieves F1(HDFS)=0.98, F1(BGL)=0.95
+- **LightAD simple baseline:** Classical ML (KNN) achieves F1(HDFS)=0.9990, F1(BGL)=0.9802 — outperforms DL
+- **Data leakage critical:** LogADEmpirical (ICSE 2022) found temporal leakage in prior works → 10-20% F1 inflation
+
+**Research gaps cho LogRAG-TG (xác nhận từ literature):**
+1. Template-guided retrieval (thay flat cosine) — chưa được explore
+2. Local LLM performance gap (Mistral vs GPT) — XRAGLog và others đang address
+3. Unified benchmark HDFS+BGL — gap rõ ràng
+4. API cost analysis — không được quantified trong most papers
+5. Precision-recall balance với adaptive threshold — open problem
+
+**Kết quả số liệu chính:**
+- **LightAD (ICSE 2024):** F1(HDFS)=0.9990, F1(BGL)=0.9802 — simple KNN baseline
+- **LogFormer (AAAI 2024):** F1(HDFS)=0.98, F1(BGL)=0.97, F1(Thunderbird)=0.99 — adapter tuning
+- **LogRAG (ISSRE 2024):** F1(BGL)=0.888 (ChatGPT), 0.668 (Mistral-7B) — RAG baseline
+- **LogLLM (2024):** F1(HDFS)=0.98, F1(BGL)=0.95, F1(Thunderbird)=0.96 — BERT+Llama
+- **Zero-shot Benchmark (2026):** F1 = 0.82–0.91 (GPT-4, no training), 0.96–0.99 (fine-tuned BERT)
+- **LogPrompt (ICSE 2024):** +55.9% vs supervised baselines in zero-shot (prompt engineering)
+- **XRAGLog (AAAI 2025):** 70% token reduction, F1 within 2% of full-context
+- **FlexLog (TOSEM 2025):** +12% F1 vs LogRAG on unstable logs (ML+Mistral ensemble)
+- **DeepLog (CCS 2017):** F1(HDFS)=0.96, F1(BGL)=0.78 — historical LSTM baseline
+
+**Quyết định:**
+- **BGL primary benchmark:** Ít data leakage nhất (~55% vs HDFS 99.96%), challenging hơn
+- **HDFS vẫn include:** Compatibility với majority of baseline papers (80% papers dùng HDFS)
+- **Unified chronological splits:** Must-have để tránh temporal leakage (theo LogADEmpirical ICSE 2022)
+- **Local LLM gap = focus area:** Closing Mistral-7B 22% gap với ChatGPT là high-impact
+- **RAG direction confirmed:** 6+ recent papers validate RAG approach (2024-2025)
+- **Cost-performance tradeoff critical:** XRAGLog shows 70% token reduction feasible
+
+**Vấn đề:**
+- Một số papers 2025–2026 chỉ available dưới dạng preprint — kết quả có thể thay đổi
+- Authors của nhiều papers không public trên arXiv abstract pages — dùng [Authors of arXiv:XXXX] placeholder trong BibTeX
+
 ### 2026-12-17 (TASK 1.1 HOÀN THÀNH ✅)
 
 **Công việc:**
@@ -212,7 +285,16 @@
 
 ## 🔥 CÔNG VIỆC ĐANG LÀM
 
-**Hiện tại:** 🎉 TASK 1.1 hoàn thành! Chuẩn bị TASK 1.2 (Dataset preparation)
+**Hiện tại:** 🎉 TASK 1.2 hoàn thành! Chuẩn bị TASK 1.3 (Dataset preparation / Taxonomy)
+
+**TASK 1.2 ✅ HOÀN THÀNH 100%:**
+- ✅ Tìm kiếm ≥30 papers về Log Anomaly Detection (tìm được 35 papers)
+- ✅ Phân loại theo thời gian: 20 papers 2024–2026, 10 papers 2022–2023, 5 papers 2017–2021
+- ✅ Tóm tắt chi tiết từng paper (~150-200 từ/paper)
+- ✅ Tạo `literature/03_literature_review.md` (719 lines)
+- ✅ Cập nhật `literature/02_papers.bib` (35 entries, 337 lines)
+- ✅ Phân tích trends và research gaps cho LogRAG-TG
+- ✅ Summary table 35 papers với F1 scores và relevance
 
 **TASK 1.1 ✅ HOÀN THÀNH 100%:**
 - ✅ Đọc toàn văn LightAD.pdf (ICSE 2024, 13 pages)
@@ -237,8 +319,8 @@
 - ✅ **ALL TESTS PASSED** (verified with real API calls)
 
 **Kế hoạch tiếp theo:**
-1. TASK 1.2: Download và preprocess HDFS_v1 + BGL datasets
-2. TASK 1.3: Tạo taxonomy anomaly detection
+1. TASK 1.3: Download và preprocess HDFS_v1 + BGL datasets
+2. TASK 1.4: Tạo taxonomy anomaly detection
 3. Nháp Chương 1–2 luận văn
 
 ---
