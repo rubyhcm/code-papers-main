@@ -42,94 +42,94 @@ Chúng tôi giải quyết **4 câu hỏi nghiên cứu (RQ1-RQ4)** về độ c
 - **Seed:** 5 lần chạy mỗi cấu hình (seeds: 42, 123, 456, 789, 2024)
 - **Kiểm định Thống kê:** Mann-Whitney U + hiệu chỉnh Holm + độ lớn hiệu ứng Vargha-Delaney A12
 
-**Mapping to Experiments:**
-| Config | Dataset | Method | LLM Backbone | Seeds | Total Runs |
-|--------|---------|--------|--------------|-------|------------|
+**Ánh xạ tới Thực nghiệm:**
+| Cấu hình | Dataset | Phương pháp | LLM Backbone | Seeds | Tổng Runs |
+|----------|---------|-------------|--------------|-------|-----------|
 | C1 | HDFS | LightAD | - | 5 | 5 |
 | C2 | HDFS | LogFormer | - | 5 | 5 |
 | C3 | BGL | LightAD | - | 5 | 5 |
 | C4 | BGL | LogFormer | - | 5 | 5 |
 | C5 | BGL | LogRAG | Mistral-7B-4bit | 5 | 5 |
 | C6 | BGL | LogRAG | GPT-4o-mini | 5 | 5 |
-| **Total** | | | | | **30 runs** |
+| **Tổng** | | | | | **30 runs** |
 
-**Acceptance Criteria:**
-- ✅ All 30 runs complete without errors
-- ✅ F1 on HDFS test set matches reported values ±3% (LightAD: 0.956, LogFormer: 0.979)
-- ✅ Statistical significance (p < 0.05) for pairwise comparisons
-- ✅ Effect size A12 reported (small: 0.56-0.64, medium: 0.64-0.71, large: >0.71)
-
----
-
-### RQ2: Efficiency Trade-offs
-
-**Question:**  
-*What are the training time, inference latency, and hardware requirements of each method?*
-
-**Motivation:**
-- Production deployment requires real-time inference (< 1s/block)
-- Edge devices have limited GPU memory (< 8GB VRAM)
-- Cloud costs scale with latency and throughput
-
-**Hypothesis:**
-- **H2a:** LightAD trains in < 10 seconds (HDFS train set)
-- **H2b:** LogFormer inference is 10-50× slower than LightAD
-- **H2c:** LogRAG-Mistral is 100-500× slower than LogFormer
-- **H2d:** LogRAG-GPT has 5-10s latency per sample (API round-trip)
-
-**Metrics:**
-- **Training time:** Wall-clock seconds for model.fit() on train set
-- **Inference latency:** 
-  - Warmup: 5 samples (excluded)
-  - Measured: 100 samples (mean, P95, P99)
-- **Throughput:** Samples/second on test set
-- **Hardware:**
-  - Peak VRAM (MB) — polled every 0.1s via `pynvml`
-  - Peak RAM (MB) — polled every 0.1s via `psutil`
-
-**Experimental Design:**
-- Same 30 runs as RQ1
-- Profiling via `common/profiler.py`:
-  - Warmup phase: 5 samples
-  - Measurement phase: 100 samples
-  - Thread polling: 0.1s interval
-- Hardware: Kaggle 2× Tesla T4 (14.6 GB VRAM each), 31 GB RAM
-
-**Acceptance Criteria:**
-- ✅ Training time recorded for all methods
-- ✅ Latency mean ± std reported
-- ✅ Peak VRAM < 15 GB (fits on single T4)
-- ✅ Throughput > 10 samples/sec for LightAD/LogFormer (real-time feasible)
+**Tiêu chí Chấp nhận:**
+- ✅ Tất cả 30 runs hoàn thành không lỗi
+- ✅ F1 trên tập test HDFS khớp với giá trị báo cáo ±3% (LightAD: 0.956, LogFormer: 0.979)
+- ✅ Ý nghĩa thống kê (p < 0.05) cho so sánh từng cặp
+- ✅ Độ lớn hiệu ứng A12 được báo cáo (nhỏ: 0.56-0.64, trung bình: 0.64-0.71, lớn: >0.71)
 
 ---
 
-### RQ3: Cost Trade-offs
+### RQ2: Đánh đổi về Hiệu suất
 
-**Question:**  
-*What are the monetary costs of LLM-based methods (API calls, inference compute) compared to traditional approaches?*
+**Câu hỏi:**  
+*Thời gian huấn luyện, độ trễ suy luận và yêu cầu phần cứng của mỗi phương pháp là gì?*
 
-**Motivation:**
-- GPT-4o-mini costs $0.15/1M input tokens, $0.60/1M output tokens
-- Mistral-7B-4bit is free (local) but requires GPU rental
-- Production deployment needs cost projection (1M samples/month)
+**Động lực:**
+- Triển khai production yêu cầu suy luận thời gian thực (< 1s/block)
+- Thiết bị edge có bộ nhớ GPU hạn chế (< 8GB VRAM)
+- Chi phí cloud tỷ lệ với độ trễ và throughput
 
-**Hypothesis:**
-- **H3a:** LogRAG-GPT costs $0.001-0.003/sample (BGL test set ~86K samples → $86-258 total)
-- **H3b:** Mistral-7B-4bit costs $0 API but ~$0.0001/sample in GPU rental (Kaggle free tier)
-- **H3c:** LightAD/LogFormer cost negligible (< $1 for full experiment)
+**Giả thuyết:**
+- **H2a:** LightAD huấn luyện trong < 10 giây (tập train HDFS)
+- **H2b:** Suy luận LogFormer chậm hơn LightAD 10-50×
+- **H2c:** LogRAG-Mistral chậm hơn LogFormer 100-500×
+- **H2d:** LogRAG-GPT có độ trễ 5-10s mỗi mẫu (API round-trip)
 
-**Metrics:**
-- **API Cost (GPT-4o-mini):**
-  - Prompt tokens, Completion tokens (from OpenAI response)
-  - Cost = `(prompt_tokens × $0.15 + completion_tokens × $0.60) / 1,000,000`
-- **GPU Rental Cost (Mistral):**
-  - Inference time × GPU hourly rate
-  - Kaggle: Free 30h/week (T4 $0.50/h equivalent)
-- **Total Cost:** Summed across all runs
+**Chỉ số:**
+- **Thời gian huấn luyện:** Wall-clock seconds cho model.fit() trên tập train
+- **Độ trễ suy luận:**
+  - Warmup: 5 mẫu (loại trừ)
+  - Đo đạc: 100 mẫu (mean, P95, P99)
+- **Throughput:** Mẫu/giây trên tập test
+- **Phần cứng:**
+  - Peak VRAM (MB) — polling mỗi 0.1s qua `pynvml`
+  - Peak RAM (MB) — polling mỗi 0.1s qua `psutil`
 
-**Experimental Design:**
-- Track costs via `common/pricing.py`
-- Log every API call to `runs/.../cost.json`:
+**Thiết kế Thực nghiệm:**
+- 30 runs giống RQ1
+- Profiling qua `common/profiler.py`:
+  - Pha warmup: 5 mẫu
+  - Pha đo đạc: 100 mẫu
+  - Thread polling: khoảng 0.1s
+- Phần cứng: Kaggle 2× Tesla T4 (14.6 GB VRAM mỗi chiếc), 31 GB RAM
+
+**Tiêu chí Chấp nhận:**
+- ✅ Thời gian huấn luyện được ghi cho tất cả phương pháp
+- ✅ Độ trễ mean ± std được báo cáo
+- ✅ Peak VRAM < 15 GB (vừa trên một T4)
+- ✅ Throughput > 10 mẫu/giây cho LightAD/LogFormer (thời gian thực khả thi)
+
+---
+
+### RQ3: Đánh đổi về Chi phí
+
+**Câu hỏi:**  
+*Chi phí tiền tệ của các phương pháp dựa trên LLM (API calls, compute suy luận) so với các tiếp cận truyền thống là gì?*
+
+**Động lực:**
+- GPT-4o-mini có giá $0.15/1M token đầu vào, $0.60/1M token đầu ra
+- Mistral-7B-4bit miễn phí (local) nhưng cần thuê GPU
+- Triển khai production cần dự đoán chi phí (1M mẫu/tháng)
+
+**Giả thuyết:**
+- **H3a:** LogRAG-GPT có giá $0.001-0.003/mẫu (tập test BGL ~86K mẫu → tổng $86-258)
+- **H3b:** Mistral-7B-4bit có giá $0 API nhưng ~$0.0001/mẫu cho thuê GPU (Kaggle free tier)
+- **H3c:** LightAD/LogFormer có chi phí không đáng kể (< $1 cho toàn bộ thực nghiệm)
+
+**Chỉ số:**
+- **Chi phí API (GPT-4o-mini):**
+  - Prompt tokens, Completion tokens (từ response OpenAI)
+  - Chi phí = `(prompt_tokens × $0.15 + completion_tokens × $0.60) / 1,000,000`
+- **Chi phí Thuê GPU (Mistral):**
+  - Thời gian suy luận × tỷ lệ theo giờ GPU
+  - Kaggle: 30h/tuần miễn phí (tương đương T4 $0.50/h)
+- **Tổng Chi phí:** Tổng cộng qua tất cả runs
+
+**Thiết kế Thực nghiệm:**
+- Theo dõi chi phí qua `common/pricing.py`
+- Log mỗi API call tới `runs/.../cost.json`:
   ```json
   {
     "api_prompt_tokens": 1234,
@@ -141,248 +141,248 @@ Chúng tôi giải quyết **4 câu hỏi nghiên cứu (RQ1-RQ4)** về độ c
   }
   ```
 
-**Acceptance Criteria:**
-- ✅ All API calls logged with token counts
-- ✅ Total cost < $300 (budget constraint)
-- ✅ Cost breakdown by method reported in Chapter 4
+**Tiêu chí Chấp nhận:**
+- ✅ Tất cả API calls được log với số lượng token
+- ✅ Tổng chi phí < $300 (ràng buộc ngân sách)
+- ✅ Phân tích chi phí theo phương pháp được báo cáo trong Chương 4
 
 ---
 
-### RQ4: Robustness to Template Drift
+### RQ4: Tính Ổn định với Template Drift
 
-**Question:**  
-*How robust are the methods to evolving log templates (concept drift) when new software versions introduce unseen templates?*
+**Câu hỏi:**  
+*Các phương pháp ổn định như thế nào với các template log đang phát triển (concept drift) khi các phiên bản phần mềm mới giới thiệu các template chưa thấy?*
 
-**Motivation:**
-- Production systems evolve: new log statements added, old ones removed
-- Training data may not cover all templates in deployment
-- Need methods that generalize to unseen templates
+**Động lực:**
+- Hệ thống production phát triển: câu lệnh log mới được thêm, cũ bị xóa
+- Dữ liệu huấn luyện có thể không bao phủ tất cả template trong triển khai
+- Cần các phương pháp tổng quát hóa tới template chưa thấy
 
-**Hypothesis:**
-- **H4a:** LightAD degrades significantly on unseen templates (> 10% F1 drop)
-- **H4b:** LogFormer generalizes better (< 5% F1 drop)
-- **H4c:** LogRAG-GPT handles unseen templates best (semantic understanding)
+**Giả thuyết:**
+- **H4a:** LightAD giảm đáng kể trên template chưa thấy (> 10% giảm F1)
+- **H4b:** LogFormer tổng quát hóa tốt hơn (< 5% giảm F1)
+- **H4c:** LogRAG-GPT xử lý template chưa thấy tốt nhất (hiểu biết ngữ nghĩa)
 
-**Experimental Design:**
-- **Ablation:** Remove 10% rarest templates from training data
-- **Evaluation:** Measure F1 on test samples containing removed templates
-- **Comparison:** Full training vs. ablated training
+**Thiết kế Thực nghiệm:**
+- **Ablation:** Loại bỏ 10% template hiếm nhất khỏi dữ liệu huấn luyện
+- **Đánh giá:** Đo F1 trên mẫu test chứa template đã loại bỏ
+- **So sánh:** Huấn luyện đầy đủ vs. huấn luyện ablation
 
-**Metrics:**
-- F1 on "seen templates" (templates in training)
-- F1 on "unseen templates" (templates only in test)
-- F1 degradation = `(F1_full - F1_ablated) / F1_full`
+**Chỉ số:**
+- F1 trên "template đã thấy" (template trong huấn luyện)
+- F1 trên "template chưa thấy" (template chỉ trong test)
+- Giảm F1 = `(F1_full - F1_ablated) / F1_full`
 
-**Acceptance Criteria:**
-- ✅ Ablation runs complete (5 seeds × 2 datasets × 3 methods = 30 runs)
-- ✅ F1 degradation < 10% for LogFormer/LogRAG (acceptable)
-- ✅ Identify which method is most robust
+**Tiêu chí Chấp nhận:**
+- ✅ Runs ablation hoàn thành (5 seeds × 2 datasets × 3 phương pháp = 30 runs)
+- ✅ Giảm F1 < 10% cho LogFormer/LogRAG (chấp nhận được)
+- ✅ Xác định phương pháp nào ổn định nhất
 
-**Note:** RQ4 may be deferred to Month 4 if timeline is tight. Priority: RQ1-RQ3 first.
+**Ghi chú:** RQ4 có thể hoãn tới Tháng 4 nếu timeline chặt chẽ. Ưu tiên: RQ1-RQ3 trước.
 
 ---
 
-## 3. Improvement Proposal (ND4)
+## 3. Đề xuất Cải tiến (ND4)
 
 ### ND4: LogRAG-TG (Template-Guided Retrieval)
 
-**Problem:**  
-Current LogRAG retrieves top-K similar templates via cosine similarity on **full training set** → noisy context (irrelevant templates confuse LLM).
+**Vấn đề:**  
+LogRAG hiện tại truy vấn top-K template tương tự qua cosine similarity trên **toàn bộ tập huấn luyện** → ngữ cảnh nhiễu (template không liên quan làm rối LLM).
 
-**Example:**
-- Test sequence: `[T5, T12, T18]`
-- Current retrieval: Top-5 by cosine → `[T12, T99, T3, T45, T18]` (T99, T3, T45 never co-occur with T5/T12/T18 in training)
-- LLM sees irrelevant context → lower precision
+**Ví dụ:**
+- Chuỗi test: `[T5, T12, T18]`
+- Truy vấn hiện tại: Top-5 theo cosine → `[T12, T99, T3, T45, T18]` (T99, T3, T45 không bao giờ cùng xuất hiện với T5/T12/T18 trong huấn luyện)
+- LLM thấy ngữ cảnh không liên quan → precision thấp hơn
 
-**Proposed Solution:**  
-**Template-Guided Retrieval** filters candidates by **co-occurrence** before computing cosine similarity.
+**Giải pháp Đề xuất:**  
+**Template-Guided Retrieval** lọc ứng viên theo **co-occurrence** trước khi tính cosine similarity.
 
-**Approach:**
-1. **Pre-compute co-occurrence matrix** on training data:
+**Tiếp cận:**
+1. **Tính trước ma trận co-occurrence** trên dữ liệu huấn luyện:
    ```python
    cooccur[i, j] = count(template_i and template_j in same window)
    ```
-2. **Filter retrieval candidates:**
-   - For test sequence `[T5, T12, T18]`
-   - Candidates = templates that co-occur with ANY of `{T5, T12, T18}` in training
-   - Search space: Full set (e.g., 1820 templates) → Filtered (e.g., 200 templates)
-3. **Retrieve top-K** from filtered candidates (cosine similarity)
-4. **Augment LLM prompt** with retrieved context
+2. **Lọc ứng viên truy vấn:**
+   - Với chuỗi test `[T5, T12, T18]`
+   - Ứng viên = template cùng xuất hiện với BẤT KỲ trong `{T5, T12, T18}` trong huấn luyện
+   - Không gian tìm kiếm: Toàn bộ (ví dụ 1820 template) → Đã lọc (ví dụ 200 template)
+3. **Truy vấn top-K** từ ứng viên đã lọc (cosine similarity)
+4. **Bổ sung prompt LLM** với ngữ cảnh đã truy vấn
 
-**Expected Benefits:**
-- **Higher retrieval precision** (fewer irrelevant templates)
-- **Faster retrieval** (smaller search space)
-- **Lower LLM cost** (shorter context → fewer input tokens)
-- **Higher F1** (better context → better predictions)
+**Lợi ích Mong đợi:**
+- **Precision truy vấn cao hơn** (ít template không liên quan hơn)
+- **Truy vấn nhanh hơn** (không gian tìm kiếm nhỏ hơn)
+- **Chi phí LLM thấp hơn** (ngữ cảnh ngắn hơn → ít token đầu vào hơn)
+- **F1 cao hơn** (ngữ cảnh tốt hơn → dự đoán tốt hơn)
 
-**Experimental Design:**
-- **Baseline:** LogRAG (cosine on full training set)
-- **Proposed:** LogRAG-TG (cosine on co-occurrence-filtered candidates)
-- **Configs:**
+**Thiết kế Thực nghiệm:**
+- **Baseline:** LogRAG (cosine trên toàn bộ tập huấn luyện)
+- **Đề xuất:** LogRAG-TG (cosine trên ứng viên đã lọc co-occurrence)
+- **Cấu hình:**
   - C7: BGL + LogRAG-TG + Mistral-7B-4bit (5 seeds)
   - C8: BGL + LogRAG-TG + GPT-4o-mini (5 seeds)
-- **Total:** 10 additional runs
+- **Tổng:** 10 runs bổ sung
 
-**Metrics:**
-- **Retrieval quality:**
-  - Precision@K: `|relevant ∩ retrieved| / K`
-  - Search space reduction: `(original_size - filtered_size) / original_size`
-- **Detection accuracy:** F1, Precision, Recall
-- **Cost:** API tokens, inference time
+**Chỉ số:**
+- **Chất lượng truy vấn:**
+  - Precision@K: `|liên quan ∩ đã truy vấn| / K`
+  - Giảm không gian tìm kiếm: `(kích_thước_gốc - kích_thước_đã_lọc) / kích_thước_gốc`
+- **Độ chính xác phát hiện:** F1, Precision, Recall
+- **Chi phí:** API tokens, thời gian suy luận
 
-**Acceptance Criteria:**
-- ✅ LogRAG-TG retrieval precision > LogRAG baseline
-- ✅ Search space reduction > 50%
-- ✅ F1 improvement > 2% (statistically significant)
-- ✅ API cost reduction > 10% (fewer input tokens)
+**Tiêu chí Chấp nhận:**
+- ✅ Precision truy vấn LogRAG-TG > baseline LogRAG
+- ✅ Giảm không gian tìm kiếm > 50%
+- ✅ Cải thiện F1 > 2% (ý nghĩa thống kê)
+- ✅ Giảm chi phí API > 10% (ít token đầu vào hơn)
 
 **Output:**
-- `lograg_tg/cooccurrence.py` — Co-occurrence matrix builder
-- `lograg_tg/template_filter.py` — Retrieval filter
-- `runners/run_lograg_tg.py` — Wrapper script
-- `notebooks/kaggle/03_lograg_tg.ipynb` — Kaggle notebook
-- `experiments/nd4_ablation.md` — Ablation study report
+- `lograg_tg/cooccurrence.py` — Trình xây dựng ma trận co-occurrence
+- `lograg_tg/template_filter.py` — Bộ lọc truy vấn
+- `runners/run_lograg_tg.py` — Script wrapper
+- `notebooks/kaggle/03_lograg_tg.ipynb` — Notebook Kaggle
+- `experiments/nd4_ablation.md` — Báo cáo nghiên cứu ablation
 
 ---
 
-## 4. Mapping RQs to Experiments
+## 4. Ánh xạ RQs tới Thực nghiệm
 
-| RQ | Focus | Methods | Datasets | Metrics | Runs |
-|----|-------|---------|----------|---------|------|
-| **RQ1** | Accuracy | LightAD, LogFormer, LogRAG | HDFS, BGL | P/R/F1, PR-AUC | 30 |
-| **RQ2** | Efficiency | LightAD, LogFormer, LogRAG | HDFS, BGL | Latency, VRAM, Throughput | 30 |
-| **RQ3** | Cost | LogRAG (Mistral, GPT) | BGL | API cost, GPU hours | 10 |
-| **RQ4** | Robustness | LightAD, LogFormer, LogRAG | HDFS, BGL | F1 on unseen templates | 30 (optional) |
-| **ND4** | Improvement | LogRAG-TG vs LogRAG | BGL | F1, Retrieval P@K, Cost | 10 |
+| RQ | Trọng tâm | Phương pháp | Datasets | Chỉ số | Runs |
+|----|-----------|-------------|----------|--------|------|
+| **RQ1** | Độ chính xác | LightAD, LogFormer, LogRAG | HDFS, BGL | P/R/F1, PR-AUC | 30 |
+| **RQ2** | Hiệu suất | LightAD, LogFormer, LogRAG | HDFS, BGL | Độ trễ, VRAM, Throughput | 30 |
+| **RQ3** | Chi phí | LogRAG (Mistral, GPT) | BGL | Chi phí API, giờ GPU | 10 |
+| **RQ4** | Tính ổn định | LightAD, LogFormer, LogRAG | HDFS, BGL | F1 trên template chưa thấy | 30 (tùy chọn) |
+| **ND4** | Cải tiến | LogRAG-TG vs LogRAG | BGL | F1, P@K truy vấn, Chi phí | 10 |
 
-**Total Runs:**
-- **Core (RQ1-RQ3):** 30 runs (3 methods × 2 datasets × 5 seeds)
+**Tổng Runs:**
+- **Core (RQ1-RQ3):** 30 runs (3 phương pháp × 2 datasets × 5 seeds)
 - **ND4:** 10 runs (LogRAG-TG × 2 LLMs × 5 seeds)
-- **RQ4 (optional):** 30 runs (ablation)
-- **Grand Total:** 40 runs (minimum), 70 runs (with RQ4)
+- **RQ4 (tùy chọn):** 30 runs (ablation)
+- **Tổng lớn:** 40 runs (tối thiểu), 70 runs (với RQ4)
 
 ---
 
-## 5. Threats to Validity
+## 5. Các Mối đe dọa đến Tính hợp lệ
 
-### 5.1 Internal Validity
+### 5.1 Tính hợp lệ Nội bộ
 
-**Threat:** Implementation bugs in wrappers  
-**Mitigation:**
-- Smoke tests on validation set before full experiments
-- Compare our results with reported paper results (±3% tolerance)
-- Code review + unit tests for `common/` library
+**Mối đe dọa:** Lỗi triển khai trong wrappers  
+**Giảm thiểu:**
+- Smoke tests trên tập validation trước thực nghiệm đầy đủ
+- So sánh kết quả của chúng tôi với kết quả báo cáo trong paper (dung sai ±3%)
+- Code review + unit tests cho thư viện `common/`
 
-**Threat:** Data leakage (test samples in RAG knowledge base)  
-**Mitigation:**
-- RAG KB built from training set ONLY
-- Log every test access to `runs/test_access.log`
-- Verify chronological split (no time overlap)
-
----
-
-### 5.2 External Validity
-
-**Threat:** Results limited to HDFS/BGL (may not generalize to other logs)  
-**Mitigation:**
-- HDFS and BGL are standard benchmarks (used in 20+ papers)
-- Acknowledge limitation in Chapter 5
-- Suggest future work on additional datasets (Thunderbird, Spirit)
-
-**Threat:** Hyperparameters tuned for these datasets (overfitting)  
-**Mitigation:**
-- Use authors' reported hyperparameters (no tuning)
-- Document all hyperparameters in `runs/.../meta.json`
+**Mối đe dọa:** Rò rỉ dữ liệu (mẫu test trong knowledge base RAG)  
+**Giảm thiểu:**
+- RAG KB được xây dựng CHỈ từ tập huấn luyện
+- Log mọi truy cập test tới `runs/test_access.log`
+- Xác minh phân chia theo thời gian (không chồng lấn thời gian)
 
 ---
 
-### 5.3 Construct Validity
+### 5.2 Tính hợp lệ Bên ngoài
 
-**Threat:** F1 may not reflect real-world utility (False Positives costly in production)  
-**Mitigation:**
-- Report Precision and Recall separately
-- Discuss False Positive cost in Chapter 5
-- Include PR-AUC when scores available
+**Mối đe dọa:** Kết quả giới hạn ở HDFS/BGL (có thể không tổng quát hóa tới log khác)  
+**Giảm thiểu:**
+- HDFS và BGL là benchmark tiêu chuẩn (được sử dụng trong 20+ papers)
+- Thừa nhận giới hạn trong Chương 5
+- Đề xuất công việc tương lai trên dataset bổ sung (Thunderbird, Spirit)
 
-**Threat:** Latency measured on Kaggle (not production environment)  
-**Mitigation:**
-- Document hardware specs (Tesla T4, 31 GB RAM)
-- Provide relative comparisons (10×, 100× slower)
-- Acknowledge deployment environment may differ
-
----
-
-### 5.4 Conclusion Validity
-
-**Threat:** Small sample size (5 seeds) may not detect small differences  
-**Mitigation:**
-- Use non-parametric tests (Mann-Whitney U, robust to small n)
-- Report effect sizes (A12) in addition to p-values
-- Apply Holm correction for multiple comparisons
-
-**Threat:** Variability in LLM API responses (GPT-4o-mini non-deterministic)  
-**Mitigation:**
-- Set temperature=0 (deterministic mode)
-- Run 5 seeds to measure API variability
-- Report variance in results
+**Mối đe dọa:** Siêu tham số được điều chỉnh cho các dataset này (overfitting)  
+**Giảm thiểu:**
+- Sử dụng siêu tham số báo cáo của tác giả (không điều chỉnh)
+- Ghi lại tất cả siêu tham số trong `runs/.../meta.json`
 
 ---
 
-## 6. Expected Outcomes
+### 5.3 Tính hợp lệ Cấu trúc
 
-### RQ1: Accuracy
-- **LogFormer** achieves highest F1 on HDFS (0.975-0.985)
-- **LogRAG-GPT** achieves highest Precision on BGL (0.90-0.95)
-- **LightAD** is competitive on simple anomalies (F1 > 0.93)
+**Mối đe dọa:** F1 có thể không phản ánh tiện ích thế giới thực (False Positives tốn kém trong production)  
+**Giảm thiểu:**
+- Báo cáo Precision và Recall riêng biệt
+- Thảo luận chi phí False Positive trong Chương 5
+- Bao gồm PR-AUC khi có điểm số
 
-### RQ2: Efficiency
-- **LightAD** is fastest (< 1s inference for 86K samples)
-- **LogFormer** is 10-50× slower (requires GPU)
-- **LogRAG-Mistral** is 100-500× slower (4-bit still slow)
-- **LogRAG-GPT** has 5-10s latency/sample (API bottleneck)
+**Mối đe dọa:** Độ trễ được đo trên Kaggle (không phải môi trường production)  
+**Giảm thiểu:**
+- Ghi lại thông số kỹ thuật phần cứng (Tesla T4, 31 GB RAM)
+- Cung cấp so sánh tương đối (10×, 100× chậm hơn)
+- Thừa nhận môi trường triển khai có thể khác
 
-### RQ3: Cost
-- **LogRAG-GPT** costs $100-200 for BGL test set (86K samples)
-- **Mistral-7B-4bit** is free on Kaggle (but GPU rental ~$50 equivalent)
-- **LightAD/LogFormer** cost < $5 total
+---
 
-### RQ4: Robustness
-- **LightAD** degrades 10-15% on unseen templates
-- **LogFormer** degrades 3-7%
-- **LogRAG-GPT** degrades < 3% (semantic understanding helps)
+### 5.4 Tính hợp lệ Kết luận
+
+**Mối đe dọa:** Kích thước mẫu nhỏ (5 seeds) có thể không phát hiện sự khác biệt nhỏ  
+**Giảm thiểu:**
+- Sử dụng kiểm định phi tham số (Mann-Whitney U, robust với n nhỏ)
+- Báo cáo độ lớn hiệu ứng (A12) ngoài p-values
+- Áp dụng hiệu chỉnh Holm cho nhiều so sánh
+
+**Mối đe dọa:** Biến thiên trong response API LLM (GPT-4o-mini không xác định)  
+**Giảm thiểu:**
+- Đặt temperature=0 (chế độ xác định)
+- Chạy 5 seeds để đo biến thiên API
+- Báo cáo variance trong kết quả
+
+---
+
+## 6. Kết quả Mong đợi
+
+### RQ1: Độ chính xác
+- **LogFormer** đạt F1 cao nhất trên HDFS (0.975-0.985)
+- **LogRAG-GPT** đạt Precision cao nhất trên BGL (0.90-0.95)
+- **LightAD** cạnh tranh trên bất thường đơn giản (F1 > 0.93)
+
+### RQ2: Hiệu suất
+- **LightAD** nhanh nhất (< 1s suy luận cho 86K mẫu)
+- **LogFormer** chậm hơn 10-50× (yêu cầu GPU)
+- **LogRAG-Mistral** chậm hơn 100-500× (4-bit vẫn chậm)
+- **LogRAG-GPT** có độ trễ 5-10s/mẫu (nút cổ chai API)
+
+### RQ3: Chi phí
+- **LogRAG-GPT** có giá $100-200 cho tập test BGL (86K mẫu)
+- **Mistral-7B-4bit** miễn phí trên Kaggle (nhưng thuê GPU ~$50 tương đương)
+- **LightAD/LogFormer** có giá < $5 tổng
+
+### RQ4: Tính ổn định
+- **LightAD** giảm 10-15% trên template chưa thấy
+- **LogFormer** giảm 3-7%
+- **LogRAG-GPT** giảm < 3% (hiểu biết ngữ nghĩa giúp)
 
 ### ND4: LogRAG-TG
-- **Retrieval precision** improves by 10-20%
-- **Search space** reduced by 50-80%
-- **F1** improves by 2-5% (statistically significant)
-- **API cost** reduced by 10-15%
+- **Precision truy vấn** cải thiện 10-20%
+- **Không gian tìm kiếm** giảm 50-80%
+- **F1** cải thiện 2-5% (ý nghĩa thống kê)
+- **Chi phí API** giảm 10-15%
 
 ---
 
-## 7. Timeline (Month 3)
+## 7. Timeline (Tháng 3)
 
-| Week | Tasks |
-|------|-------|
-| **W1** | Smoke tests (TASK 2.8-2.11), verify metrics |
-| **W2** | Run configs C1-C6 (30 runs), collect results |
-| **W3** | Implement LogRAG-TG, run C7-C8 (10 runs) |
-| **W4** | Statistical analysis, tables, Chapter 4 draft |
+| Tuần | Nhiệm vụ |
+|------|----------|
+| **T1** | Smoke tests (TASK 2.8-2.11), xác minh chỉ số |
+| **T2** | Chạy cấu hình C1-C6 (30 runs), thu thập kết quả |
+| **T3** | Triển khai LogRAG-TG, chạy C7-C8 (10 runs) |
+| **T4** | Phân tích thống kê, bảng, bản nháp Chương 4 |
 
-**Gate:** All 40 runs complete, 0 validation errors, reproduction report written
+**Gate:** Tất cả 40 runs hoàn thành, 0 lỗi validation, báo cáo tái sản xuất được viết
 
 ---
 
-## 8. References
+## 8. Tài liệu tham khảo
 
 **ACM SIGSOFT Empirical Standards:**
 - Benchmarking: https://github.com/acmsigsoft/EmpiricalStandards/blob/master/docs/standards/Benchmarking.md
 - Replication: https://github.com/acmsigsoft/EmpiricalStandards/blob/master/docs/standards/Replication.md
 
-**Statistical Tests:**
-- Mann-Whitney U: Non-parametric test for comparing two groups
-- Holm correction: Controls family-wise error rate (multiple comparisons)
-- Vargha-Delaney A12: Effect size for non-normal distributions
+**Kiểm định Thống kê:**
+- Mann-Whitney U: Kiểm định phi tham số để so sánh hai nhóm
+- Hiệu chỉnh Holm: Kiểm soát tỷ lệ lỗi theo gia đình (nhiều so sánh)
+- Vargha-Delaney A12: Độ lớn hiệu ứng cho phân phối không chuẩn
 
 ---
 
-**Next:** TASK 2.3 — ACM SIGSOFT checklist refinement
+**Tiếp theo:** TASK 2.3 — Tinh chỉnh checklist ACM SIGSOFT
