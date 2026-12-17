@@ -137,6 +137,41 @@
 
 ## 📝 NHẬT KÝ THỰC HIỆN
 
+### 2026-12-17 (TASK 1.1 HOÀN THÀNH ✅)
+
+**Công việc:**
+- ✅ Đọc toàn văn 3 papers từ extracted text (.extract/)
+- ✅ Scan toàn bộ mã nguồn LightAD/, LogFormer/, LogRAG/
+- ✅ Tạo `literature/01_core_papers_summary.md` (713 lines)
+
+**Phát hiện quan trọng (discrepancies):**
+- **LogFormer:** Log-Attention Module (đóng góp chính) **KHÔNG** có trong code release — cần implement lại từ paper khi reproduce
+- **LogFormer:** Code dùng `distilbert-base-nli-mean-tokens` thay vì `sentence-bert` như paper nêu
+- **LightAD:** ModelGain formula trong code khác notation paper (equivalent về mặt toán học)
+- **LogRAG:** `is_pretrain: False` — không rõ có dùng AE pretraining không
+- **LogRAG:** Cần OpenAI API key cho cả embedding (text-embedding-ada-002) lẫn inference
+
+**Kết quả số liệu chính:**
+- LightAD: KNN đạt F1=0.9802 (BGL), 0.9990 (HDFS) — simple methods outperform DL
+- LogFormer: F1=0.98 (HDFS), 0.97 (BGL), 0.99 (Thunderbird) — SOTA
+- LogRAG-ChatGPT: F1=0.888 (BGL w=0.5h), 0.927 (Spirit w=0.5h) — precision=1.0 trên Spirit
+
+**Gaps phát hiện cho LogRAG-TG:**
+1. Retrieval quality: flat cosine similarity → cần template clustering
+2. Precision-recall balance: LogRAG-Mistral kém hơn ChatGPT đáng kể
+3. HDFS không được test trong LogRAG → thesis cần cover
+4. Cross-method fair comparison thiếu unified benchmark
+
+**Quyết định:**
+- Cần implement Log-Attention từ scratch khi reproduce LogFormer
+- Dùng OpenRouter cho LLM inference thay vì trực tiếp OpenAI để tiết kiệm chi phí
+- Unified splits HDFS_v1 + BGL là ưu tiên Tháng 3
+
+**Vấn đề:**
+- Không có vấn đề blocker
+
+---
+
 ### 2026-12-16 (TASK 1.0 HOÀN THÀNH ✅)
 
 **Công việc:**
@@ -177,7 +212,18 @@
 
 ## 🔥 CÔNG VIỆC ĐANG LÀM
 
-**Hiện tại:** 🎉 TASK 1.0 hoàn thành! Chuẩn bị TASK 1.1
+**Hiện tại:** 🎉 TASK 1.1 hoàn thành! Chuẩn bị TASK 1.2 (Dataset preparation)
+
+**TASK 1.1 ✅ HOÀN THÀNH 100%:**
+- ✅ Đọc toàn văn LightAD.pdf (ICSE 2024, 13 pages)
+- ✅ Đọc toàn văn LogFormer.pdf (AAAI 2024, 9 pages)
+- ✅ Đọc toàn văn LogRAG.pdf (ISSRE 2024, 12 pages)
+- ✅ Scan mã nguồn LightAD/, LogFormer/, LogRAG/
+- ✅ Tạo `literature/01_core_papers_summary.md` (713 lines)
+- ✅ Tóm tắt chi tiết từng bài (~800-1000 từ/bài)
+- ✅ Bảng đối chiếu Paper vs Code (phát hiện discrepancies)
+- ✅ Bảng so sánh 3 methods đầy đủ
+- ✅ Key Insights + gaps cho LogRAG-TG (ND4)
 
 **TASK 1.0 ✅ HOÀN THÀNH 100%:**
 - ✅ Tạo cấu trúc thư mục đầy đủ
@@ -191,10 +237,9 @@
 - ✅ **ALL TESTS PASSED** (verified with real API calls)
 
 **Kế hoạch tiếp theo:**
-1. Commit TASK 1.0
-2. Bắt đầu TASK 1.1: Đọc và đối chiếu 3 bài báo gốc (6-8 giờ)
-   - Input: LightAD.pdf, LogFormer.pdf, LogRAG.pdf + mã nguồn
-   - Output: literature/01_core_papers_summary.md
+1. TASK 1.2: Download và preprocess HDFS_v1 + BGL datasets
+2. TASK 1.3: Tạo taxonomy anomaly detection
+3. Nháp Chương 1–2 luận văn
 
 ---
 

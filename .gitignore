@@ -48,6 +48,7 @@ Thumbs.db
 tmp/
 temp/
 *.tmp
+.extract/
 
 # Note: LightAD/, LogFormer/, LogRAG/ giữ nguyên ignore
 # Các patch sẽ lưu trong patches/ thay thế
