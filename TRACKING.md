@@ -39,7 +39,7 @@
 ### Tháng 1 (01/2027): Dữ liệu log và phân tích log
 
 **Trạng thái:** 🟢 Ahead of Schedule  
-**Tiến độ:** 10/13 tasks hoàn thành (76.9%)  
+**Tiến độ:** 12/13 tasks hoàn thành (92.3%)  
 **Deliverables chính:**
 - [x] ~~Infrastructure setup (TASK 1.0)~~ ✅ 2026-12-16
 - [x] ~~3 baseline papers analysis (TASK 1.1)~~ ✅ 2026-12-17
@@ -51,9 +51,9 @@
 - [x] ~~Chapters 4-5 outlines (TASK 1.7)~~ ✅ 2026-12-17
 - [x] ~~Chapter 6 Conclusion outline (TASK 1.8)~~ ✅ 2026-12-17
 - [x] ~~Python environment & common utilities (TASK 1.9)~~ ✅ 2026-12-17
-- [ ] Dữ liệu HDFS_v1 & BGL đã parse (Drain depth=4, st=0.5)
-- [ ] Pipeline tiền xử lý hoàn chỉnh
-- [ ] Phân tích thống kê mô tả datasets
+- [x] ~~Dữ liệu HDFS_v1 & BGL đã parse (TASK 1.10)~~ ✅ 2026-12-17
+- [x] ~~Pipeline tiền xử lý hoàn chỉnh (TASK 1.11)~~ ✅ 2026-12-17
+- [ ] Phân tích thống kê mô tả datasets (TASK 1.12)
 
 **Gate:** Parse đúng 100% số dòng LogHub; chốt 6 quyết định thiết kế (D1,D3,D6,D8,D9,D10)
 
