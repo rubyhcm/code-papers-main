@@ -32,7 +32,7 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 
 ---
 
-## 2. Classical Machine Learning (≥5 papers)
+## 2. Học Máy Cổ điển (≥5 papers)
 
 ### 2.1 Principal Component Analysis (PCA)
 
@@ -146,7 +146,7 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 
 ---
 
-## 3. Deep Learning: Sequential Models (≥14 papers)
+## 3. Deep Learning: Mô hình Tuần tự (≥14 papers)
 
 ### 3.1 DeepLog (CCS'17)
 
@@ -488,7 +488,7 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 
 ---
 
-## 4. Deep Learning: Graph-based (≥6 papers)
+## 4. Deep Learning: Dựa trên Đồ thị (≥6 papers)
 
 ### 4.1 LogGCN (2020)
 
@@ -634,7 +634,7 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 
 ---
 
-## 5. Deep Learning: Transformer-based (≥10 papers)
+## 5. Deep Learning: Dựa trên Transformer (≥10 papers)
 
 ### 5.1 LogFormer (AAAI'24, Target baseline)
 
@@ -887,7 +887,7 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 
 ---
 
-## 6. Large Language Models & RAG (≥5 papers)
+## 6. Mô hình Ngôn ngữ Lớn & RAG (≥5 papers)
 
 ### 6.1 LogRAG (ISSRE'24, Target baseline)
 
@@ -1019,7 +1019,7 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 
 ---
 
-## 7. Summary Table
+## 7. Bảng Tổng hợp
 
 | Method | Year | Category | Datasets | Best F1 (HDFS) | Best F1 (BGL) | Code? | Limitations |
 |--------|------|----------|----------|----------------|---------------|-------|-------------|
@@ -1071,49 +1071,49 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 
 ---
 
-## 8. Key Insights
+## 8. Nhận xét Chính
 
-### 8.1 Evolution of Accuracy
+### 8.1 Tiến hóa Độ chính xác
 
-- **Classical ML era (2009-2016):** F1 < 0.95, struggles with complex patterns
-- **DL Sequential era (2017-2022):** F1 = 0.95-0.98, LSTM/Transformer capture temporal patterns
-- **DL Transformer era (2021-2025):** F1 = 0.97-0.99, state-of-the-art via self-attention
-- **LLM era (2023-2025):** F1 = 0.88-0.94, semantic understanding but expensive
+- **Thời kỳ ML Cổ điển (2009-2016):** F1 < 0.95, gặp khó khăn với các mẫu phức tạp
+- **Thời kỳ DL Tuần tự (2017-2022):** F1 = 0.95-0.98, LSTM/Transformer nắm bắt mẫu thời gian
+- **Thời kỳ DL Transformer (2021-2025):** F1 = 0.97-0.99, state-of-the-art qua self-attention
+- **Thời kỳ LLM (2023-2025):** F1 = 0.88-0.94, hiểu biết ngữ nghĩa nhưng đắt đỏ
 
-### 8.2 Trade-offs
+### 8.2 Đánh đổi
 
-| Category | Accuracy | Speed | Cost | Interpretability |
-|----------|----------|-------|------|------------------|
-| Classical ML | ★★☆☆☆ | ★★★★★ | ★★★★★ | ★★★★☆ |
-| DL Sequential | ★★★★☆ | ★★★☆☆ | ★★★☆☆ | ★★☆☆☆ |
-| DL Graph | ★★★★☆ | ★★☆☆☆ | ★★★☆☆ | ★★★☆☆ |
+| Loại | Độ chính xác | Tốc độ | Chi phí | Khả năng giải thích |
+|------|--------------|--------|---------|---------------------|
+| ML Cổ điển | ★★☆☆☆ | ★★★★★ | ★★★★★ | ★★★★☆ |
+| DL Tuần tự | ★★★★☆ | ★★★☆☆ | ★★★☆☆ | ★★☆☆☆ |
+| DL Đồ thị | ★★★★☆ | ★★☆☆☆ | ★★★☆☆ | ★★★☆☆ |
 | DL Transformer | ★★★★★ | ★★☆☆☆ | ★★☆☆☆ | ★★☆☆☆ |
 | LLM + RAG | ★★★★☆ | ★☆☆☆☆ | ★☆☆☆☆ | ★★★★★ |
 
-### 8.3 Research Gaps
+### 8.3 Khoảng trống Nghiên cứu
 
-1. **LLM cost:** LogRAG-GPT costs ~$0.002/sample → $172 for BGL test set (86K samples). Prohibitive for production.
-2. **LLM latency:** 5-10s/sample → Real-time monitoring infeasible.
-3. **RAG retrieval quality:** Current methods use cosine similarity on full training set → noisy context.
-4. **Lack of unified benchmarks:** Different papers use different splits, making comparison difficult.
+1. **Chi phí LLM:** LogRAG-GPT có giá ~$0.002/mẫu → $172 cho tập test BGL (86K mẫu). Cấm đoán cho production.
+2. **Độ trễ LLM:** 5-10s/mẫu → Giám sát thời gian thực không khả thi.
+3. **Chất lượng truy vấn RAG:** Các phương pháp hiện tại dùng cosine similarity trên toàn bộ tập huấn luyện → ngữ cảnh nhiễu.
+4. **Thiếu benchmark thống nhất:** Các bài báo khác nhau dùng cách chia khác nhau, làm khó so sánh.
 
-**Our contribution (ND4):** LogRAG-TG addresses gap #3 via template-guided retrieval, reducing search space and improving precision.
+**Đóng góp của chúng tôi (ND4):** LogRAG-TG giải quyết khoảng trống #3 qua template-guided retrieval, giảm không gian tìm kiếm và cải thiện precision.
 
 ---
 
-## 9. References
+## 9. Tài liệu tham khảo
 
-> Full bibliography in `literature/02_papers.bib`
+> Thư mục đầy đủ trong `literature/02_papers.bib`
 
-**Core papers:**
+**Bài báo cốt lõi:**
 - Zhou et al. (2023) - LightAD [GitHub](https://github.com/LogIntelligence/LightAD)
 - Jiang et al. (2024) - LogFormer [GitHub](https://github.com/LogIntelligence/LogFormer)
 - Nedelkoski et al. (2024) - LogRAG [GitHub](https://github.com/LogIntelligence/LogRAG)
 
-**Surveys:**
+**Tổng quan:**
 - He et al. (2021) - *An empirical study of log anomaly detection* (CSUR)
 - Le & Zhang (2022) - *Log-based anomaly detection with deep learning: How far are we?* (ICSE)
 
 ---
 
-**Next:** TASK 2.2 - Research Questions formulation
+**Tiếp theo:** TASK 2.2 - Công thức hóa Câu hỏi Nghiên cứu
