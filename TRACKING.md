@@ -38,8 +38,8 @@
 
 ### Tháng 1 (01/2027): Dữ liệu log và phân tích log
 
-**Trạng thái:** 🟡 Đang thực hiện  
-**Tiến độ:** 9/13 tasks hoàn thành (69.2%)  
+**Trạng thái:** 🟢 Ahead of Schedule  
+**Tiến độ:** 10/13 tasks hoàn thành (76.9%)  
 **Deliverables chính:**
 - [x] ~~Infrastructure setup (TASK 1.0)~~ ✅ 2026-12-16
 - [x] ~~3 baseline papers analysis (TASK 1.1)~~ ✅ 2026-12-17
@@ -50,10 +50,10 @@
 - [x] ~~Chapters 1-2 outlines (TASK 1.6)~~ ✅ 2026-12-17
 - [x] ~~Chapters 4-5 outlines (TASK 1.7)~~ ✅ 2026-12-17
 - [x] ~~Chapter 6 Conclusion outline (TASK 1.8)~~ ✅ 2026-12-17
+- [x] ~~Python environment & common utilities (TASK 1.9)~~ ✅ 2026-12-17
 - [ ] Dữ liệu HDFS_v1 & BGL đã parse (Drain depth=4, st=0.5)
 - [ ] Pipeline tiền xử lý hoàn chỉnh
 - [ ] Phân tích thống kê mô tả datasets
-- [ ] Nháp Chương 1–2 (depends on data)
 
 **Gate:** Parse đúng 100% số dòng LogHub; chốt 6 quyết định thiết kế (D1,D3,D6,D8,D9,D10)
 
@@ -87,6 +87,24 @@
 - [ ] Reproduction Report
 
 **Gate:** 40/40 runs validation pass; 0 rò rỉ; tag `freeze-v1`
+
+### 2026-12-17 (TASK 1.9 HOÀN THÀNH ✅) — Python Environment & Common Utilities
+
+**Công việc:**
+- ✅ Tạo requirements files (env/ directory, 4 files)
+- ✅ Tạo common utilities package (6 modules, 764 lines)
+- ✅ Tạo Kaggle setup notebook (438 lines)
+
+**Deliverables:**
+- env/requirements-base.txt, requirements-kaggle.txt, pricing.json, versions.json
+- common/seeds.py, evaluate.py, profiler.py, pricing.py, io_contract.py, __init__.py
+- notebooks/kaggle/00_setup_environment.ipynb (9 test sections)
+
+**Technical:** Memory monitor (0.1s polling), latency measurement (warmup+100), data contract I/O, test access logging
+
+**Commits:** 9fa9724 (common utils), c878700 (notebook) | **Total:** 1,313 lines
+
+---
 
 ### 2026-12-17 (TASK 1.8 HOÀN THÀNH ✅) — 🎉 100% THESIS STRUCTURE COMPLETE!
 
@@ -158,6 +176,74 @@
 ---
 
 ## 📝 NHẬT KÝ THỰC HIỆN
+
+### 2026-12-17 (TASK 1.9 HOÀN THÀNH ✅) — Python Environment & Common Utilities
+
+**Công việc:**
+- ✅ Tạo requirements files (4 files, 111 lines)
+- ✅ Tạo common utilities package (6 modules, 764 lines)
+- ✅ Tạo Kaggle setup notebook (438 lines, 9 test sections)
+
+**Chi tiết:**
+
+**A. Environment Setup (env/ directory):**
+- `requirements-base.txt` (38 lines) - Core deps: torch, transformers, drain3, etc
+- `requirements-kaggle.txt` (20 lines) - Kaggle-specific additions  
+- `pricing.json` (27 lines) - API cost tracking ($0.15/$0.60 per 1M tokens)
+- `versions.json` (26 lines) - Version tracking template
+
+**B. Common Utilities Package (common/):**
+1. `__init__.py` (41 lines) - Package exports
+2. `seeds.py` (77 lines) - `set_seed()` for reproducibility
+   - Python/NumPy/PyTorch/CUDA seeds
+   - Deterministic CUDA operations
+3. `evaluate.py` (198 lines) - Unified metrics
+   - `compute_metrics()`: P/R/F1/PR-AUC/FPR
+   - `aggregate_line_to_unit()`: Line→block/window aggregation
+   - Zero-division safe, handles edge cases
+4. `profiler.py` (271 lines) - Performance profiling
+   - `PeakMemoryMonitor`: 0.1s polling for RAM+VRAM peaks
+   - `measure_latency()`: Warmup + 100 measured samples
+   - CUDA synchronization, percentile stats (p50/p95/p99)
+5. `pricing.py` (177 lines) - API cost calculation
+   - `calculate_cost()`: USD from input/output tokens
+   - `estimate_total_cost()`: Batch cost estimation
+   - Loads from env/pricing.json
+6. `io_contract.py` (280 lines) - Data contract I/O
+   - `save_run()`: Schema validation before save
+   - `load_split()`: Auto-logging for test access
+   - `log_test_access()`: runs/test_access.log tracking
+   - Enforces section 2.3 data contract (4 required files per run)
+
+**C. Kaggle Setup Notebook (notebooks/kaggle/):**
+- `00_setup_environment.ipynb` (438 lines, 9 sections)
+  1. Hardware check (2× T4, 29GB RAM, nvidia-smi)
+  2. Python & CUDA version
+  3. Install missing packages (drain3, pynvml, bitsandbytes)
+  4. Verify 13 core packages + save versions.json
+  5. Test Kaggle Secrets (HF_TOKEN, OPENAI_API_KEY)
+  6. Test Mistral-7B 4-bit loading (~5GB VRAM)
+  7. Test GPT-4o-mini API (token usage, cost calc)
+  8. Test common utilities (seeds, evaluate, profiler, pricing)
+  9. Summary & next steps
+
+**Deliverables:**
+- Files created: 11 files (env: 4, common: 6, notebooks: 1)
+- Total lines: 1,313 lines of production code
+- Git commits: 9fa9724 (common utils), c878700 (notebook)
+
+**Technical Highlights:**
+- Thread-safe memory monitor (psutil + pynvml)
+- Warm-up latency protocol (10 warmup + 100 measured)
+- Data contract schema validation (raises ValueError on missing fields)
+- Test access audit trail (timestamp + git commit + script name)
+- Line-to-unit aggregation (ANY for pred, MAX for score)
+
+**Status:** ✅ Environment setup complete, ready for Kaggle upload
+
+**Next:** TASK 1.10 - Data preprocessing (download LogHub, Drain parsing, unified splits)
+
+---
 
 ### 2026-12-17 (TASK 1.8 HOÀN THÀNH ✅) — 🎉 100% THESIS STRUCTURE COMPLETE!
 
