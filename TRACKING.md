@@ -39,13 +39,13 @@
 ### Tháng 1 (01/2027): Dữ liệu log và phân tích log
 
 **Trạng thái:** 🟡 Đang thực hiện  
-**Tiến độ:** 4/13 tasks hoàn thành (30.8%)  
+**Tiến độ:** 5/13 tasks hoàn thành (38.5%)  
 **Deliverables chính:**
 - [x] ~~Infrastructure setup (TASK 1.0)~~ ✅ 2026-12-16
 - [x] ~~3 baseline papers analysis (TASK 1.1)~~ ✅ 2026-12-17
 - [x] ~~Bảng tổng hợp ≥30 bài báo (TASK 1.2)~~ ✅ 2026-12-17
 - [x] ~~Log data characteristics (TASK 1.3)~~ ✅ 2026-12-17
-- [ ] ACM SIGSOFT research checklist (TASK 1.4)
+- [x] ~~ACM SIGSOFT research checklist (TASK 1.4)~~ ✅ 2026-12-17
 - [ ] Dữ liệu HDFS_v1 & BGL đã parse (Drain depth=4, st=0.5)
 - [ ] Pipeline tiền xử lý hoàn chỉnh
 - [ ] Phân tích thống kê mô tả datasets
@@ -140,6 +140,29 @@
 ---
 
 ## 📝 NHẬT KÝ THỰC HIỆN
+
+### 2026-12-17 (TASK 1.4 HOÀN THÀNH ✅)
+
+**Công việc:**
+- ✅ Nghiên cứu ACM SIGSOFT Empirical Standards
+- ✅ Áp dụng 3 standards: General + Benchmarking + Engineering Research
+- ✅ Tạo checklist chi tiết với 43 essential + 26 desirable attributes
+- ✅ Map thesis structure → empirical standards requirements
+- ✅ Identify critical gaps (Chapters 3-5 chưa viết)
+- ✅ Tạo `literature/05_acm_sigsoft_checklist.md` (376 lines)
+
+**Key Findings:**
+- General Standard: 8/17 essential done (47%)
+- Benchmarking: 6/11 essential done (55%)
+- Engineering Research: 1/9 essential done (11%)
+- Critical gap: Chapters 3-5 methodology/results/discussion chưa có
+
+**Standards Applied:**
+1. **General:** Foundation cho all empirical SE research
+2. **Benchmarking:** So sánh 3 methods (LightAD, LogFormer, LogRAG)
+3. **Engineering:** Đề xuất LogRAG-TG improvement
+
+---
 
 ### 2026-12-17 (TASK 1.3 HOÀN THÀNH ✅)
 
