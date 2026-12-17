@@ -27,3 +27,4 @@
 2026-12-17T14:21:03+07:00 | PROGRESS | TASK 1.10 | Created 3 preprocessing scripts (601 lines). Scripts ready but need Python deps to execute. Commits: 0c4463b.
 2026-12-17T14:50:57+07:00 | COMPLETE | TASK 1.10 | Data preprocessing complete. BGL: 4.7M lines → 95.4MB parquet + 2,383 templates. Splits: HDFS 28.4MB (80/10/10), BGL 8.8MB (70/15/15 + windows). Progress: 11/13 (84.6%).
 2026-12-17T14:58:28+07:00 | COMPLETE | TASK 1.11 | Split validation passed. HDFS: 0 leakage, 2.93% anomaly preserved. BGL: chronological order OK, 86K windows. Progress: 12/13 (92.3%).
+2026-12-17T15:01:27+07:00 | COMPLETE | TASK 1.12 | Statistical analysis complete. Implemented Mann-Whitney U, Holm, A12, Bootstrap CI. Progress: 13/13 (100%). 🎉 MONTH 1 COMPLETE!
