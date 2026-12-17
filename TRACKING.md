@@ -39,12 +39,12 @@
 ### Tháng 1 (01/2027): Dữ liệu log và phân tích log
 
 **Trạng thái:** 🟡 Đang thực hiện  
-**Tiến độ:** 3/13 tasks hoàn thành (23.1%)  
+**Tiến độ:** 4/13 tasks hoàn thành (30.8%)  
 **Deliverables chính:**
 - [x] ~~Infrastructure setup (TASK 1.0)~~ ✅ 2026-12-16
 - [x] ~~3 baseline papers analysis (TASK 1.1)~~ ✅ 2026-12-17
 - [x] ~~Bảng tổng hợp ≥30 bài báo (TASK 1.2)~~ ✅ 2026-12-17
-- [ ] Log data characteristics (TASK 1.3)
+- [x] ~~Log data characteristics (TASK 1.3)~~ ✅ 2026-12-17
 - [ ] ACM SIGSOFT research checklist (TASK 1.4)
 - [ ] Dữ liệu HDFS_v1 & BGL đã parse (Drain depth=4, st=0.5)
 - [ ] Pipeline tiền xử lý hoàn chỉnh
@@ -141,7 +141,33 @@
 
 ## 📝 NHẬT KÝ THỰC HIỆN
 
+### 2026-12-17 (TASK 1.3 HOÀN THÀNH ✅)
+
+**Công việc:**
+- ✅ Phân tích đặc điểm datasets HDFS_v1 và BGL
+- ✅ Thống kê mô tả: 11.2M lines (HDFS), 4.7M lines (BGL)
+- ✅ Phân tích label distribution: 2.93% anomaly (HDFS), 7.34% (BGL)
+- ✅ So sánh 2 datasets (domain, structure, challenges)
+- ✅ Preprocessing requirements và evaluation metrics
+- ✅ Tạo `literature/04_log_data_characteristics.md` (408 lines)
+
+**Key Findings:**
+- HDFS_v1: 575K blocks, 29 templates, block-level traces, highly imbalanced (33:1)
+- BGL: 4.7M lines, 300+ templates, sequential logs, more balanced (12.6:1)
+- Both datasets are de facto standards (used in 90%+ papers)
+- F1 score is primary metric (not accuracy due to imbalance)
+
+---
+
 ### 2026-12-17 (TASK 1.2 HOÀN THÀNH ✅ - FINAL: Q1/Q2 2015-2026)
+
+**Công việc:**
+- ✅ **FINAL VERSION:** Papers Q1/Q2 từ 2015-2026
+- ✅ **ADDED:** TSE 2025 paper (most recent Q1 paper)
+- ✅ **ADDED BACK:** Foundational papers 2017-2019 (DeepLog, Drain, LogAnomaly, LogRobust, Spell)
+- ✅ Tổng cộng **32 papers** từ Q1/Q2 venues, years 2015-2026
+- ✅ Tạo `literature/03_literature_review.md` (updated with 2025 + foundations)
+- ✅ Cập nhật `literature/02_papers.bib` (32 entries, 2015-2026 Q1/Q2)
 
 **Công việc:**
 - ✅ **FINAL VERSION:** Papers Q1/Q2 từ 2015-2026
