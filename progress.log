@@ -30,3 +30,4 @@
 2026-12-17T15:01:27+07:00 | COMPLETE | TASK 1.12 | Statistical analysis complete. Implemented Mann-Whitney U, Holm, A12, Bootstrap CI. Progress: 13/13 (100%). 🎉 MONTH 1 COMPLETE!
 2026-12-17T15:26:49+07:00 | SUCCESS | Kaggle dataset detected at /kaggle/input/datasets/linguynhcm/splits - os.walk() fix worked!
 2026-12-17T15:53:07+07:00 | SUCCESS | Kaggle setup verified! 2×T4 GPU, Mistral 6.74GB VRAM, GPT-4o working. Ready for Month 2 experiments.
+2026-12-17T21:05:14+07:00 | REVISED | TASK 2.1 | Corrected taxonomy to include all 32 methods from literature review (was 25, now 32+1 proposed). Categories: Classical ML (5), DL Sequential (12), DL Graph (6), DL Transformer (10), LLM+RAG (5).
