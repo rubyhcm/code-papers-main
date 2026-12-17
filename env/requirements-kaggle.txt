@@ -1,0 +1,20 @@
+# Kaggle-specific requirements (additions to base)
+# Many packages are pre-installed on Kaggle, this lists what needs installation
+# Last updated: 2026-12-17
+
+# Log parsing (not pre-installed on Kaggle)
+drain3>=0.9.11,<1.0.0
+
+# 4-bit quantization (may need update on Kaggle)
+bitsandbytes>=0.41.0,<1.0.0
+
+# NVIDIA monitoring (may not be pre-installed)
+pynvml>=11.5.0,<12.0.0
+
+# Ensure latest versions for LLM work
+transformers>=4.30.0,<5.0.0
+accelerate>=0.20.0,<1.0.0
+openai>=1.0.0,<2.0.0
+
+# Note: Kaggle pre-installs torch, numpy, pandas, scikit-learn, pyarrow, etc.
+# Only install if version conflicts arise

@@ -1,0 +1,26 @@
+{
+  "created_date": "2026-12-17",
+  "note": "This file will be auto-generated during environment setup to record exact versions",
+  "python_version": "3.10+",
+  "cuda_version": "TBD - check with nvidia-smi on Kaggle",
+  "packages": {
+    "torch": "TBD",
+    "transformers": "TBD",
+    "accelerate": "TBD",
+    "bitsandbytes": "TBD",
+    "numpy": "TBD",
+    "pandas": "TBD",
+    "scikit-learn": "TBD",
+    "drain3": "TBD",
+    "openai": "TBD",
+    "pynvml": "TBD",
+    "psutil": "TBD"
+  },
+  "hardware": {
+    "platform": "Kaggle Notebooks",
+    "gpu_model": "Tesla T4 x2",
+    "gpu_memory_gb": 16,
+    "ram_gb": 29,
+    "cpu_cores": "TBD"
+  }
+}
