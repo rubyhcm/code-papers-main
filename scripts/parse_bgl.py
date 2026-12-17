@@ -152,7 +152,14 @@ def parse_bgl_with_drain(
     
     # Extract and save templates
     templates = []
-    for cluster_id, cluster in miner.drain.clusters.items():
+    clusters = miner.drain.clusters
+    # Handle both dict and dict_values API
+    if hasattr(clusters, 'items'):
+        cluster_items = clusters.items()
+    else:
+        cluster_items = enumerate(clusters)
+    
+    for cluster_id, cluster in cluster_items:
         templates.append({
             'EventId': f"E{cluster_id}",
             'EventTemplate': cluster.get_template(),

@@ -108,8 +108,10 @@ def create_hdfs_split(
     
     # Merge labels into traces
     if traces_df is not None:
-        # Event traces format: BlockId, EventSequence (space-separated EventIds)
-        df = traces_df.merge(labels_df, on='BlockId', how='left')
+        # Event traces format: BlockId, Label (Success/Failure), Features (EventSequence as list string)
+        # Merge with anomaly_label to get Normal/Anomaly labels
+        df = traces_df[['BlockId', 'Features']].merge(labels_df, on='BlockId', how='left')
+        df = df.rename(columns={'Features': 'EventSequence'})
     else:
         # Fallback: use labels only (need to construct sequences)
         print("⚠️  No Event_traces.csv, using labels only")
@@ -130,12 +132,17 @@ def create_hdfs_split(
         if idx % 50000 == 0 and idx > 0:
             print(f"  Processed {idx:,} blocks...")
         
-        # Parse space-separated EventIds (e.g., "E1 E2 E3")
+        # Parse EventSequence - it's a string representation of a list: "[E1,E2,E3]"
         event_seq_str = str(row.get('EventSequence', ''))
-        if event_seq_str and event_seq_str != 'nan':
-            event_ids = event_seq_str.strip().split()
-            # Convert to template indices
-            template_indices = [template_map.get(eid, 0) for eid in event_ids]
+        if event_seq_str and event_seq_str != 'nan' and event_seq_str != '':
+            # Remove brackets and split by comma
+            event_seq_str = event_seq_str.strip('[]"')
+            if event_seq_str:
+                event_ids = [eid.strip() for eid in event_seq_str.split(',')]
+                # Convert to template indices
+                template_indices = [template_map.get(eid, 0) for eid in event_ids if eid]
+            else:
+                template_indices = []
         else:
             template_indices = []
         

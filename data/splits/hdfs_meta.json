@@ -1,0 +1,23 @@
+{
+  "dataset": "hdfs_v1",
+  "split_date": "2026-12-17",
+  "seed": 42,
+  "drain_params": {
+    "depth": 4,
+    "st": 0.5
+  },
+  "split_protocol": "80/10/10 stratified by BlockId",
+  "counts": {
+    "train": 460048,
+    "val": 57506,
+    "test": 57507
+  },
+  "anomaly_rates": {
+    "train": 0.02927955343790213,
+    "val": 0.029283900810350226,
+    "test": 0.029283391587111133
+  },
+  "num_templates": 29,
+  "templates_file": "data/raw/hdfs_v1/preprocessed/HDFS.log_templates.csv",
+  "sha256_npz": "ef7c4b86f49699e172ceb572960baeb046a72ce97fe9301d26d21a3148ef7e10"
+}
