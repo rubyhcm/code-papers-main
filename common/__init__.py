@@ -7,6 +7,7 @@ Provides:
 - profiler: Memory and latency profiling
 - pricing: API cost calculation
 - io_contract: Standardized result I/O and test access logging
+- statistics: Statistical analysis (Mann-Whitney U, Holm, A12, Bootstrap CI)
 """
 
 from .seeds import set_seed
@@ -18,6 +19,13 @@ from .io_contract import (
     load_split, 
     log_test_access,
     validate_run_outputs
+)
+from .statistics import (
+    mannwhitneyu_test,
+    holm_correction,
+    vargha_delaney_a12,
+    bootstrap_ci,
+    effect_size_interpretation
 )
 
 __all__ = [
@@ -38,4 +46,10 @@ __all__ = [
     'load_split',
     'log_test_access',
     'validate_run_outputs',
+    # Statistics
+    'mannwhitneyu_test',
+    'holm_correction',
+    'vargha_delaney_a12',
+    'bootstrap_ci',
+    'effect_size_interpretation',
 ]
