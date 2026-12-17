@@ -5,7 +5,7 @@
 **Scope:** 31 published papers from Q1/Q2 venues (2015-2026)  
 **Selection:** ONLY peer-reviewed Q1/Q2, priority to latest years (2024 > 2023 > ... > 2015)  
 
-**Years:** 2024 (10), 2023 (8), 2022 (3), 2021 (4), 2017-2019 (5), 2015-2016 (1) = **31 papers**
+**Years:** 2025 (1), 2024 (10), 2023 (8), 2022 (3), 2021 (4), 2020 (1), 2017-2019 (5) = **32 papers**
 
 **Q1 Venues:** ICSE, FSE, ASE, AAAI, ISSRE, TSE, TKDE, CCS, IJCAI, IJCNN, KDD, ICDM, ICWS  
 **Q2 Venues:** EMSE
@@ -20,18 +20,57 @@ This review focuses on **recent published work** in log anomaly detection from 2
 ### Distribution
 | Year | Papers | % | Trend |
 |------|--------|---|-------|
-| 2024 | 10 | 32% | **LLM integration, RAG, zero-shot** |
-| 2023 | 8 | 26% | Graph-based, weakly supervised, empirical |
-| 2022 | 3 | 10% | Empirical studies, Transformer baselines |
+| 2025 | 1 | 3% | **Interleaved log + Graph** |
+| 2024 | 10 | 31% | **LLM integration, RAG, zero-shot** |
+| 2023 | 8 | 25% | Graph-based, weakly supervised, empirical |
+| 2022 | 3 | 9% | Empirical studies, Transformer baselines |
 | 2021 | 4 | 13% | BERT adaptation, parsing-free |
 | 2020 | 1 | 3% | MLM pre-training |
 | 2017-2019 | 5 | 16% | **Foundations: DeepLog, Drain, LogAnomaly** |
 | 2015-2016 | 0 | 0% | (None found in Q1/Q2) |
-| **Total** | **31** | **100%** | — |
+| **Total** | **32** | **100%** | — |
 
 ---
 
-## 2. Papers by Year (2024 → 2020)
+## 2. Papers by Year (2025 → 2015)
+
+### 2.0 Year 2025 (1 paper, Q1) — Most Recent
+
+#### 2.0.1 LogEntity-Graph (TSE 2025)
+**Chu et al.** | IEEE TSE 2025 (Q1, A*) | DOI: 10.1109/TSE.2025.3527856  
+**Published:** January 2025
+
+**Title:** Anomaly Detection on Interleaved Log Data With Semantic Association Mining on Log-Entity Graph
+
+**Authors:** Guojun Chu, Jingyu Wang, Qi Qi, Haifeng Sun, Zirui Zhuang, Bo He, Yuhan Jing, Lei Zhang, Jianxin Liao
+
+**Problem:** Interleaved logs from distributed systems where multiple entities (services, threads) run concurrently, making it challenging to construct normal patterns.
+
+**Method:**
+- **Log-Entity Graph:** Constructs a graph representation where:
+  - Nodes = log events and entities (services, IDs)
+  - Edges = semantic associations between logs and entities
+- **Graph Neural Network:** Learns normal patterns from the log-entity graph
+- **Semantic Association Mining:** Captures relationships beyond simple sequential patterns
+
+**Key Innovation:** 
+- First work to explicitly model **entity-level** relationships in interleaved logs via graph
+- Goes beyond sequential/template-based approaches
+
+**Datasets:** 
+- Interleaved log datasets (distributed systems)
+
+**Significance:**
+- ✅ Addresses **interleaved log challenge** in modern microservices
+- ✅ Graph-based semantic modeling
+- ✅ Published in **TSE 2025** (most recent Q1 paper)
+
+**Relevance to Thesis:** 
+- **HIGH** — represents latest Q1/Q2 work (2025)
+- Interleaved logs are critical for microservice architectures
+- Graph-based approach complements LLM methods from 2024
+
+---
 
 ### 2.1 Year 2024 (10 papers, Q1) ⭐ HIGHEST PRIORITY
 
@@ -343,51 +382,53 @@ This review focuses on **recent published work** in log anomaly detection from 2
 
 ---
 
-## 3. Summary Table (31 Papers, 2015-2026)
+## 3. Summary Table (32 Papers, 2015-2026)
 
 | # | Paper | Year | Venue | F1 (BGL) | F1 (HDFS) | Rel |
 |---|-------|------|-------|----------|-----------|-----|
+| **2025 (Most Recent)** |
+| 1 | LogEntity-Graph | 2025 | TSE (Q1) | — | — | H |
 | **2024 (Priority)** |
-| 1 | LightAD | 2024 | ICSE (Q1) | **0.9802** | **0.9990** | ⭐ |
-| 2 | LogFormer | 2024 | AAAI (Q1) | 0.97 | 0.98 | ⭐ |
-| 3 | LogRAG | 2024 | ISSRE (Q1) | 0.888 | — | ⭐ |
-| 4 | LogPrompt | 2024 | ICSE (Q1) | — | — | H |
-| 5 | MetaLog | 2024 | ICSE (Q1) | — | — | M |
-| 6 | LogSD | 2024 | FSE (Q1) | — | — | M |
-| 7 | LogCraft | 2024 | ASE (Q1) | — | — | L |
-| 8 | Logs2Graphs | 2024 | ICSE (Q1) | — | — | M |
-| 9 | SpikeLog | 2024 | TKDE (Q1) | — | — | L |
-| 10 | LogFiT | 2024 | TSE (Q1) | — | — | M |
+| 2 | LightAD | 2024 | ICSE (Q1) | **0.9802** | **0.9990** | ⭐ |
+| 3 | LogFormer | 2024 | AAAI (Q1) | 0.97 | 0.98 | ⭐ |
+| 4 | LogRAG | 2024 | ISSRE (Q1) | 0.888 | — | ⭐ |
+| 5 | LogPrompt | 2024 | ICSE (Q1) | — | — | H |
+| 6 | MetaLog | 2024 | ICSE (Q1) | — | — | M |
+| 7 | LogSD | 2024 | FSE (Q1) | — | — | M |
+| 8 | LogCraft | 2024 | ASE (Q1) | — | — | L |
+| 9 | Logs2Graphs | 2024 | ICSE (Q1) | — | — | M |
+| 10 | SpikeLog | 2024 | TKDE (Q1) | — | — | L |
+| 11 | LogFiT | 2024 | TSE (Q1) | — | — | M |
 | **2023** |
-| 11 | GAE-Log | 2023 | TKDE (Q1) | — | — | M |
-| 12 | WAKE | 2023 | TKDE (Q1) | — | — | L |
-| 13 | Interpretable | 2023 | BigData (Q1) | — | — | H |
-| 14 | LogOnline | 2023 | ASE (Q1) | — | — | M |
-| 15 | Parsing Impact | 2024 | EMSE (Q2) | — | — | H |
-| 16 | ASGNet | 2023 | TSE (Q1) | — | — | L |
-| 17 | Critical Review | 2024 | FSE (Q1) | — | — | C |
-| 18 | MLog | 2023 | TSE (Q1) | — | — | L |
+| 12 | GAE-Log | 2023 | TKDE (Q1) | — | — | M |
+| 13 | WAKE | 2023 | TKDE (Q1) | — | — | L |
+| 14 | Interpretable | 2023 | BigData (Q1) | — | — | H |
+| 15 | LogOnline | 2023 | ASE (Q1) | — | — | M |
+| 16 | Parsing Impact | 2024 | EMSE (Q2) | — | — | H |
+| 17 | ASGNet | 2023 | TSE (Q1) | — | — | L |
+| 18 | Critical Review | 2024 | FSE (Q1) | — | — | C |
+| 19 | MLog | 2023 | TSE (Q1) | — | — | L |
 | **2022** |
-| 19 | LogADEmpirical | 2022 | ICSE (Q1) | — | — | C |
-| 20 | TransLog | 2022 | ICDM (Q1) | — | — | M |
-| 21 | PCA-based | 2024 | TOSEM (Q1) | — | — | M |
+| 20 | LogADEmpirical | 2022 | ICSE (Q1) | — | — | C |
+| 21 | TransLog | 2022 | ICDM (Q1) | — | — | M |
+| 22 | PCA-based | 2024 | TOSEM (Q1) | — | — | M |
 | **2021** |
-| 22 | LogBERT | 2021 | IJCNN (Q1) | 0.93 | 0.96 | M |
-| 23 | NeuralLog | 2021 | ASE (Q1) | — | — | M |
-| 24 | PLELog | 2021 | ICSE (Q1) | — | — | L |
-| 25 | OC4Seq | 2021 | KDD (Q1) | — | — | L |
+| 23 | LogBERT | 2021 | IJCNN (Q1) | 0.93 | 0.96 | M |
+| 24 | NeuralLog | 2021 | ASE (Q1) | — | — | M |
+| 25 | PLELog | 2021 | ICSE (Q1) | — | — | L |
+| 26 | OC4Seq | 2021 | KDD (Q1) | — | — | L |
 | **2020** |
-| 26 | MLM-based | 2020 | ECML (Q1) | — | — | L |
+| 27 | MLM-based | 2020 | ECML (Q1) | — | — | L |
 | **2017-2019 (Foundations)** |
-| 27 | **DeepLog** | 2017 | CCS (Q1) | 0.78 | 0.96 | H |
-| 28 | **Drain** | 2017 | ICWS (Q1) | — | — | C |
-| 29 | **LogAnomaly** | 2019 | IJCAI (Q1) | 0.96 | 0.95 | M |
-| 30 | **LogRobust** | 2019 | FSE (Q1) | — | — | L |
-| 31 | Spell | 2016 | ICDM (Q1) | — | — | L |
+| 28 | **DeepLog** | 2017 | CCS (Q1) | 0.78 | 0.96 | H |
+| 29 | **Drain** | 2017 | ICWS (Q1) | — | — | C |
+| 30 | **LogAnomaly** | 2019 | IJCAI (Q1) | 0.96 | 0.95 | M |
+| 31 | **LogRobust** | 2019 | FSE (Q1) | — | — | L |
+| 32 | Spell | 2016 | ICDM (Q1) | — | — | L |
 
 **Rel:** C=Critical, H=High, M=Medium, L=Low
 
-**Total: 31 papers (2015-2026, Q1/Q2)**
+**Total: 32 papers (2015-2026, Q1/Q2)**
 
 ---
 

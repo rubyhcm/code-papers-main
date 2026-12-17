@@ -144,27 +144,30 @@
 ### 2026-12-17 (TASK 1.2 HOÀN THÀNH ✅ - FINAL: Q1/Q2 2015-2026)
 
 **Công việc:**
-- ✅ **FINAL VERSION:** Papers Q1/Q2 từ 2015-2026 (expanded từ 2020-2026)
+- ✅ **FINAL VERSION:** Papers Q1/Q2 từ 2015-2026
+- ✅ **ADDED:** TSE 2025 paper (most recent Q1 paper)
 - ✅ **ADDED BACK:** Foundational papers 2017-2019 (DeepLog, Drain, LogAnomaly, LogRobust, Spell)
-- ✅ Tổng cộng 31 papers từ Q1/Q2 venues, years 2015-2026
-- ✅ Tạo `literature/03_literature_review.md` (updated with foundations)
-- ✅ Cập nhật `literature/02_papers.bib` (31 entries, 2015-2026 Q1/Q2)
+- ✅ Tổng cộng **32 papers** từ Q1/Q2 venues, years 2015-2026
+- ✅ Tạo `literature/03_literature_review.md` (updated with 2025 + foundations)
+- ✅ Cập nhật `literature/02_papers.bib` (32 entries, 2015-2026 Q1/Q2)
 
-**Papers tìm được (31 total - Q1/Q2 2015-2026):**
-- **2024: 10 papers (32%) ⭐ HIGHEST PRIORITY**
+**Papers tìm được (32 total - Q1/Q2 2015-2026):**
+- **2025: 1 paper (3%) ⭐ MOST RECENT**
+  - TSE 2025: LogEntity-Graph (interleaved logs, GNN)
+- **2024: 10 papers (31%)**
   - ICSE 2024 (5): LightAD, LogFormer, MetaLog, Logs2Graphs, LogPrompt
   - FSE 2024: LogSD, Critical Review
   - ASE 2024: LogCraft
   - ISSRE 2024: LogRAG
   - Journals: SpikeLog (TKDE), LogFiT (TSE)
-- **2023: 8 papers (26%)**
+- **2023: 8 papers (25%)**
   - TKDE 2023: GAE-Log, WAKE
   - TSE 2023: ASGNet, MLog
   - ASE 2023: LogOnline
   - BigData 2023: Interpretable UAD
   - EMSE 2024 (Q2): Impact of Parsing
   - FSE 2024: Critical Review
-- **2022: 3 papers (10%)**
+- **2022: 3 papers (9%)**
   - ICSE 2022: LogADEmpirical (critical empirical study)
   - ICDM 2022: TransLog
   - TOSEM 2024: PCA-based
