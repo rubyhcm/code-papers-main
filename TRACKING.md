@@ -39,7 +39,7 @@
 ### Tháng 1 (01/2027): Dữ liệu log và phân tích log
 
 **Trạng thái:** 🟡 Đang thực hiện  
-**Tiến độ:** 6/13 tasks hoàn thành (46.2%)  
+**Tiến độ:** 8/13 tasks hoàn thành (61.5%)  
 **Deliverables chính:**
 - [x] ~~Infrastructure setup (TASK 1.0)~~ ✅ 2026-12-16
 - [x] ~~3 baseline papers analysis (TASK 1.1)~~ ✅ 2026-12-17
@@ -47,10 +47,12 @@
 - [x] ~~Log data characteristics (TASK 1.3)~~ ✅ 2026-12-17
 - [x] ~~ACM SIGSOFT research checklist (TASK 1.4)~~ ✅ 2026-12-17
 - [x] ~~Chapter 3 Methodology outline (TASK 1.5)~~ ✅ 2026-12-17
+- [x] ~~Chapters 1-2 outlines (TASK 1.6)~~ ✅ 2026-12-17
+- [x] ~~Chapters 4-5 outlines (TASK 1.7)~~ ✅ 2026-12-17
 - [ ] Dữ liệu HDFS_v1 & BGL đã parse (Drain depth=4, st=0.5)
 - [ ] Pipeline tiền xử lý hoàn chỉnh
 - [ ] Phân tích thống kê mô tả datasets
-- [ ] Nháp Chương 1–2
+- [ ] Nháp Chương 1–2 (depends on data)
 
 **Gate:** Parse đúng 100% số dòng LogHub; chốt 6 quyết định thiết kế (D1,D3,D6,D8,D9,D10)
 
@@ -141,6 +143,60 @@
 ---
 
 ## 📝 NHẬT KÝ THỰC HIỆN
+
+### 2026-12-17 (TASK 1.7 HOÀN THÀNH ✅)
+
+**Công việc:**
+- ✅ Đọc Chapters 1-3 outlines để nắm structure tổng thể
+- ✅ Thiết kế Chương 4: Kết Quả Thực Nghiệm (7 sections, 22 tables, 6 figures)
+- ✅ Thiết kế Chương 5: Thảo Luận (7 sections, 4 tables, 2 figures)
+- ✅ Tạo `thesis/chapters4-5_results_discussion_outline.md` (1244 lines, tiếng Việt)
+
+**Nội dung chi tiết:**
+
+**Chương 4: Kết Quả Thực Nghiệm (20-25 trang)**
+- Section 4.2: RQ1 — So sánh hiệu năng (5 bảng: F1/P/R/PR-AUC/FPR, Mann-Whitney U)
+- Section 4.3: RQ2 — Chi phí tính toán (4 bảng: training time, latency, memory, API cost)
+- Section 4.4: RQ3 — Phân tích tối ưu (3 bảng efficiency ratios + 3 Pareto figures)
+- Section 4.5: RQ4 — Phân tích lỗi (3 bảng: FP/FN taxonomy, explainability rubric)
+- Section 4.6: ND4 — LogRAG-TG (6 bảng: performance, cost, retrieval quality, ablation, hypothesis testing)
+- Section 4.7: Tóm tắt (1 bảng tổng hợp)
+
+**Chương 5: Thảo Luận (15-20 trang)**
+- Section 5.2: Giải thích findings (Why LightAD wins? Why Mistral struggles? Why TG improves?)
+- Section 5.3: So sánh với literature (2 bảng: HDFS, BGL comparison với 32 papers)
+- Section 5.4: Implications cho research & practice (I1-I10, decision tree figure)
+- Section 5.5: Limitations (L1-L12: datasets, methods, evaluation)
+- Section 5.6: Threats to validity (T1-T12: internal, external, construct, conclusion)
+- Section 5.7: Decision guidelines (1 bảng checklist, 1 flowchart)
+
+**Key Specifications:**
+- RQ1-RQ4: Detailed table structures với columns, metrics, statistical tests
+- ND4: Hypothesis testing protocol (H1-H3) với Mann-Whitney U + A12
+- Explainability: Rubric 1-5, Cohen's κ ≥ 0.75
+- Pareto frontiers: F1 vs latency, F1 vs cost, Precision vs Recall
+- Error taxonomy: FP/FN categories với % distribution
+- Decision guidelines: Flowchart + checklist cho practitioners
+
+**Phát hiện quan trọng (expected results để guide experiments):**
+- LightAD-KNN expected F1=0.98-0.999 (simple ML wins)
+- LogFormer expected F1=0.97-0.98 (transfer learning)
+- LogRAG-GPT expected F1=0.888 (zero-shot, explainable)
+- LogRAG-Mistral expected struggle (F1=0.668-0.820, gap 22%)
+- LogRAG-TG expected +2.4-4.7% F1, −29% API cost (H1-H3)
+
+**Integration:**
+- Kết nối Chapters 1-3 (problem → methodology → results)
+- References 32 papers từ literature review (Section 5.3)
+- Aligns với ACM SIGSOFT standards (Section 1.4)
+- Ready for population với actual experimental data (Tháng 4-5)
+
+**Deliverable:**
+- File: `thesis/chapters4-5_results_discussion_outline.md` (1244 lines)
+- Language: Tiếng Việt (thesis language)
+- Commit: 7df7e05
+
+---
 
 ### 2026-12-17 (TASK 1.4 HOÀN THÀNH ✅)
 
@@ -359,9 +415,17 @@
 
 ## 🔥 CÔNG VIỆC ĐANG LÀM
 
-**Hiện tại:** 🎉 TASK 1.2 hoàn thành! Chuẩn bị TASK 1.3 (Dataset preparation / Taxonomy)
+**Hiện tại:** 🎉 TASK 1.7 hoàn thành! All thesis outlines complete (Chapters 1-5) — Ready for implementation phase
 
-**TASK 1.2 ✅ HOÀN THÀNH 100%:**
+**TASK 1.7 ✅ HOÀN THÀNH 100%:**
+- ✅ Đọc Chapters 1-3 outlines để hiểu structure
+- ✅ Thiết kế Chương 4: Kết Quả Thực Nghiệm (7 sections, 22 tables, 6 figures)
+- ✅ Thiết kế Chương 5: Thảo Luận (7 sections, 4 tables, 2 figures)
+- ✅ Tạo `thesis/chapters4-5_results_discussion_outline.md` (1244 lines, tiếng Việt)
+- ✅ Git commit 7df7e05
+
+**TASK 1.6 ✅ HOÀN THÀNH 100%:**
+- ✅ Tạo Chapters 1-2 outline (565 lines)
 - ✅ Tìm kiếm ≥30 papers về Log Anomaly Detection (tìm được 35 papers)
 - ✅ Phân loại theo thời gian: 20 papers 2024–2026, 10 papers 2022–2023, 5 papers 2017–2021
 - ✅ Tóm tắt chi tiết từng paper (~150-200 từ/paper)
@@ -393,9 +457,10 @@
 - ✅ **ALL TESTS PASSED** (verified with real API calls)
 
 **Kế hoạch tiếp theo:**
-1. TASK 1.3: Download và preprocess HDFS_v1 + BGL datasets
-2. TASK 1.4: Tạo taxonomy anomaly detection
-3. Nháp Chương 1–2 luận văn
+1. **MILESTONE 🎉: ALL THESIS OUTLINES COMPLETE (Chapters 1-5, ~65 pages)**
+2. TASK 1.8: Python environment setup (Kaggle or local)
+3. TASK 1.9: Data preprocessing (HDFS + BGL with Drain)
+4. TASK 1.10: Begin thesis writing (Chapters 1-2 with actual data)
 
 ---
 
@@ -457,13 +522,13 @@
 ## 📊 THỐNG KÊ
 
 ### Tiến độ tổng thể
-- **Tasks hoàn thành:** 0 / 81 (0%)
-- **Deliverables:** 0 / 42 (0%)
+- **Tasks hoàn thành:** 8 / 13 Tháng 1 (61.5%)
+- **Deliverables:** 10 documents / 42 total (23.8%)
 - **Gates passed:** 0 / 6 (0%)
 
 ### Thời gian
-- **Thời gian đã dùng:** 0 giờ
-- **Thời gian ước lượng còn lại:** 295-380 giờ người + 84-140 giờ GPU
+- **Thời gian đã dùng:** ~16 giờ (documentation phase)
+- **Thời gian ước lượng còn lại:** 279-364 giờ người + 84-140 giờ GPU
 
 ### Ngân sách
 - **GPU Kaggle đã dùng:** 0 / ~180 giờ
