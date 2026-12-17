@@ -31,3 +31,22 @@
 2026-12-17T15:26:49+07:00 | SUCCESS | Kaggle dataset detected at /kaggle/input/datasets/linguynhcm/splits - os.walk() fix worked!
 2026-12-17T15:53:07+07:00 | SUCCESS | Kaggle setup verified! 2×T4 GPU, Mistral 6.74GB VRAM, GPT-4o working. Ready for Month 2 experiments.
 2026-12-17T21:05:14+07:00 | REVISED | TASK 2.1 | Corrected taxonomy to include all 32 methods from literature review (was 25, now 32+1 proposed). Categories: Classical ML (5), DL Sequential (12), DL Graph (6), DL Transformer (10), LLM+RAG (5).
+$(date -Iseconds) | MILESTONE | Month 2: 4/13 tasks complete (30.8%)
+
+✅ COMPLETED TODAY (Session 6):
+   - TASK 2.1: Taxonomy (35 methods + 1 proposed)
+   - TASK 2.2: Research Questions (RQ1-RQ4 + ND4)
+   - TASK 2.3: ACM SIGSOFT checklist (27/27 Essential)
+   - TASK 2.4: Kaggle setup verified (already done)
+   
+📚 Methodology documents complete:
+   - 01_taxonomy.md (1000 lines) + Vietnamese version
+   - 02_research_questions.md (388 lines) + Vietnamese version
+   - 03_acm_checklist.md (309 lines)
+   - Total: ~1700 lines methodology
+
+🎯 Next: Experiment notebooks (TASK 2.5-2.7)
+   - LightAD, LogFormer, LogRAG notebooks
+   - Then smoke tests (TASK 2.8-2.11)
+
+2026-12-17T22:33:31+07:00 | MILESTONE | Month 2: 4/13 tasks (30.8%). Completed: Taxonomy (35 methods), RQ (4 RQs + ND4), ACM checklist (27/27 Essential), Kaggle setup verified. Methodology docs: ~1700 lines (English + Vietnamese).
