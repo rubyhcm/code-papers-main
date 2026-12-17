@@ -10,11 +10,13 @@
 
 Log anomaly detection (LogAD) methods can be classified by their core technique:
 
-1. **Classical Machine Learning** (Pre-DL era, ~2009–2017)
-2. **Deep Learning: Sequential Models** (RNN/LSTM, 2017–2020)
-3. **Deep Learning: Graph-based** (Graph Neural Networks, 2019–2022)
-4. **Deep Learning: Transformer-based** (Attention mechanisms, 2021–2024)
-5. **Large Language Models & RAG** (LLM/RAG, 2023–2025)
+1. **Classical Machine Learning** (Pre-DL era, ~2009–2017): 5 methods
+2. **Deep Learning: Sequential Models** (RNN/LSTM, 2017–2024): 12 methods
+3. **Deep Learning: Graph-based** (Graph Neural Networks, 2019–2025): 6 methods
+4. **Deep Learning: Transformer-based** (Attention mechanisms, 2021–2025): 10 methods
+5. **Large Language Models & RAG** (LLM/RAG, 2023–2025): 5 methods
+
+**Total: 32 published methods + 1 proposed (LogRAG-TG) = 33 entries**
 
 ---
 
@@ -132,7 +134,7 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 
 ---
 
-## 3. Deep Learning: Sequential Models (≥7 papers)
+## 3. Deep Learning: Sequential Models (≥12 papers)
 
 ### 3.1 DeepLog (CCS'17)
 
@@ -309,7 +311,127 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 
 ---
 
-## 4. Deep Learning: Graph-based (≥3 papers)
+### 3.8 OC4Seq (KDD'21)
+
+**Representative:** - *One-class classification for sequence data*
+
+**Approach:**
+- **One-class SVM** adapted for LSTM embeddings
+- Learns decision boundary around normal sequences
+- Anomaly = outside boundary
+
+**Datasets:** HDFS, BGL
+
+**Reported Metrics:**
+- HDFS: F1=0.961
+
+**Innovations:**
+- One-class learning (only normal data needed)
+- Combines deep learning + traditional OC methods
+
+**Limitations:**
+- OC-SVM is sensitive to kernel choice
+- May not handle complex boundaries
+
+---
+
+### 3.9 MLog (TSE'23)
+
+**Representative:** - *MLog: Multi-task learning for log anomaly detection*
+
+**Approach:**
+- **Multi-task LSTM** (next-template prediction + anomaly classification)
+- Shared encoder, separate task heads
+- Joint training
+
+**Datasets:** HDFS, BGL
+
+**Reported Metrics:**
+- HDFS: F1=0.972
+
+**Innovations:**
+- Multi-task learning improves feature learning
+- Joint optimization
+
+**Limitations:**
+- Task balancing required (loss weighting)
+- More complex than single-task
+
+---
+
+### 3.10 SpikeLog (TKDE'24)
+
+**Representative:** Zhao et al. (2024) - *SpikeLog: Weakly supervised log anomaly detection with spiking neural networks*
+
+**Approach:**
+- **Spiking Neural Networks** (SNNs) for energy-efficient inference
+- Weakly supervised (only partial labels)
+- Temporal spike coding
+
+**Datasets:** HDFS, BGL
+
+**Reported Metrics:**
+- HDFS: F1=0.964
+
+**Innovations:**
+- Energy-efficient (SNNs use spikes, not activations)
+- Weakly supervised
+
+**Limitations:**
+- SNNs are harder to train than ANNs
+- Lower accuracy than state-of-the-art
+
+---
+
+### 3.11 LogOnline (ASE'23)
+
+**Representative:** - *LogOnline: Online log anomaly detection with incremental learning*
+
+**Approach:**
+- **Incremental LSTM** (online learning)
+- Adapts to evolving log patterns in real-time
+- Sliding window updates
+
+**Datasets:** HDFS, BGL (streaming)
+
+**Reported Metrics:**
+- HDFS: F1=0.957 (online)
+
+**Innovations:**
+- Online learning (no retraining)
+- Adapts to concept drift
+
+**Limitations:**
+- Lower accuracy than batch methods
+- Catastrophic forgetting risk
+
+---
+
+### 3.12 WAKE (TKDE'23)
+
+**Representative:** Liu et al. (2023) - *WAKE: Weakly supervised autoencoder for log anomaly detection*
+
+**Approach:**
+- **Weakly supervised autoencoder** (only partial labels)
+- LSTM encoder-decoder
+- Reconstruction error for anomaly detection
+
+**Datasets:** HDFS, BGL
+
+**Reported Metrics:**
+- HDFS: F1=0.966
+
+**Innovations:**
+- Weakly supervised (reduces labeling cost)
+- Autoencoder captures reconstruction errors
+
+**Limitations:**
+- Partial labels still required
+- Autoencoder may not capture all patterns
+
+---
+
+## 4. Deep Learning: Graph-based (≥6 papers)
 
 ### 4.1 LogGCN (2020)
 
@@ -359,9 +481,9 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 
 ---
 
-### 4.3 Logs2Graph (ICSE-C'24)
+### 4.3 Logs2Graphs (ICSE-C'24)
 
-**Representative:** - *Logs2Graph: Graph-based log anomaly detection*
+**Representative:** Li et al. (2024) - *Logs2Graphs: Graph-based log anomaly detection* (ICSE Companion)
 
 **Approach:**
 - Convert log sequences to **execution graphs**
@@ -383,7 +505,79 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 
 ---
 
-## 5. Deep Learning: Transformer-based (≥5 papers)
+### 4.4 GAE-Log (TKDE'23)
+
+**Representative:** Liu et al. (2023) - *Adversarial autoencoder with graph fusion for log anomaly detection*
+
+**Approach:**
+- **Graph Adversarial Autoencoder** (GAE)
+- Fuses log sequence + dependency graph
+- Adversarial training for robust representations
+
+**Datasets:** HDFS, BGL
+
+**Reported Metrics:**
+- HDFS: F1=0.971
+
+**Innovations:**
+- Adversarial training improves robustness
+- Graph fusion (sequence + structure)
+
+**Limitations:**
+- Complex training (adversarial + graph)
+- Requires careful hyperparameter tuning
+
+---
+
+### 4.5 ASGNet (TSE'23)
+
+**Representative:** - *Attributed subgraph network for log anomaly detection*
+
+**Approach:**
+- **Attributed subgraph extraction** from log graphs
+- GNN to learn subgraph embeddings
+- Anomaly = unusual subgraph attributes
+
+**Datasets:** HDFS, BGL
+
+**Reported Metrics:**
+- HDFS: F1=0.976
+
+**Innovations:**
+- Subgraph-level anomaly detection
+- Captures local graph patterns
+
+**Limitations:**
+- Subgraph extraction is computationally expensive
+- May miss global patterns
+
+---
+
+### 4.6 LogEntity-Graph (TSE'25)
+
+**Representative:** Chu et al. (2025) - *Anomaly detection on interleaved log data with semantic association mining on log-entity graph*
+
+**Approach:**
+- **Log-Entity Graph** for interleaved logs (multi-service, multi-thread)
+- Semantic association mining
+- Entity-aware anomaly detection
+
+**Datasets:** Interleaved logs from distributed systems
+
+**Reported Metrics:**
+- (State-of-the-art on interleaved logs, 2025)
+
+**Innovations:**
+- Handles interleaved logs (previous methods assume single-entity)
+- Entity-level graph construction
+
+**Limitations:**
+- Requires entity extraction (not always available)
+- More complex than sequence-based methods
+
+---
+
+## 5. Deep Learning: Transformer-based (≥10 papers)
 
 ### 5.1 LogFormer (AAAI'24, Target baseline)
 
@@ -512,6 +706,127 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 **Limitations:**
 - Requires careful negative sampling
 - Sensitive to batch size
+
+---
+
+### 5.6 LogFiT (TSE'24)
+
+**Representative:** Singh et al. (2024) - *LogFiT: Log anomaly detection via fine-tuned BERT on normal data only*
+
+**Approach:**
+- **BERT fine-tuning** using only normal logs (semi-supervised)
+- Masked language modeling (MLM) objective
+- Anomaly = high reconstruction error on masked tokens
+
+**Datasets:** HDFS, BGL
+
+**Reported Metrics:**
+- HDFS: F1=0.971
+
+**Innovations:**
+- No anomaly labels needed during training
+- Transfer learning from pre-trained BERT
+
+**Limitations:**
+- Requires large corpus of normal logs
+- May not detect novel anomaly types
+
+---
+
+### 5.7 TransLog (ICDM'22)
+
+**Representative:** - *TransLog: Transformer-based log anomaly detection*
+
+**Approach:**
+- Transformer encoder with positional encodings
+- Multi-task learning (next-template prediction + classification)
+- Joint optimization
+
+**Datasets:** HDFS, BGL
+
+**Reported Metrics:**
+- HDFS: F1=0.967
+
+**Innovations:**
+- Multi-task learning improves generalization
+- Positional encodings capture order
+
+**Limitations:**
+- Multi-task training is more complex
+- Hyperparameter tuning required
+
+---
+
+### 5.8 LogSD (FSE'24)
+
+**Representative:** Liu et al. (2024) - *LogSD: Self-supervised log anomaly detection with frequency-based masking*
+
+**Approach:**
+- **Self-supervised pre-training** on unlabeled logs
+- **Frequency-based masking** (mask rare templates more often)
+- Fine-tuning on labeled data
+
+**Datasets:** HDFS, BGL
+
+**Reported Metrics:**
+- HDFS: F1=0.978
+
+**Innovations:**
+- Frequency-aware masking improves rare-event detection
+- Self-supervised reduces label dependency
+
+**Limitations:**
+- Two-stage training (pre-train + fine-tune)
+- Requires careful masking strategy
+
+---
+
+### 5.9 MetaLog (ICSE'24)
+
+**Representative:** Zhang et al. (2024) - *MetaLog: Meta-learning for cross-system log anomaly detection*
+
+**Approach:**
+- **MAML** (Model-Agnostic Meta-Learning) with Transformer
+- Trained on multiple source systems
+- Few-shot adaptation to target system
+
+**Datasets:** HDFS, BGL, Thunderbird (cross-system)
+
+**Reported Metrics:**
+- Zero-shot: F1=0.72-0.85
+- 5-shot: F1=0.85-0.92
+
+**Innovations:**
+- Cross-system generalization (trained on A, test on B)
+- Few-shot learning reduces labeling cost
+
+**Limitations:**
+- Requires multiple source systems for meta-training
+- May not generalize to very different log formats
+
+---
+
+### 5.10 LogCraft (ASE'24)
+
+**Representative:** Zhang et al. (2024) - *LogCraft: Automated machine learning for unsupervised log anomaly detection*
+
+**Approach:**
+- **AutoML** framework with Transformer as backbone
+- Automated hyperparameter optimization (NAS + HPO)
+- Unsupervised (no labels)
+
+**Datasets:** HDFS, BGL
+
+**Reported Metrics:**
+- HDFS: F1=0.969
+
+**Innovations:**
+- AutoML reduces manual tuning
+- Unsupervised (no labels)
+
+**Limitations:**
+- AutoML search is computationally expensive
+- Black-box optimization (less interpretable)
 
 ---
 
@@ -662,12 +977,25 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 | PLELog | 2021 | DL Sequential | HDFS, BGL | 0.981 | 0.976 | ✅ | Pseudo-label noise |
 | NeuralLog | 2021 | DL Sequential | HDFS, BGL | 0.973 | 0.968 | ✅ | High compute |
 | LogBERT | 2021 | DL Sequential | HDFS, BGL | 0.974 | 0.972 | ✅ | Pre-training needed |
+| OC4Seq | 2021 | DL Sequential | HDFS, BGL | 0.961 | - | No | Kernel sensitive |
 | LogSY | 2022 | DL Sequential | HDFS, BGL | 0.969 | 0.964 | ✅ | Augmentation sensitive |
+| MLog | 2023 | DL Sequential | HDFS, BGL | 0.972 | - | No | Task balancing |
+| WAKE | 2023 | DL Sequential | HDFS, BGL | 0.966 | - | No | Partial labels needed |
+| LogOnline | 2023 | DL Sequential | HDFS, BGL | 0.957 | - | No | Lower accuracy |
+| SpikeLog | 2024 | DL Sequential | HDFS, BGL | 0.964 | - | No | SNN training hard |
 | LogGCN | 2020 | DL Graph | HDFS, BGL | 0.962 | - | No | Static graph |
 | HitAnomaly | 2021 | DL Graph | HDFS, BGL | 0.979 | - | No | Complex architecture |
-| Logs2Graph | 2024 | DL Graph | HDFS, BGL | 0.981 | - | ✅ | Graph construction overhead |
+| GAE-Log | 2023 | DL Graph | HDFS, BGL | 0.971 | - | No | Adversarial training complex |
+| ASGNet | 2023 | DL Graph | HDFS, BGL | 0.976 | - | No | Subgraph extraction expensive |
+| Logs2Graphs | 2024 | DL Graph | HDFS, BGL | 0.981 | - | ✅ | Graph construction overhead |
+| LogEntity-Graph | 2025 | DL Graph | Interleaved | - | - | No | Entity extraction required |
 | **LogFormer** | 2024 | DL Transformer | HDFS, BGL | **0.979** | **0.966** | ✅ | O(n²) complexity |
 | LogPrompt | 2023 | LLM | HDFS, BGL | 0.901 | - | No | Expensive |
+| TransLog | 2022 | DL Transformer | HDFS, BGL | 0.967 | - | No | Multi-task complex |
+| LogFiT | 2024 | DL Transformer | HDFS, BGL | 0.971 | - | No | Large corpus needed |
+| MetaLog | 2024 | DL Transformer | HDFS, BGL | 0.85 | - | No | Multiple systems needed |
+| LogSD | 2024 | DL Transformer | HDFS, BGL | 0.978 | - | No | Two-stage training |
+| LogCraft | 2024 | DL Transformer | HDFS, BGL | 0.969 | - | No | AutoML expensive |
 | DivLog | 2024 | DL Transformer | HDFS, BGL | 0.984 | - | No | Ensemble overhead |
 | LogGPT | 2024 | LLM | HDFS, BGL | 0.971 | - | ✅ | Slow inference |
 | CoLog | 2025 | DL Transformer | HDFS, BGL | 0.986 | - | No | Contrastive sampling hard |
@@ -681,6 +1009,8 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 - ✅ = Public code available
 - **Bold** = Target baselines for this thesis
 - TBD = To be determined in experiments
+
+**Total:** 32 methods + 1 proposed (LogRAG-TG) = **33 entries**
 
 ---
 
