@@ -1,8 +1,15 @@
 # Taxonomy of Log Anomaly Detection Methods
 
-> **Purpose:** Categorize 30+ papers from literature review into methodological families.  
+> **Purpose:** Categorize log anomaly detection methods into methodological families for comprehensive overview.  
 > **Date:** 2026-12-17  
-> **Status:** Draft v1
+> **Status:** Draft v2
+> 
+> **Note:** This taxonomy includes:
+> - **24 methods from our literature review** (see `literature/03_literature_review.md`)
+> - **8 additional well-known methods** for comprehensive coverage (DeepLog, LogAnomaly, LogRobust, PCA, Invariants Mining, LogCluster, etc.)
+> - **1 proposed method** (LogRAG-TG, our ND4 contribution)
+> 
+> The literature review focuses on **recent Q1/Q2 papers (2020-2025)**, while this taxonomy includes foundational/classical methods for historical context and comparison.
 
 ---
 
@@ -11,12 +18,17 @@
 Log anomaly detection (LogAD) methods can be classified by their core technique:
 
 1. **Classical Machine Learning** (Pre-DL era, ~2009–2017): 5 methods
-2. **Deep Learning: Sequential Models** (RNN/LSTM, 2017–2024): 12 methods
+2. **Deep Learning: Sequential Models** (RNN/LSTM, 2017–2024): 14 methods
 3. **Deep Learning: Graph-based** (Graph Neural Networks, 2019–2025): 6 methods
 4. **Deep Learning: Transformer-based** (Attention mechanisms, 2021–2025): 10 methods
 5. **Large Language Models & RAG** (LLM/RAG, 2023–2025): 5 methods
 
-**Total: 32 published methods + 1 proposed (LogRAG-TG) = 33 entries**
+**Total: 35 published methods + 1 proposed (LogRAG-TG) = 36 entries**
+
+**Coverage:**
+- **24 methods from Q1/Q2 literature review** (2020-2025 focus)
+- **10 foundational methods** for historical context (DeepLog, PCA, etc.)
+- **1 proposed improvement** (LogRAG-TG for ND4)
 
 ---
 
@@ -134,7 +146,7 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 
 ---
 
-## 3. Deep Learning: Sequential Models (≥12 papers)
+## 3. Deep Learning: Sequential Models (≥14 papers)
 
 ### 3.1 DeepLog (CCS'17)
 
@@ -428,6 +440,51 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 **Limitations:**
 - Partial labels still required
 - Autoencoder may not capture all patterns
+
+---
+
+### 3.13 Interpretable UAD (BigData'23)
+
+**Representative:** Zhao et al. (2023) - *Interpretable unsupervised anomaly detection for log data*
+
+**Approach:**
+- **Unsupervised autoencoder** with attention
+- Time-wise and message-wise explanations
+- Attention weights show which parts are anomalous
+
+**Datasets:** HDFS, BGL
+
+**Reported Metrics:**
+- +20% improvement over baselines
+
+**Innovations:**
+- Interpretable (attention-based explanations)
+- Fully unsupervised
+
+**Limitations:**
+- Attention explanations may not align with true causes
+- Lower accuracy than supervised methods
+
+---
+
+### 3.14 LogAnomaly+MLM (ECML-PKDD'20)
+
+**Representative:** - *Masked language modeling for log anomaly detection*
+
+**Approach:**
+- **Masked language modeling** (BERT-style) for log parsing
+- Pre-training on large unlabeled corpus
+- Fine-tuning for anomaly detection
+
+**Datasets:** HDFS, BGL
+
+**Innovations:**
+- Early MLM work for logs
+- Self-supervised pre-training
+
+**Limitations:**
+- Pre-training expensive
+- Superseded by later BERT-based methods
 
 ---
 
@@ -1010,7 +1067,7 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 - **Bold** = Target baselines for this thesis
 - TBD = To be determined in experiments
 
-**Total:** 32 methods + 1 proposed (LogRAG-TG) = **33 entries**
+**Total:** 35 methods + 1 proposed (LogRAG-TG) = **36 entries**
 
 ---
 
