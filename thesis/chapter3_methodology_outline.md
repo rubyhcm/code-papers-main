@@ -1,101 +1,102 @@
-# Chapter 3: Methodology — Outline
+# Chương 3: Phương Pháp Luận — Đề Cương
 
-**Date:** 2026-12-17  
-**Status:** Draft outline for thesis Chapter 3  
-**Purpose:** Research design blueprint (following ACM SIGSOFT standards)
-
----
-
-## Chapter 3: Methodology
-
-### 3.1 Introduction (1-2 pages)
-
-**Content:**
-- Restate research questions (RQ1-RQ4)
-- Overview of experimental approach (benchmark study + engineering research)
-- Explain why benchmarking is appropriate for log AD comparison
-- Chapter structure roadmap
-
-**Key Points:**
-- This thesis follows ACM SIGSOFT Empirical Standards (Benchmarking + Engineering Research)
-- Comparative evaluation of 3 methods across 2 datasets with 2 LLM backbones
-- Reproducible experimental protocol with 5 random seeds
-- Engineering contribution: LogRAG-TG improvement (ND4)
+**Ngày:** 2026-12-17  
+**Trạng thái:** Bản phác thảo đề cương cho Chương 3 của luận văn  
+**Mục đích:** Thiết kế nghiên cứu chi tiết (tuân theo tiêu chuẩn ACM SIGSOFT)  
+**Ngôn ngữ:** Tiếng Việt
 
 ---
 
-### 3.2 Datasets (4-5 pages)
+## CHƯƠNG 3: PHƯƠNG PHÁP LUẬN
 
-**3.2.1 Dataset Selection**
+### 3.1 Giới Thiệu — 1-2 trang
 
-**Justification:**
-- HDFS_v1 and BGL are de facto benchmarks (90%+ papers use them)
-- Domain diversity: distributed storage vs HPC
-- Different challenges: block-based vs sequential
-- Both from LogHub (standardized, public)
+**Nội dung:**
+- Nhắc lại các câu hỏi nghiên cứu (CĐ1-CĐ4)
+- Tổng quan về cách tiếp cận thực nghiệm (nghiên cứu đánh giá + nghiên cứu kỹ thuật)
+- Giải thích tại sao đánh giá là phù hợp cho so sánh log AD
+- Lộ trình cấu trúc chương
 
-**Table 3.1: Dataset Overview**
-
-| Property | HDFS_v1 | BGL |
-|----------|---------|-----|
-| Source | Hadoop HDFS | BlueGene/L supercomputer |
-| Scale | 131,072 processors | 11.2M lines, 575K blocks |
-| Year | 2008 | 2005 |
-| Size | 1.5 GB | 720 MB |
-| Templates | 29 | ~300 |
-| Anomaly % | 2.93% (16,838/575,061) | 7.34% (348,460/4.7M) |
-| Imbalance | 33:1 | 12.6:1 |
-
-**3.2.2 HDFS_v1 Characteristics**
-
-- **Domain:** Hadoop Distributed File System
-- **Structure:** Block-level traces (grouped by BlockId)
-- **Templates:** 29 unique event types (Drain parser)
-- **Labels:** Manual labeling with handcrafted rules
-- **Challenge:** High class imbalance (2.93% anomalies)
-
-**Figure 3.1: HDFS Template Distribution**
-- Bar chart: Top 10 templates by frequency
-- Shows E5 (Receiving block), E6 (Received block) dominate
-
-**3.2.3 BGL Characteristics**
-
-- **Domain:** BlueGene/L HPC supercomputer (131K processors)
-- **Structure:** Sequential logs (interleaved from multiple components)
-- **Templates:** ~300 unique event types (Drain parser)
-- **Labels:** Alert category tags (first column)
-- **Challenge:** Temporal dependencies, interleaved logs
-
-**Figure 3.2: BGL Template Distribution**
-- Long-tail distribution: Few templates very frequent, many rare
-- Top templates: "instruction cache parity error corrected"
-
-**3.2.4 Comparative Analysis**
-
-**Table 3.2: Dataset Comparison**
-
-| Aspect | HDFS_v1 | BGL | Implication |
-|--------|---------|-----|-------------|
-| Grouping | Block-level | Sequential windows | Different evaluation units |
-| Temporal | Less critical | Highly critical | BGL needs temporal modeling |
-| Imbalance | High (33:1) | Moderate (12.6:1) | Affects metric selection |
-| Templates | Few (29) | Many (~300) | Vocabulary size matters |
+**Điểm chính:**
+- Luận văn này tuân theo Tiêu Chuẩn Thực Nghiệm ACM SIGSOFT (Benchmarking + Engineering Research)
+- Đánh giá so sánh 3 phương pháp trên 2 tập dữ liệu với 2 LLM backbone
+- Quy trình thực nghiệm có thể tái tạo với 5 random seed
+- Đóng góp kỹ thuật: Cải tiến LogRAG-TG (ND4)
 
 ---
 
-### 3.3 Experimental Setup (5-6 pages)
+### 3.2 Tập Dữ Liệu — 4-5 trang
 
-**3.3.1 Hardware & Software Environment**
+**3.2.1 Lựa Chọn Tập Dữ Liệu**
 
-**Hardware:**
-- **Platform:** Kaggle Notebooks
-- **GPU:** 2× NVIDIA Tesla T4 (16 GB VRAM each)
+**Lý do:**
+- HDFS_v1 và BGL là benchmark de facto (90%+ bài báo sử dụng)
+- Đa dạng miền: lưu trữ phân tán vs siêu máy tính HPC
+- Thách thức khác nhau: dựa trên block vs tuần tự
+- Cả hai từ LogHub (chuẩn hóa, công khai)
+
+**Bảng 3.1: Tổng Quan Tập Dữ Liệu**
+
+| Thuộc tính | HDFS_v1 | BGL |
+|------------|---------|-----|
+| Nguồn | Hadoop HDFS | Siêu máy tính BlueGene/L |
+| Quy mô | 575K blocks | 11,2M dòng |
+| Năm | 2008 | 2005 |
+| Kích thước | 1,5 GB | 720 MB |
+| Template | 29 | ~300 |
+| Tỷ lệ bất thường | 2,93% (16.838/575.061) | 7,34% (348.460/4,7M) |
+| Mất cân bằng | 33:1 | 12,6:1 |
+
+**3.2.2 Đặc Điểm HDFS_v1**
+
+- **Miền:** Hệ thống file phân tán Hadoop (Hadoop Distributed File System)
+- **Cấu trúc:** Trace cấp block (nhóm theo BlockId)
+- **Template:** 29 loại sự kiện duy nhất (Drain parser)
+- **Nhãn:** Gắn nhãn thủ công với quy tắc thủ công
+- **Thách thức:** Mất cân bằng lớp cao (2,93% bất thường)
+
+**Hình 3.1: Phân Phối Template HDFS**
+- Biểu đồ cột: Top 10 template theo tần suất
+- Cho thấy E5 (Receiving block), E6 (Received block) chiếm ưu thế
+
+**3.2.3 Đặc Điểm BGL**
+
+- **Miền:** Siêu máy tính BlueGene/L HPC (131K processor)
+- **Cấu trúc:** Log tuần tự (xen kẽ từ nhiều thành phần)
+- **Template:** ~300 loại sự kiện duy nhất (Drain parser)
+- **Nhãn:** Thẻ danh mục cảnh báo (cột đầu tiên)
+- **Thách thức:** Phụ thuộc thời gian, log xen kẽ
+
+**Hình 3.2: Phân Phối Template BGL**
+- Phân phối đuôi dài: Một vài template rất thường xuyên, nhiều template hiếm
+- Template hàng đầu: "instruction cache parity error corrected"
+
+**3.2.4 Phân Tích So Sánh**
+
+**Bảng 3.2: So Sánh Tập Dữ Liệu**
+
+| Khía cạnh | HDFS_v1 | BGL | Ý nghĩa |
+|-----------|---------|-----|---------|
+| Nhóm | Cấp block | Cửa sổ tuần tự | Đơn vị đánh giá khác nhau |
+| Thời gian | Ít quan trọng | Rất quan trọng | BGL cần mô hình hóa thời gian |
+| Mất cân bằng | Cao (33:1) | Trung bình (12,6:1) | Ảnh hưởng lựa chọn metric |
+| Template | Ít (29) | Nhiều (~300) | Kích thước từ vựng quan trọng |
+
+---
+
+### 3.3 Thiết Lập Thực Nghiệm — 5-6 trang
+
+**3.3.1 Môi Trường Phần Cứng & Phần Mềm**
+
+**Phần cứng:**
+- **Nền tảng:** Kaggle Notebooks
+- **GPU:** 2× NVIDIA Tesla T4 (16 GB VRAM mỗi cái)
 - **CPU:** 4 vCPU cores
 - **RAM:** 29 GB
-- **Storage:** 20 GB `/kaggle/working`
-- **Time limit:** 12 hours per session
+- **Lưu trữ:** 20 GB `/kaggle/working`
+- **Giới hạn thời gian:** 12 giờ mỗi phiên
 
-**Software:**
+**Phần mềm:**
 - **OS:** Ubuntu (Kaggle Docker image)
 - **Python:** 3.10.x
 - **PyTorch:** 2.1.x + CUDA 11.8
@@ -103,118 +104,118 @@
 - **scikit-learn:** 1.4.x
 - **Drain3:** 0.9.11
 
-**Table 3.3: Software Versions**
-(Actual versions recorded in `env/versions.json` during experiments)
+**Bảng 3.3: Phiên Bản Phần Mềm**
+(Phiên bản thực tế được ghi lại trong `env/versions.json` trong quá trình thực nghiệm)
 
-**3.3.2 Baseline Methods**
+**3.3.2 Các Phương Pháp Baseline**
 
-**Method 1: LightAD (Yu et al., ICSE 2024)**
-- **Approach:** Classical ML (KNN, Decision Tree, SLFN)
-- **Features:** Event count vector (template frequency)
-- **Training:** Supervised (uses labeled training data)
-- **Hyperparameters:**
-  - KNN: k=10 (tuned on validation set)
+**Phương pháp 1: LightAD (Yu et al., ICSE 2024)**
+- **Cách tiếp cận:** ML cổ điển (KNN, Decision Tree, SLFN)
+- **Đặc trưng:** Vector đếm sự kiện (tần suất template)
+- **Huấn luyện:** Có giám sát (sử dụng dữ liệu huấn luyện có nhãn)
+- **Siêu tham số:**
+  - KNN: k=10 (tinh chỉnh trên tập validation)
   - Decision Tree: max_depth=10
-  - SLFN: 100 hidden units
+  - SLFN: 100 đơn vị ẩn
 
-**Method 2: LogFormer (Guo et al., AAAI 2024)**
-- **Approach:** Transformer with adapter tuning
-- **Features:** Template ID sequences → DistilBERT embeddings
-- **Training:** Pre-train on source dataset → adapter-tune on target
-- **Hyperparameters:**
-  - Transformer: 4 layers, 8 heads, 768 hidden
-  - Adapter: 64 bottleneck dim
-  - Learning rate: 1e-4
+**Phương pháp 2: LogFormer (Guo et al., AAAI 2024)**
+- **Cách tiếp cận:** Transformer với adapter tuning
+- **Đặc trưng:** Chuỗi template ID → Embedding DistilBERT
+- **Huấn luyện:** Pre-train trên tập nguồn → adapter-tune trên tập đích
+- **Siêu tham số:**
+  - Transformer: 4 lớp, 8 heads, 768 chiều ẩn
+  - Adapter: 64 chiều bottleneck
+  - Tốc độ học: 1e-4
   - Batch size: 32
 
-**Method 3: LogRAG (Jiang et al., ISSRE 2024)**
-- **Approach:** 2-stage (DeepSVDD + LLM + RAG)
-- **Features:** BigLog embeddings (768-dim)
-- **LLM Backbones:** 
+**Phương pháp 3: LogRAG (Jiang et al., ISSRE 2024)**
+- **Cách tiếp cận:** 2 giai đoạn (DeepSVDD + LLM + RAG)
+- **Đặc trưng:** BigLog embeddings (768 chiều)
+- **LLM Backbone:** 
   - Mistral-7B-Instruct-v0.2 (4-bit quantized, local)
   - GPT-4o-mini (OpenAI API)
-- **RAG:** Knowledge base of normal templates, cosine retrieval
-- **Hyperparameters:**
-  - DeepSVDD: 100 hidden, threshold tuned on val
-  - Retrieval: top-k=5, cosine threshold=0.8
+- **RAG:** Knowledge base của template bình thường, truy xuất cosine
+- **Siêu tham số:**
+  - DeepSVDD: 100 chiều ẩn, ngưỡng tinh chỉnh trên val
+  - Truy xuất: top-k=5, ngưỡng cosine=0,8
 
-**Figure 3.3: Method Architecture Comparison**
-- Diagram showing 3 pipelines side-by-side
-- LightAD: Logs → Features → ML Classifier
-- LogFormer: Logs → Embeddings → Transformer → Adapter → Classifier
-- LogRAG: Logs → DeepSVDD → (if flagged) → RAG + LLM → Decision
+**Hình 3.3: So Sánh Kiến Trúc Phương Pháp**
+- Sơ đồ hiển thị 3 pipeline cạnh nhau
+- LightAD: Logs → Đặc trưng → Bộ phân loại ML
+- LogFormer: Logs → Embedding → Transformer → Adapter → Bộ phân loại
+- LogRAG: Logs → DeepSVDD → (nếu được gắn cờ) → RAG + LLM → Quyết định
 
-**3.3.3 Experimental Configurations**
+**3.3.3 Cấu Hình Thực Nghiệm**
 
-**4 Configurations per Dataset:**
-1. LightAD (best of KNN/DT/SLFN on validation)
+**4 Cấu hình mỗi Tập dữ liệu:**
+1. LightAD (tốt nhất trong KNN/DT/SLFN trên validation)
 2. LogFormer (pre-trained + adapter-tuned)
 3. LogRAG-Mistral (local, 4-bit)
 4. LogRAG-GPT-4o-mini (API)
 
-**Total Runs:** 4 configs × 2 datasets × 5 seeds = **40 runs**
+**Tổng số lần chạy:** 4 cấu hình × 2 tập dữ liệu × 5 seed = **40 lần chạy**
 
-**Random Seeds:** `[42, 43, 44, 45, 46]` (fixed for reproducibility)
+**Random Seeds:** `[42, 43, 44, 45, 46]` (cố định cho khả năng tái tạo)
 
-**Table 3.4: Experimental Matrix**
+**Bảng 3.4: Ma Trận Thực Nghiệm**
 
-| Dataset | Method | Variant | Seeds | Total Runs |
-|---------|--------|---------|-------|------------|
-| HDFS | LightAD | KNN/DT/SLFN | 5 | 15 (select 5) |
+| Tập dữ liệu | Phương pháp | Biến thể | Seeds | Tổng lần chạy |
+|-------------|-------------|----------|-------|---------------|
+| HDFS | LightAD | KNN/DT/SLFN | 5 | 15 (chọn 5) |
 | HDFS | LogFormer | Adapter | 5 | 5 |
 | HDFS | LogRAG | Mistral | 5 | 5 |
 | HDFS | LogRAG | GPT-4o-mini | 5 | 5 |
-| BGL | (same) | (same) | 5 | 20 |
-| **Total** | | | | **40** |
+| BGL | (tương tự) | (tương tự) | 5 | 20 |
+| **Tổng** | | | | **40** |
 
 ---
 
-### 3.4 Data Preprocessing (6-7 pages)
+### 3.4 Tiền Xử Lý Dữ Liệu — 6-7 trang
 
-**3.4.1 Preprocessing Pipeline Overview**
+**3.4.1 Tổng Quan Pipeline Tiền Xử Lý**
 
-**Figure 3.4: Preprocessing Pipeline Flowchart**
+**Hình 3.4: Sơ Đồ Pipeline Tiền Xử Lý**
 ```
-Raw Logs (HDFS.log / BGL.log)
+Log Thô (HDFS.log / BGL.log)
     ↓
-[1] Log Parsing (Drain depth=4, st=0.5)
+[1] Parsing Log (Drain depth=4, st=0.5)
     ↓
-Templates (E1, E2, ..., E29) & Structured Logs
+Template (E1, E2, ..., E29) & Log Có Cấu Trúc
     ↓
-[2] Sequence Construction
-    ↓ (HDFS: by BlockId, BGL: sliding windows 20-msg)
-Event Sequences ([E5, E5, E22, E11, ...])
+[2] Xây Dựng Chuỗi
+    ↓ (HDFS: theo BlockId, BGL: cửa sổ trượt 20-msg)
+Chuỗi Sự Kiện ([E5, E5, E22, E11, ...])
     ↓
-[3] Feature Engineering
-    ↓ (count matrix / embeddings)
-ML-Ready Features
+[3] Kỹ Thuật Đặc Trưng
+    ↓ (ma trận đếm / embedding)
+Đặc Trưng Sẵn Sàng Cho ML
     ↓
-[4] Train/Val/Test Split (60/20/20)
+[4] Chia Train/Val/Test (60/20/20)
     ↓
-Unified Splits (hdfs_split.npz, bgl_split.npz)
+Split Thống Nhất (hdfs_split.npz, bgl_split.npz)
 ```
 
-**3.4.2 Log Parsing (Drain)**
+**3.4.2 Parsing Log (Drain)**
 
-**Why Drain?**
-- De facto standard (He et al., ICWS 2017, >500 citations)
-- Used by LogHub preprocessing
-- Automatic template extraction (no manual rules)
-- Fast (50K logs/sec), accurate (90-98% parsing accuracy)
+**Tại sao Drain?**
+- Tiêu chuẩn de facto (He et al., ICWS 2017, >500 trích dẫn)
+- Được LogHub sử dụng trong tiền xử lý
+- Trích xuất template tự động (không có quy tắc thủ công)
+- Nhanh (50K log/giây), chính xác (độ chính xác parsing 90-98%)
 
-**Drain Parameters:**
-- **Depth:** 4 (tree depth for grouping)
-- **Similarity threshold (st):** 0.5 (token similarity for clustering)
-- **Regex masks:** Block IDs, IPs, numbers
+**Tham số Drain:**
+- **Depth:** 4 (độ sâu cây cho nhóm)
+- **Ngưỡng tương đồng (st):** 0,5 (độ tương đồng token cho clustering)
+- **Regex mask:** Block ID, IP, số
 
-**Drain Algorithm Steps:**
-1. Parse log line → token sequence
-2. Mask variables (IPs, numbers, paths)
-3. Traverse fixed-depth tree by token count + first token
-4. Find most similar cluster (cosine similarity > st)
-5. If no match, create new cluster (new template)
+**Các Bước Thuật Toán Drain:**
+1. Parse dòng log → chuỗi token
+2. Mask biến (IP, số, đường dẫn)
+3. Duyệt cây có độ sâu cố định theo số token + token đầu tiên
+4. Tìm cluster tương đồng nhất (độ tương đồng cosine > st)
+5. Nếu không khớp, tạo cluster mới (template mới)
 
-**Code Snippet 3.1: Drain Configuration**
+**Đoạn Mã 3.1: Cấu Hình Drain**
 ```ini
 [DRAIN]
 sim_th = 0.5
@@ -229,106 +230,106 @@ masking = [
 ]
 ```
 
-**3.4.3 HDFS Preprocessing**
+**3.4.3 Tiền Xử Lý HDFS**
 
-**Decision:** Use LogHub preprocessed data
+**Quyết định:** Sử dụng dữ liệu đã được LogHub tiền xử lý
 
-**Rationale:**
-- LogHub already applied Drain (same parameters we'd use)
-- 29 templates manually verified
-- Block-level traces pre-grouped by BlockId
-- Labels available (Normal/Anomaly)
-- 90%+ papers use this exact preprocessing
-- Reproducibility: same templates as prior work
+**Lý do:**
+- LogHub đã áp dụng Drain (cùng tham số chúng ta sẽ dùng)
+- 29 template được xác minh thủ công
+- Trace cấp block được nhóm trước theo BlockId
+- Nhãn có sẵn (Bình thường/Bất thường)
+- 90%+ bài báo sử dụng chính xác tiền xử lý này
+- Khả năng tái tạo: cùng template như công việc trước
 
-**Input Files (from LogHub):**
-- `HDFS.log_templates.csv` (29 templates)
-- `Event_traces.csv` (575,061 blocks, event sequences)
-- `anomaly_label.csv` (575,061 labels)
+**File Đầu Vào (từ LogHub):**
+- `HDFS.log_templates.csv` (29 template)
+- `Event_traces.csv` (575.061 block, chuỗi sự kiện)
+- `anomaly_label.csv` (575.061 nhãn)
 
-**Processing Steps:**
-1. Load preprocessed data
-2. Parse event sequences: "E5 E22 E11" → `[5, 22, 11]`
-3. Create event count matrix: `[5, 22, 11]` → `[0, 0, 0, 0, 1, 0, ..., 1, 0, ...]`
-4. Merge with labels
-5. Stratified split (60/20/20, seed=42)
+**Các Bước Xử Lý:**
+1. Tải dữ liệu đã tiền xử lý
+2. Parse chuỗi sự kiện: "E5 E22 E11" → `[5, 22, 11]`
+3. Tạo ma trận đếm sự kiện: `[5, 22, 11]` → `[0, 0, 0, 0, 1, 0, ..., 1, 0, ...]`
+4. Hợp nhất với nhãn
+5. Chia stratified (60/20/20, seed=42)
 
-**Output:**
+**Đầu Ra:**
 - `hdfs_split.npz` (345K train, 115K val, 115K test)
-- Event count matrix: (575,061, 29)
-- Label distribution maintained: 2.93% anomaly in all splits
+- Ma trận đếm sự kiện: (575.061, 29)
+- Phân phối nhãn được duy trì: 2,93% bất thường trong tất cả split
 
-**3.4.4 BGL Preprocessing**
+**3.4.4 Tiền Xử Lý BGL**
 
-**Decision:** Parse from scratch with Drain
+**Quyết định:** Parse từ đầu với Drain
 
-**Rationale:**
-- No preprocessed version available
-- Need sliding windows (not block-based like HDFS)
-- Same Drain parameters for consistency
+**Lý do:**
+- Không có phiên bản đã tiền xử lý
+- Cần cửa sổ trượt (không dựa trên block như HDFS)
+- Cùng tham số Drain để nhất quán
 
-**BGL Log Format:**
+**Định Dạng Log BGL:**
 ```
 - 1117838570 2005.06.03 R02-M1-N0-C:J12-U11 2005-06-03-15.42.50.363779 R02-M1-N0-C:J12-U11 RAS KERNEL INFO instruction cache parity error corrected
-^Alert  ^Timestamp  ^Date      ^Location            ^Full timestamp              ^Location            ^Message...
+^Cảnh báo ^Timestamp ^Date      ^Vị trí                ^Full timestamp              ^Vị trí               ^Thông điệp...
 ```
 
-**Processing Steps:**
-1. Parse 4.7M lines with Drain → extract ~300 templates
-2. Construct sliding windows:
-   - **Window size:** 20 messages (DeepLog standard for BGL)
-   - **Stride:** 1 (overlapping windows)
-   - **Label:** Anomaly if ≥1 alert in window
-3. Create event count matrix per window
-4. Chronological split (60/20/20) → avoid temporal leakage
+**Các Bước Xử Lý:**
+1. Parse 4,7M dòng với Drain → trích xuất ~300 template
+2. Xây dựng cửa sổ trượt:
+   - **Kích thước cửa sổ:** 20 thông điệp (tiêu chuẩn DeepLog cho BGL)
+   - **Bước:** 1 (cửa sổ chồng lấp)
+   - **Nhãn:** Bất thường nếu ≥1 cảnh báo trong cửa sổ
+3. Tạo ma trận đếm sự kiện mỗi cửa sổ
+4. Chia theo thời gian (60/20/20) → tránh rò rỉ thời gian
 
-**Why Chronological Split for BGL?**
-- Time-series data (sequential logs over 1 month)
-- Random split causes data leakage (future info in training)
-- Mimics real-world scenario (train on past, predict future)
+**Tại Sao Chia Theo Thời Gian Cho BGL?**
+- Dữ liệu chuỗi thời gian (log tuần tự trong 1 tháng)
+- Chia ngẫu nhiên gây rò rỉ dữ liệu (thông tin tương lai trong huấn luyện)
+- Mô phỏng kịch bản thực tế (huấn luyện trên quá khứ, dự đoán tương lai)
 
-**Output:**
-- `bgl_split.npz` (~2.8M train, ~940K val, ~940K test windows)
-- Event count matrix: (~4.7M, ~300)
-- Label distribution may differ across splits (temporal drift)
+**Đầu Ra:**
+- `bgl_split.npz` (~2,8M train, ~940K val, ~940K test windows)
+- Ma trận đếm sự kiện: (~4,7M, ~300)
+- Phân phối nhãn có thể khác nhau giữa các split (concept drift thời gian)
 
-**Table 3.5: Preprocessing Comparison**
+**Bảng 3.5: So Sánh Tiền Xử Lý**
 
-| Aspect | HDFS | BGL |
-|--------|------|-----|
-| **Source** | LogHub preprocessed | Parse from scratch |
-| **Parser** | Drain (pre-applied) | Drain (depth=4, st=0.5) |
-| **Templates** | 29 (verified) | ~300 (extracted) |
-| **Grouping** | BlockId (natural) | Sliding windows (20-msg) |
-| **Split** | Stratified random | Chronological |
-| **Rationale** | Literature standard | Time-series nature |
+| Khía cạnh | HDFS | BGL |
+|-----------|------|-----|
+| **Nguồn** | LogHub đã tiền xử lý | Parse từ đầu |
+| **Parser** | Drain (đã áp dụng) | Drain (depth=4, st=0,5) |
+| **Template** | 29 (đã xác minh) | ~300 (được trích xuất) |
+| **Nhóm** | BlockId (tự nhiên) | Cửa sổ trượt (20-msg) |
+| **Chia** | Stratified random | Theo thời gian |
+| **Lý do** | Tiêu chuẩn tài liệu | Bản chất chuỗi thời gian |
 
-**3.4.5 Feature Engineering**
+**3.4.5 Kỹ Thuật Đặc Trưng**
 
-**For LightAD:**
-- **Input:** Event sequences `[E5, E5, E22, E11]`
-- **Output:** Count vector `[0, 0, 0, 0, 2, 0, ..., 1, 1, 0, ...]`
-- **Dimension:** 29 (HDFS) or 300 (BGL)
+**Cho LightAD:**
+- **Đầu vào:** Chuỗi sự kiện `[E5, E5, E22, E11]`
+- **Đầu ra:** Vector đếm `[0, 0, 0, 0, 2, 0, ..., 1, 1, 0, ...]`
+- **Chiều:** 29 (HDFS) hoặc 300 (BGL)
 
-**For LogFormer:**
-- **Input:** Event sequences `[5, 22, 11]`
-- **Embedding:** DistilBERT embeddings per template
-- **Output:** Sequence of 768-dim vectors
-- **Max length:** 512 tokens (truncate if longer)
+**Cho LogFormer:**
+- **Đầu vào:** Chuỗi sự kiện `[5, 22, 11]`
+- **Embedding:** DistilBERT embedding mỗi template
+- **Đầu ra:** Chuỗi các vector 768 chiều
+- **Độ dài tối đa:** 512 token (cắt ngắn nếu dài hơn)
 
-**For LogRAG:**
-- **Input:** Event sequences + template text
-- **Embedding:** BigLog embeddings (768-dim BERT)
-- **Knowledge Base:** Normal templates from train set
-- **Retrieval:** Top-5 similar templates (cosine > 0.8)
+**Cho LogRAG:**
+- **Đầu vào:** Chuỗi sự kiện + văn bản template
+- **Embedding:** BigLog embedding (768 chiều BERT)
+- **Knowledge Base:** Template bình thường từ tập train
+- **Truy xuất:** Top-5 template tương tự (cosine > 0,8)
 
-**3.4.6 Train/Val/Test Split**
+**3.4.6 Chia Train/Val/Test**
 
 **HDFS (Stratified Random):**
 ```python
 from sklearn.model_selection import train_test_split
 
-# 60/20/20 stratified split
+# Chia stratified 60/20/20
 X_train, X_temp, y_train, y_temp = train_test_split(
     X, y, test_size=0.4, stratify=y, random_state=42
 )
@@ -337,12 +338,12 @@ X_val, X_test, y_val, y_test = train_test_split(
 )
 ```
 
-**BGL (Chronological):**
+**BGL (Theo Thời Gian):**
 ```python
-# Sort by timestamp
+# Sắp xếp theo timestamp
 df = df.sort_values('Timestamp')
 
-# 60/20/20 chronological
+# Chia 60/20/20 theo thời gian
 n = len(df)
 train_end = int(0.6 * n)
 val_end = int(0.8 * n)
@@ -352,103 +353,103 @@ val = df[train_end:val_end]
 test = df[val_end:]
 ```
 
-**Validation:**
-- Split ratios within ±2% of target (58-62%, 18-22%, 18-22%)
-- HDFS: Anomaly % within ±0.5% across splits
-- BGL: No temporal overlap between splits
-- No data leakage (block IDs/timestamps disjoint)
+**Xác Thực:**
+- Tỷ lệ chia trong ±2% mục tiêu (58-62%, 18-22%, 18-22%)
+- HDFS: Tỷ lệ bất thường trong ±0,5% giữa các split
+- BGL: Không chồng lấp thời gian giữa các split
+- Không rò rỉ dữ liệu (block ID/timestamp rời rạc)
 
-**Table 3.6: Split Statistics**
+**Bảng 3.6: Thống Kê Split**
 
-| Dataset | Split | Size | % Total | Anomaly % | Normal % |
-|---------|-------|------|---------|-----------|----------|
-| **HDFS** | Train | 345,037 | 60.0% | 2.93% | 97.07% |
-|  | Val | 115,012 | 20.0% | 2.93% | 97.07% |
-|  | Test | 115,012 | 20.0% | 2.93% | 97.07% |
-| **BGL** | Train | ~2.8M | 60.0% | ~7.3% | ~92.7% |
-|  | Val | ~940K | 20.0% | ~7.5% | ~92.5% |
-|  | Test | ~940K | 20.0% | ~7.1% | ~92.9% |
+| Tập dữ liệu | Split | Kích thước | % Tổng | % Bất thường | % Bình thường |
+|-------------|-------|------------|--------|--------------|---------------|
+| **HDFS** | Train | 345.037 | 60,0% | 2,93% | 97,07% |
+|  | Val | 115.012 | 20,0% | 2,93% | 97,07% |
+|  | Test | 115.012 | 20,0% | 2,93% | 97,07% |
+| **BGL** | Train | ~2,8M | 60,0% | ~7,3% | ~92,7% |
+|  | Val | ~940K | 20,0% | ~7,5% | ~92,5% |
+|  | Test | ~940K | 20,0% | ~7,1% | ~92,9% |
 
 ---
 
-### 3.5 Evaluation Metrics & Statistical Tests (4-5 pages)
+### 3.5 Chỉ Số Đánh Giá & Kiểm Định Thống Kê — 4-5 trang
 
-**3.5.1 Metric Selection**
+**3.5.1 Lựa Chọn Chỉ Số**
 
-**Why Not Accuracy?**
-- HDFS: 97% normal → trivial classifier "always predict normal" gets 97% accuracy!
-- Misleading with imbalanced data
-- Literature consensus: F1 is primary metric for log AD
+**Tại Sao Không Dùng Accuracy?**
+- HDFS: 97% bình thường → bộ phân loại tầm thường "luôn dự đoán bình thường" đạt 97% accuracy!
+- Gây hiểu lầm với dữ liệu mất cân bằng
+- Đồng thuận trong tài liệu: F1 là chỉ số chính cho log AD
 
-**Primary Metric: F1 Score**
-- **Formula:** `F1 = 2 × (Precision × Recall) / (Precision + Recall)`
-- **Interpretation:** Harmonic mean of Precision and Recall
-- **Why F1?** Balances false positives (FP) and false negatives (FN)
+**Chỉ Số Chính: F1 Score**
+- **Công thức:** `F1 = 2 × (Precision × Recall) / (Precision + Recall)`
+- **Giải thích:** Trung bình điều hòa của Precision và Recall
+- **Tại sao F1?** Cân bằng false positive (FP) và false negative (FN)
 
-**Secondary Metrics:**
-1. **Precision:** `TP / (TP + FP)` — Of predicted anomalies, how many are correct?
-2. **Recall:** `TP / (TP + FN)` — Of actual anomalies, how many are detected?
-3. **PR-AUC:** Area under Precision-Recall curve (threshold-independent)
-4. **FPR:** `FP / (FP + TN)` — False positive rate (operational cost)
+**Chỉ Số Phụ:**
+1. **Precision (Độ chính xác):** `TP / (TP + FP)` — Trong số dự đoán bất thường, bao nhiêu đúng?
+2. **Recall (Độ phủ):** `TP / (TP + FN)` — Trong số bất thường thực tế, bao nhiêu được phát hiện?
+3. **PR-AUC:** Diện tích dưới đường cong Precision-Recall (độc lập ngưỡng)
+4. **FPR:** `FP / (FP + TN)` — Tỷ lệ false positive (chi phí hoạt động)
 
-**Confusion Matrix:**
+**Ma Trận Nhầm Lẫn:**
 ```
-                Predicted
-                Normal | Anomaly
-Actual Normal     TN   |   FP
-Actual Anomaly    FN   |   TP
+                Dự đoán
+                Bình thường | Bất thường
+Thực tế Bình thường   TN    |     FP
+Thực tế Bất thường    FN    |     TP
 ```
 
-**3.5.2 Cost Metrics**
+**3.5.2 Chỉ Số Chi Phí**
 
-**Computational Cost:**
-- **Training time:** Wall-clock seconds
-- **Inference time:** Throughput (samples/sec), latency (mean, P95)
-- **Memory:** Peak RAM (psutil), peak VRAM (nvidia-smi)
+**Chi Phí Tính Toán:**
+- **Thời gian huấn luyện:** Wall-clock seconds
+- **Thời gian suy luận:** Thông lượng (mẫu/giây), độ trễ (trung bình, P95)
+- **Bộ nhớ:** Peak RAM (psutil), peak VRAM (nvidia-smi)
 
-**API Cost (for GPT-4o-mini):**
-- **Input tokens:** $0.150 per 1M tokens
-- **Output tokens:** $0.600 per 1M tokens
-- **Total cost:** `(input_tokens × 0.15 + output_tokens × 0.60) / 1e6`
+**Chi Phí API (cho GPT-4o-mini):**
+- **Token đầu vào:** $0,150 mỗi 1M token
+- **Token đầu ra:** $0,600 mỗi 1M token
+- **Tổng chi phí:** `(input_tokens × 0,15 + output_tokens × 0,60) / 1e6`
 
-**3.5.3 Statistical Tests**
+**3.5.3 Các Kiểm Định Thống Kê**
 
-**Problem:** Compare F1 scores across methods with uncertainty
+**Vấn đề:** So sánh điểm F1 giữa các phương pháp với độ bất định
 
-**Approach:** Non-parametric tests (no normality assumption)
+**Cách tiếp cận:** Kiểm định không tham số (không giả định chuẩn)
 
-**Test 1: Mann-Whitney U Test**
-- **Purpose:** Compare two independent samples
-- **Null hypothesis:** Distributions are identical
-- **Alternative:** Two-sided (method A ≠ method B)
-- **Significance level:** α = 0.05
-- **Implementation:** `scipy.stats.mannwhitneyu(x, y, alternative='two-sided')`
+**Kiểm định 1: Mann-Whitney U Test**
+- **Mục đích:** So sánh hai mẫu độc lập
+- **Giả thuyết null:** Các phân phối giống hệt nhau
+- **Giả thuyết thay thế:** Hai phía (phương pháp A ≠ phương pháp B)
+- **Mức ý nghĩa:** α = 0,05
+- **Triển khai:** `scipy.stats.mannwhitneyu(x, y, alternative='two-sided')`
 
-**Test 2: Holm Correction**
-- **Purpose:** Control family-wise error rate (multiple comparisons)
-- **Method:** Adjust p-values for k comparisons
-- **Implementation:** `statsmodels.stats.multitest.multipletests(pvals, method='holm')`
+**Kiểm định 2: Điều Chỉnh Holm**
+- **Mục đích:** Kiểm soát tỷ lệ lỗi theo gia đình (so sánh nhiều lần)
+- **Phương pháp:** Điều chỉnh giá trị p cho k so sánh
+- **Triển khai:** `statsmodels.stats.multitest.multipletests(pvals, method='holm')`
 
-**Test 3: Vargha-Delaney A12 Effect Size**
-- **Purpose:** Measure practical significance (not just statistical)
-- **Formula:** `A12 = (R1/n1 - (n1+1)/2) / n2` (rank-based)
-- **Interpretation:**
-  - A12 < 0.44: Small effect (A better than B)
-  - 0.44 ≤ A12 ≤ 0.56: Negligible
-  - A12 > 0.56: Small effect (B better than A)
-- **Reference:** Arcuri & Briand (ICSE 2011)
+**Kiểm định 3: Kích Thước Hiệu Ứng Vargha-Delaney A12**
+- **Mục đích:** Đo ý nghĩa thực tiễn (không chỉ thống kê)
+- **Công thức:** `A12 = (R1/n1 - (n1+1)/2) / n2` (dựa trên rank)
+- **Giải thích:**
+  - A12 < 0,44: Hiệu ứng nhỏ (A tốt hơn B)
+  - 0,44 ≤ A12 ≤ 0,56: Không đáng kể
+  - A12 > 0,56: Hiệu ứng nhỏ (B tốt hơn A)
+- **Tham khảo:** Arcuri & Briand (ICSE 2011)
 
-**Test 4: Bootstrap Confidence Intervals**
-- **Purpose:** Estimate 95% CI for mean F1
-- **Method:** Resample with replacement (1000 resamples)
-- **Implementation:** `scipy.stats.bootstrap(data, np.mean, n_resamples=1000)`
+**Kiểm định 4: Khoảng Tin Cậy Bootstrap**
+- **Mục đích:** Ước tính CI 95% cho F1 trung bình
+- **Phương pháp:** Lấy mẫu lại với thay thế (1000 lần lấy mẫu lại)
+- **Triển khai:** `scipy.stats.bootstrap(data, np.mean, n_resamples=1000)`
 
-**Code Snippet 3.2: Statistical Test Example**
+**Đoạn Mã 3.2: Ví Dụ Kiểm Định Thống Kê**
 ```python
 from scipy.stats import mannwhitneyu
 from statsmodels.stats.multitest import multipletests
 
-# 5 F1 scores from each method
+# 5 điểm F1 từ mỗi phương pháp
 method_a = [0.95, 0.96, 0.95, 0.96, 0.95]  # seed 42-46
 method_b = [0.92, 0.93, 0.92, 0.93, 0.92]
 
@@ -456,116 +457,116 @@ method_b = [0.92, 0.93, 0.92, 0.93, 0.92]
 statistic, p_value = mannwhitneyu(method_a, method_b, alternative='two-sided')
 print(f"p-value: {p_value:.4f}")
 
-# Holm correction (3 pairwise comparisons)
+# Điều chỉnh Holm (3 so sánh theo cặp)
 p_values = [0.03, 0.01, 0.15]
 reject, p_adjusted, _, _ = multipletests(p_values, method='holm')
-print(f"Adjusted p-values: {p_adjusted}")
+print(f"P-value đã điều chỉnh: {p_adjusted}")
 ```
 
-**3.5.4 Reporting Protocol**
+**3.5.4 Quy Trình Báo Cáo**
 
-**For each method × dataset:**
-- **Central tendency:** Mean ± Std (5 seeds)
-- **Confidence interval:** Bootstrap 95% CI
-- **Statistical comparison:** Mann-Whitney U p-value + A12
-- **Visualization:** Boxplots (show distributions, not just means)
+**Cho mỗi phương pháp × tập dữ liệu:**
+- **Xu hướng trung tâm:** Mean ± Std (5 seeds)
+- **Khoảng tin cậy:** Bootstrap 95% CI
+- **So sánh thống kê:** Giá trị p Mann-Whitney U + A12
+- **Trực quan hóa:** Boxplot (hiển thị phân phối, không chỉ trung bình)
 
-**Example Report:**
-> LightAD achieved F1 = 0.9802 ± 0.0012 (95% CI: [0.9785, 0.9819]) on HDFS, significantly outperforming LogRAG-Mistral (F1 = 0.8880 ± 0.0045, U=0, p<0.001, A12=0.04), with a large effect size.
+**Ví Dụ Báo Cáo:**
+> LightAD đạt F1 = 0,9802 ± 0,0012 (95% CI: [0,9785, 0,9819]) trên HDFS, vượt trội đáng kể so với LogRAG-Mistral (F1 = 0,8880 ± 0,0045, U=0, p<0,001, A12=0,04), với kích thước hiệu ứng lớn.
 
 ---
 
-### 3.6 Ethical Considerations & Reproducibility (2-3 pages)
+### 3.6 Cân Nhắc Đạo Đức & Khả Năng Tái Tạo — 2-3 trang
 
-**3.6.1 Ethical Review**
+**3.6.1 Xem Xét Đạo Đức**
 
-**ACM SIGSOFT Ethics Supplement:**
-- **No human participants:** All experiments use public datasets
-- **No personal data:** Logs are from systems, not user activities
-- **No sensitive information:** HDFS and BGL do not contain PII
+**Phụ Lục Đạo Đức ACM SIGSOFT:**
+- **Không có người tham gia:** Tất cả thực nghiệm sử dụng tập dữ liệu công khai
+- **Không có dữ liệu cá nhân:** Log từ hệ thống, không phải hoạt động người dùng
+- **Không có thông tin nhạy cảm:** HDFS và BGL không chứa PII
 
-**Declaration:**
-> This research does not involve human subjects and uses only publicly available, anonymized system logs. No ethical approval required (per ACM SIGSOFT guidelines for secondary data).
+**Tuyên Bố:**
+> Nghiên cứu này không liên quan đến con người và chỉ sử dụng log hệ thống công khai, ẩn danh. Không yêu cầu phê duyệt đạo đức (theo hướng dẫn ACM SIGSOFT cho dữ liệu thứ cấp).
 
-**3.6.2 Reproducibility**
+**3.6.2 Khả Năng Tái Tạo**
 
-**ACM SIGSOFT Benchmarking Standard:**
-- ✅ Datasets: Public (LogHub)
-- ✅ Code: Open-source baseline repos
-- ✅ Seeds: Fixed (42-46)
+**Tiêu Chuẩn Benchmarking ACM SIGSOFT:**
+- ✅ Tập dữ liệu: Công khai (LogHub)
+- ✅ Mã nguồn: Open-source baseline repo
+- ✅ Seeds: Cố định (42-46)
 - ✅ Splits: Deterministic (seed=42)
-- ✅ Hardware: Documented (Kaggle T4)
-- ✅ Software: Versioned (`env/versions.json`)
+- ✅ Phần cứng: Được ghi lại (Kaggle T4)
+- ✅ Phần mềm: Có phiên bản (`env/versions.json`)
 
-**Replication Package:**
+**Gói Replication:**
 ```
 github.com/[username]/thesis-log-ad-benchmark/
-├── README.md                 # Reproduction instructions
+├── README.md                 # Hướng dẫn tái tạo
 ├── requirements.txt          # Python dependencies
-├── data/splits/              # Unified splits (npz + metadata)
-├── runners/                  # Standardized wrappers
-├── notebooks/kaggle/         # Kaggle notebooks
-├── results/                  # CSV tables (40 runs)
-└── analysis/                 # Statistical analysis scripts
+├── data/splits/              # Split thống nhất (npz + metadata)
+├── runners/                  # Wrapper chuẩn hóa
+├── notebooks/kaggle/         # Kaggle notebook
+├── results/                  # Bảng CSV (40 lần chạy)
+└── analysis/                 # Script phân tích thống kê
 ```
 
-**Reproduction Steps:**
-1. Download HDFS/BGL from LogHub
-2. Run preprocessing: `python scripts/preprocess.py`
-3. Run experiments: `python runners/run_all.py`
-4. Analyze results: `python analysis/compare_methods.py`
+**Các Bước Tái Tạo:**
+1. Tải HDFS/BGL từ LogHub
+2. Chạy tiền xử lý: `python scripts/preprocess.py`
+3. Chạy thực nghiệm: `python runners/run_all.py`
+4. Phân tích kết quả: `python analysis/compare_methods.py`
 
-**Expected Variance:**
-- Deterministic methods (KNN, Drain): F1 within ±0.0001 across seeds
-- Stochastic methods (SLFN, LogFormer, DeepSVDD): F1 within ±0.005
-- LLM (temperature=0): Deterministic given same input
-- Hardware variance: Latency ±10%, memory ±5%
+**Phương Sai Dự Kiến:**
+- Phương pháp deterministic (KNN, Drain): F1 trong ±0,0001 giữa các seed
+- Phương pháp stochastic (SLFN, LogFormer, DeepSVDD): F1 trong ±0,005
+- LLM (temperature=0): Deterministic với cùng đầu vào
+- Phương sai phần cứng: Độ trễ ±10%, bộ nhớ ±5%
 
-**Deviation Log:**
-- Any deviation from baseline papers documented in `experiments/deviations_log.md`
-- Hyperparameter changes justified (validation set tuning)
-
----
-
-### 3.7 Summary (1 page)
-
-**Research Design:**
-- **Type:** Benchmarking study (ACM SIGSOFT standard)
-- **Methods:** 3 baselines (LightAD, LogFormer, LogRAG)
-- **Datasets:** 2 benchmarks (HDFS, BGL)
-- **Runs:** 40 (4 configs × 2 datasets × 5 seeds)
-
-**Key Decisions:**
-1. **Datasets:** HDFS+BGL (de facto standards, domain diversity)
-2. **Metrics:** F1 primary (imbalanced data), not accuracy
-3. **Preprocessing:** Drain (depth=4, st=0.5), stratified (HDFS) vs chronological (BGL)
-4. **Statistics:** Mann-Whitney U + Holm + A12 (non-parametric, robust)
-5. **Reproducibility:** Fixed seeds, public data, open code
-
-**Compliance:**
-- ACM SIGSOFT Empirical Standards (Benchmarking + Engineering)
-- 11/11 essential benchmarking attributes satisfied
-- Replication package provided
-
-**Next Chapter:** Results (Chapter 4) — RQ1-RQ4 findings
+**Nhật Ký Lệch:**
+- Mọi lệch khỏi bài báo baseline được ghi lại trong `experiments/deviations_log.md`
+- Thay đổi siêu tham số được biện minh (tinh chỉnh tập validation)
 
 ---
 
-**Word Count:** ~3,500 words (target: 20-25 pages with figures/tables)
+### 3.7 Tóm Tắt — 1 trang
 
-**Figures to Create:**
-- Figure 3.1: HDFS template distribution (bar chart)
-- Figure 3.2: BGL template distribution (long-tail plot)
-- Figure 3.3: Method architecture comparison (3-panel diagram)
-- Figure 3.4: Preprocessing pipeline flowchart
+**Thiết Kế Nghiên Cứu:**
+- **Loại:** Nghiên cứu đánh giá (tiêu chuẩn ACM SIGSOFT)
+- **Phương pháp:** 3 baseline (LightAD, LogFormer, LogRAG)
+- **Tập dữ liệu:** 2 benchmark (HDFS, BGL)
+- **Lần chạy:** 40 (4 cấu hình × 2 tập dữ liệu × 5 seed)
 
-**Tables to Create:**
-- Table 3.1: Dataset overview (2 cols: HDFS, BGL)
-- Table 3.2: Dataset comparison (implications)
-- Table 3.3: Software versions (from env/versions.json)
-- Table 3.4: Experimental matrix (40 runs)
-- Table 3.5: Preprocessing comparison
-- Table 3.6: Split statistics (6 rows)
+**Quyết Định Chính:**
+1. **Tập dữ liệu:** HDFS+BGL (tiêu chuẩn de facto, đa dạng miền)
+2. **Chỉ số:** F1 chính (dữ liệu mất cân bằng), không phải accuracy
+3. **Tiền xử lý:** Drain (depth=4, st=0,5), stratified (HDFS) vs theo thời gian (BGL)
+4. **Thống kê:** Mann-Whitney U + Holm + A12 (không tham số, robust)
+5. **Khả năng tái tạo:** Seed cố định, dữ liệu công khai, mã nguồn mở
 
-**Status:** ✅ Outline complete, ready for writing  
-**Next:** Implement preprocessing → collect actual statistics for tables
+**Tuân Thủ:**
+- Tiêu Chuẩn Thực Nghiệm ACM SIGSOFT (Benchmarking + Engineering)
+- 11/11 thuộc tính benchmarking thiết yếu được thỏa mãn
+- Gói replication được cung cấp
+
+**Chương Tiếp Theo:** Kết quả (Chương 4) — Phát hiện CĐ1-CĐ4
+
+---
+
+**Số Từ:** ~3.500 từ (mục tiêu: 20-25 trang với hình/bảng)
+
+**Các Hình Cần Tạo:**
+- Hình 3.1: Phân phối template HDFS (biểu đồ cột)
+- Hình 3.2: Phân phối template BGL (biểu đồ đuôi dài)
+- Hình 3.3: So sánh kiến trúc phương pháp (sơ đồ 3 panel)
+- Hình 3.4: Sơ đồ pipeline tiền xử lý
+
+**Các Bảng Cần Tạo:**
+- Bảng 3.1: Tổng quan tập dữ liệu (2 cột: HDFS, BGL)
+- Bảng 3.2: So sánh tập dữ liệu (ý nghĩa)
+- Bảng 3.3: Phiên bản phần mềm (từ env/versions.json)
+- Bảng 3.4: Ma trận thực nghiệm (40 lần chạy)
+- Bảng 3.5: So sánh tiền xử lý
+- Bảng 3.6: Thống kê split (6 hàng)
+
+**Trạng thái:** ✅ Đề cương hoàn thành, sẵn sàng để viết  
+**Tiếp theo:** Triển khai tiền xử lý → thu thập thống kê thực tế cho bảng
