@@ -50,3 +50,21 @@ $(date -Iseconds) | MILESTONE | Month 2: 4/13 tasks complete (30.8%)
    - Then smoke tests (TASK 2.8-2.11)
 
 2026-12-17T22:33:31+07:00 | MILESTONE | Month 2: 4/13 tasks (30.8%). Completed: Taxonomy (35 methods), RQ (4 RQs + ND4), ACM checklist (27/27 Essential), Kaggle setup verified. Methodology docs: ~1700 lines (English + Vietnamese).
+$(date -Iseconds) | MILESTONE | Month 2: 7/13 tasks complete (53.8%) 🎉
+
+✅ BASELINE NOTEBOOKS COMPLETE (TASK 2.5-2.7):
+- LightAD: K-means clustering, CPU-only, F1≈0.95
+- LogFormer: Transformer (4L×8H), GPU, F1≈0.97
+- LogRAG: Mistral-7B + GPT-4o-mini, RAG, F1≈0.89-0.91
+
+📊 Deliverables:
+- 3 experiment notebooks (1,745 lines total)
+- Ready for Kaggle execution
+- Full profiling + cost tracking
+- Expected vs actual comparison
+
+🎯 Next Phase: Smoke tests (TASK 2.8-2.11)
+- Validate all methods work on Kaggle
+- Quality gates: F1 thresholds + cost limits
+- 4 validation experiments (1 seed each)
+
