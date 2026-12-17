@@ -39,13 +39,14 @@
 ### Tháng 1 (01/2027): Dữ liệu log và phân tích log
 
 **Trạng thái:** 🟡 Đang thực hiện  
-**Tiến độ:** 5/13 tasks hoàn thành (38.5%)  
+**Tiến độ:** 6/13 tasks hoàn thành (46.2%)  
 **Deliverables chính:**
 - [x] ~~Infrastructure setup (TASK 1.0)~~ ✅ 2026-12-16
 - [x] ~~3 baseline papers analysis (TASK 1.1)~~ ✅ 2026-12-17
 - [x] ~~Bảng tổng hợp ≥30 bài báo (TASK 1.2)~~ ✅ 2026-12-17
 - [x] ~~Log data characteristics (TASK 1.3)~~ ✅ 2026-12-17
 - [x] ~~ACM SIGSOFT research checklist (TASK 1.4)~~ ✅ 2026-12-17
+- [x] ~~Chapter 3 Methodology outline (TASK 1.5)~~ ✅ 2026-12-17
 - [ ] Dữ liệu HDFS_v1 & BGL đã parse (Drain depth=4, st=0.5)
 - [ ] Pipeline tiền xử lý hoàn chỉnh
 - [ ] Phân tích thống kê mô tả datasets
