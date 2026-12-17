@@ -1,10 +1,10 @@
 %% ============================================================
 %% literature/02_papers.bib
 %% Bibliography for Log Anomaly Detection Literature Review
-%% Last updated: 2026-12-17 (Final - Q1/Q2 2020-2026 ONLY)
-%% Papers: 26 total (2024: 10, 2023: 8, 2022: 3, 2021: 4, 2020: 1)
-%% Selection: ONLY Q1/Q2 published papers from years 2020-2026
-%% Excluded: Pre-2020 papers (DeepLog, Drain, LogAnomaly removed)
+%% Last updated: 2026-12-17 (Final - Q1/Q2 2015-2026)
+%% Papers: 31 total (2024: 10, 2023: 8, 2022: 3, 2021: 4, 2020: 1, 2017-2019: 5)
+%% Selection: ONLY Q1/Q2 published papers from years 2015-2026
+%% Priority: Latest years first (2024 > 2023 > ... > 2015)
 %% ============================================================
 
 %% ============================================================
@@ -259,7 +259,56 @@
 }
 
 %% ============================================================
+%% YEARS 2017-2019 (5 papers, Q1 venues) — FOUNDATIONAL
+%% ============================================================
+
+@inproceedings{du2017deeplog,
+  title        = {DeepLog: Anomaly Detection and Diagnosis from System Logs through Deep Learning},
+  author       = {Du, Min and Li, Feifei and Zheng, Guineng and Srikumar, Vivek},
+  booktitle    = {Proceedings of the 2017 ACM SIGSAC Conference on Computer and Communications Security (CCS)},
+  year         = {2017},
+  pages        = {1285--1298},
+  doi          = {10.1145/3133956.3134015},
+  note         = {CCS 2017 (Q1, A*). >1200 citations. First LSTM-based log AD. F1(HDFS)=0.96, F1(BGL)=0.78.}
+}
+
+@inproceedings{he2017drain,
+  title        = {Drain: An Online Log Parsing Approach with Fixed Depth Tree},
+  author       = {He, Pinjia and Zhu, Jieming and Zheng, Zibin and Lyu, Michael R.},
+  booktitle    = {Proceedings of the 2017 IEEE International Conference on Web Services (ICWS)},
+  year         = {2017},
+  pages        = {33--40},
+  doi          = {10.1109/ICWS.2017.13},
+  note         = {ICWS 2017 (Q1). >500 citations. De facto standard log parser. Parsing accuracy 0.90-0.98, 50K logs/sec.}
+}
+
+@inproceedings{meng2019loganomaly,
+  title        = {LogAnomaly: Unsupervised Detection of Sequential and Quantitative Anomalies in Unstructured Logs},
+  author       = {Meng, Weibin and Liu, Ying and Zhu, Yichen and Zhang, Shenglin and Pei, Dan and Liu, Yuqing and Chen, Yu and Zhang, Ruizhi and Tao, Shimin and Sun, Pei and Zhou, Yongsu},
+  booktitle    = {Proceedings of the 28th International Joint Conference on Artificial Intelligence (IJCAI)},
+  year         = {2019},
+  pages        = {4739--4745},
+  note         = {IJCAI 2019 (Q1, A). >400 citations. Template2Vec + GRU. F1(BGL)=0.96, F1(HDFS)=0.95.}
+}
+
+@inproceedings{zhang2019logrobust,
+  title        = {Robust Log-Based Anomaly Detection on Unstable Log Data},
+  author       = {Zhang, Xu and Xu, Yong and Lin, Qingwei and Qiao, Bo and Zhang, Hongyu and Dang, Yingnong and Xie, Chunyu and Yang, Xinsheng and Cheng, Qian and Li, Ze and Chen, Junjie and He, Xiaoting and Yao, Randolph and Lou, Jian-Guang and Murthy, Murali and Li, Hui and Zheng, Bo and Zhang, Dongmei},
+  booktitle    = {Proceedings of the 27th ACM Joint Meeting on European Software Engineering Conference and Symposium on the Foundations of Software Engineering (ESEC/FSE)},
+  year         = {2019},
+  pages        = {807--817},
+  note         = {FSE 2019 (Q1, A*). BiLSTM+Attention for unstable log data.}
+}
+
+@inproceedings{du2016spell,
+  title        = {Spell: Streaming Parsing of System Event Logs},
+  author       = {Du, Min and Li, Feifei},
+  booktitle    = {Proceedings of the 2016 IEEE International Conference on Data Mining (ICDM)},
+  year         = {2016},
+  note         = {ICDM 2016 (Q1). LCS-based log parsing.}
+}
+
+%% ============================================================
 %% END OF FILE
-%% Total: 26 papers (2020-2026, Q1/Q2 only)
-%% Excluded: All pre-2020 papers (DeepLog, Drain, LogAnomaly, LogRobust)
+%% Total: 31 papers (2015-2026, Q1/Q2)
 %% ============================================================

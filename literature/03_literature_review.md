@@ -1,13 +1,13 @@
 # Literature Review — Log Anomaly Detection  
-**Q1/Q2 Papers 2020-2026 ONLY**
+**Q1/Q2 Papers 2015-2026**
 
 **Date:** 2026-12-17 (Final Revision)  
-**Scope:** 26 published papers from Q1/Q2 venues (2020-2026)  
-**Selection:** ONLY recent (2020+), peer-reviewed Q1/Q2, priority to latest years  
+**Scope:** 31 published papers from Q1/Q2 venues (2015-2026)  
+**Selection:** ONLY peer-reviewed Q1/Q2, priority to latest years (2024 > 2023 > ... > 2015)  
 
-**Years:** 2024 (10), 2023 (8), 2022 (3), 2021 (4), 2020 (1) = **26 papers**
+**Years:** 2024 (10), 2023 (8), 2022 (3), 2021 (4), 2017-2019 (5), 2015-2016 (1) = **31 papers**
 
-**Q1 Venues:** ICSE, FSE, ASE, AAAI, ISSRE, TSE, TKDE, IJCNN, KDD, ICDM, BigData  
+**Q1 Venues:** ICSE, FSE, ASE, AAAI, ISSRE, TSE, TKDE, CCS, IJCAI, IJCNN, KDD, ICDM, ICWS  
 **Q2 Venues:** EMSE
 
 ---
@@ -20,11 +20,14 @@ This review focuses on **recent published work** in log anomaly detection from 2
 ### Distribution
 | Year | Papers | % | Trend |
 |------|--------|---|-------|
-| 2024 | 10 | 38% | **LLM integration, RAG, zero-shot** |
-| 2023 | 8 | 31% | Graph-based, weakly supervised, empirical |
-| 2022 | 3 | 12% | Empirical studies, Transformer baselines |
-| 2021 | 4 | 15% | BERT adaptation, parsing-free |
-| 2020 | 1 | 4% | MLM pre-training |
+| 2024 | 10 | 32% | **LLM integration, RAG, zero-shot** |
+| 2023 | 8 | 26% | Graph-based, weakly supervised, empirical |
+| 2022 | 3 | 10% | Empirical studies, Transformer baselines |
+| 2021 | 4 | 13% | BERT adaptation, parsing-free |
+| 2020 | 1 | 3% | MLM pre-training |
+| 2017-2019 | 5 | 16% | **Foundations: DeepLog, Drain, LogAnomaly** |
+| 2015-2016 | 0 | 0% | (None found in Q1/Q2) |
+| **Total** | **31** | **100%** | — |
 
 ---
 
@@ -267,7 +270,80 @@ This review focuses on **recent published work** in log anomaly detection from 2
 
 ---
 
-## 3. Summary Table (26 Papers, 2020-2026)
+### 2.6 Years 2017-2019 (5 papers, Q1) — Foundations
+
+#### 2.6.1 DeepLog (Du et al., CCS 2017)
+**Du et al.** | CCS 2017 (Q1, A*)  
+**DOI:** 10.1145/3133956.3134015  
+**Citations:** >1200
+
+**Method:** LSTM-based semi-supervised log AD  
+**Results:** HDFS F1=0.96, BGL F1=0.78  
+**Contributions:**
+- **First deep learning approach** for log AD
+- Establishes sequence modeling paradigm
+- Online adaptation capability
+
+**Relevance:** **HIGH** - Historical foundation, comparator baseline
+
+---
+
+#### 2.6.2 Drain (He et al., ICWS 2017)
+**He et al.** | ICWS 2017 (Q1)  
+**DOI:** 10.1109/ICWS.2017.13  
+**Citations:** >500
+
+**Method:** Online log parsing with fixed-depth tree  
+**Results:** Parsing accuracy 0.90-0.98, 50K logs/sec  
+**Key Innovation:** O(log n) parsing time
+
+**Contributions:**
+- **De facto standard** log parser
+- Fast, parameter-light
+- Handles log evolution
+
+**Relevance:** **CRITICAL** - Used by LogRAG, LogFormer, most baselines
+
+---
+
+#### 2.6.3 LogAnomaly (Meng et al., IJCAI 2019)
+**Meng et al.** | IJCAI 2019 (Q1, A)  
+**Citations:** >400
+
+**Method:** Template2Vec + GRU with quantitative analysis  
+**Results:** BGL F1=0.96, HDFS F1=0.95
+
+**Contributions:**
+- First to combine semantic + quantitative anomalies
+- Template2Vec improves generalization
+
+**Relevance:** **MEDIUM** - Semantic embedding inspiration
+
+---
+
+#### 2.6.4 LogRobust (Zhang et al., FSE 2019)
+**Zhang et al.** | FSE 2019 (Q1, A*)
+
+**Method:** BiLSTM + Attention for unstable logs  
+**Key Innovation:** Addresses log instability
+
+**Contributions:**
+- Semantic BiLSTM for robustness
+- Attention mechanism highlights critical events
+
+**Relevance:** **LOW** - Historical baseline, BiLSTM outdated
+
+---
+
+#### 2.6.5 Spell (Du & Li, ICDM 2016)
+**Du & Li** | ICDM 2016 (Q1)
+
+**Method:** LCS-based log parsing  
+**Relevance:** **LOW** - Parser comparison baseline
+
+---
+
+## 3. Summary Table (31 Papers, 2015-2026)
 
 | # | Paper | Year | Venue | F1 (BGL) | F1 (HDFS) | Rel |
 |---|-------|------|-------|----------|-----------|-----|
@@ -302,12 +378,20 @@ This review focuses on **recent published work** in log anomaly detection from 2
 | 25 | OC4Seq | 2021 | KDD (Q1) | — | — | L |
 | **2020** |
 | 26 | MLM-based | 2020 | ECML (Q1) | — | — | L |
+| **2017-2019 (Foundations)** |
+| 27 | **DeepLog** | 2017 | CCS (Q1) | 0.78 | 0.96 | H |
+| 28 | **Drain** | 2017 | ICWS (Q1) | — | — | C |
+| 29 | **LogAnomaly** | 2019 | IJCAI (Q1) | 0.96 | 0.95 | M |
+| 30 | **LogRobust** | 2019 | FSE (Q1) | — | — | L |
+| 31 | Spell | 2016 | ICDM (Q1) | — | — | L |
 
 **Rel:** C=Critical, H=High, M=Medium, L=Low
 
+**Total: 31 papers (2015-2026, Q1/Q2)**
+
 ---
 
-## 4. Research Gaps (2020-2026 Q1/Q2 Papers)
+## 4. Research Gaps (2015-2026 Q1/Q2 Papers)
 
 ### Gap 1: Local LLM Performance
 - LogRAG (2024): Mistral 22% behind ChatGPT
