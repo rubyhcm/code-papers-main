@@ -71,7 +71,15 @@ def create_bgl_split(input_file="data/parsed/BGL.log_structured.parquet",
     # Load templates
     templates_file = Path(input_file).parent / "BGL.log_templates.csv"
     templates_df = pd.read_csv(templates_file)
-    template_map = {row['EventId']: idx for idx, row in templates_df.iterrows()}
+    # NOTE: BGL.log_templates.csv contains duplicated EventIds (2383 rows, 1820 unique
+    # EventIds: Drain template evolved over time). Using the row index as ID produced
+    # non-contiguous IDs up to 2382 while num_templates=len(map)=1820 -> IndexError
+    # downstream. Map each unique EventId to a contiguous index 0..N-1 instead.
+    unique_event_ids = templates_df['EventId'].drop_duplicates().tolist()
+    template_map = {eid: idx for idx, eid in enumerate(unique_event_ids)}
+    n_unmapped = int((~df['EventId'].isin(template_map)).sum())
+    if n_unmapped > 0:
+        print(f"⚠️ {n_unmapped:,} lines have EventId not in templates file -> mapped to 0")
     df['TemplateIdx'] = df['EventId'].map(template_map).fillna(0).astype(np.int32)
     
     # Chronological split
