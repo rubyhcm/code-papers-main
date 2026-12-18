@@ -406,10 +406,9 @@ class SemanticsMatchModel:
 
 
 def _prepare_bgl_lines(parquet_path: Path, data: Dict[str, np.ndarray]) -> Dict[str, Any]:
-    """Load BGL lines aligned with bgl_split.npz line ranges and tokenize with LightAD."""
+    """Load BGL lines aligned with exact *_line_ids in bgl_split.npz and tokenize with LightAD."""
     t0 = time.perf_counter()
-    df = pd.read_parquet(parquet_path, columns=['LineId', 'Timestamp', 'Content', 'BinaryLabel'])
-    df = df.sort_values('Timestamp').reset_index(drop=True)
+    df = pd.read_parquet(parquet_path, columns=['LineId', 'Content', 'BinaryLabel'])
     n = len(df)
 
     # Deduplicate raw Content strings before tokenizing (4.7M -> ~358k -> ~642 unique token-sets)
@@ -434,10 +433,13 @@ def _prepare_bgl_lines(parquet_path: Path, data: Dict[str, np.ndarray]) -> Dict[
     lid_to_pos = np.full(max_lid + 1, -1, dtype=np.int64)
     lid_to_pos[line_id] = np.arange(n, dtype=np.int64)
 
-    tr_s, tr_e = int(data['train_line_range'][0]), int(data['train_line_range'][1])
-    va_s, va_e = int(data['val_line_range'][0]), int(data['val_line_range'][1])
-    te_s, te_e = int(data['test_line_range'][0]), int(data['test_line_range'][1])
-    assert te_e == n, f"Parquet line count ({n}) != bgl_split test_line_range end ({te_e})"
+    # Derive exact split row positions from frozen *_line_ids (immune to sort tie-break drift)
+    split_pos = {}
+    for sp in ('train', 'val', 'test'):
+        u_lids = np.unique(np.concatenate([np.asarray(x, dtype=np.int64) for x in data[f'{sp}_line_ids']]))
+        pos = lid_to_pos[u_lids]
+        assert (pos >= 0).all(), f"Some {sp}_line_ids missing from parquet"
+        split_pos[sp] = pos
 
     prep_sec = time.perf_counter() - t0
     print(f"  [semantics_match] loaded {n:,} BGL lines -> {len(tok_table):,} unique token-sets "
@@ -445,13 +447,12 @@ def _prepare_bgl_lines(parquet_path: Path, data: Dict[str, np.ndarray]) -> Dict[
     return {
         'line_tid': line_tid, 'line_y': line_y, 'line_id': line_id,
         'lid_to_pos': lid_to_pos, 'tok_table': tok_table, 'prep_sec': prep_sec,
-        'ranges': {'train': (tr_s, tr_e), 'val': (va_s, va_e), 'test': (te_s, te_e)},
+        'split_pos': split_pos,
     }
 
 
 def _aggregate_windows_fast(win_line_ids, lid_to_pos: np.ndarray,
-                            line_pred: np.ndarray, line_score: np.ndarray,
-                            offset: int) -> Tuple[np.ndarray, np.ndarray]:
+                            full_line_pred: np.ndarray, full_line_score: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     """D1 aggregation (any pred, max score) — equivalent to common.evaluate.aggregate_line_to_unit."""
     n_win = len(win_line_ids)
     y_pred = np.zeros(n_win, dtype=np.int8)
@@ -459,9 +460,9 @@ def _aggregate_windows_fast(win_line_ids, lid_to_pos: np.ndarray,
     for i, lids in enumerate(win_line_ids):
         if len(lids) == 0:
             continue
-        pos = lid_to_pos[lids] - offset
-        y_pred[i] = int(line_pred[pos].max())
-        y_score[i] = float(line_score[pos].max())
+        pos = lid_to_pos[lids]
+        y_pred[i] = int(full_line_pred[pos].max())
+        y_score[i] = float(full_line_score[pos].max())
     return y_pred, y_score
 
 
@@ -473,15 +474,16 @@ def run_semantics_match_one(
     """Run one seed of LightAD semantics_match on BGL and aggregate line -> 20s/10s windows."""
     seeds.set_seed(seed)
     model = SemanticsMatchModel(sample_ratio=sample_ratio, seed=seed)
-    tr_s, tr_e = bgl_lines['ranges']['train']
+    tr_pos = bgl_lines['split_pos']['train']
     tok_table = bgl_lines['tok_table']
+    n_all = len(bgl_lines['line_tid'])
 
     mon = PeakMemoryMonitor(poll_interval=0.1) if HAS_MEM_MONITOR else None
     if mon:
         mon.start()
 
     t0 = time.perf_counter()
-    model.fit(bgl_lines['line_tid'][tr_s:tr_e], bgl_lines['line_y'][tr_s:tr_e], tok_table)
+    model.fit(bgl_lines['line_tid'][tr_pos], bgl_lines['line_y'][tr_pos], tok_table)
     train_time = time.perf_counter() - t0
 
     out: Dict[str, Any] = {
@@ -490,15 +492,19 @@ def run_semantics_match_one(
     }
 
     for split in ('val', 'test'):
-        s_idx, e_idx = bgl_lines['ranges'][split]
+        sp_pos = bgl_lines['split_pos'][split]
         win_lids = data[f'{split}_line_ids'][idxs[split]]
         t0 = time.perf_counter()
-        lp, ls = model.predict(bgl_lines['line_tid'][s_idx:e_idx], tok_table)
+        lp, ls = model.predict(bgl_lines['line_tid'][sp_pos], tok_table)
+        full_p = np.zeros(n_all, dtype=np.int8)
+        full_s = np.zeros(n_all, dtype=np.float32)
+        full_p[sp_pos] = lp
+        full_s[sp_pos] = ls
         y_pred_w, y_score_w = _aggregate_windows_fast(
-            win_lids, bgl_lines['lid_to_pos'], lp, ls, offset=s_idx
+            win_lids, bgl_lines['lid_to_pos'], full_p, full_s
         )
         infer = time.perf_counter() - t0
-        out['line_metrics'][split] = evaluate.compute_metrics(bgl_lines['line_y'][s_idx:e_idx], lp, ls)
+        out['line_metrics'][split] = evaluate.compute_metrics(bgl_lines['line_y'][sp_pos], lp, ls)
         out[split] = {
             'metrics': evaluate.compute_metrics(ys[split], y_pred_w, y_score_w),
             'y_pred': y_pred_w, 'y_score': y_score_w,
@@ -511,7 +517,6 @@ def run_semantics_match_one(
     out['peak_ram_mb'] = float(mon.peak_ram_mb) if mon else None
 
     # Single-window latency (10 warmup + 100 measured) on test windows
-    te_s, _ = bgl_lines['ranges']['test']
     test_win_lids = data['test_line_ids'][idxs['test']]
     n_lat = min(110, len(test_win_lids))
     if n_lat >= 20:

@@ -538,8 +538,7 @@ def _prepare_bgl_lograg(data_dir: str, bgl_parquet: Optional[str], encoder_path:
         )
 
     t0 = time.perf_counter()
-    df = pd.read_parquet(pq, columns=['LineId', 'Timestamp', 'Content', 'EventTemplate', 'BinaryLabel'])
-    df = df.sort_values('Timestamp').reset_index(drop=True)
+    df = pd.read_parquet(pq, columns=['LineId', 'Content', 'EventTemplate', 'BinaryLabel'])
     n = len(df)
 
     # Deduplicate raw Content -> clean_log_tokens -> unique cleaned token strings
@@ -568,14 +567,19 @@ def _prepare_bgl_lograg(data_dir: str, bgl_parquet: Optional[str], encoder_path:
     lid_to_pos = np.full(int(line_id.max()) + 1, -1, dtype=np.int64)
     lid_to_pos[line_id] = np.arange(n, dtype=np.int64)
 
-    ranges = {
-        sp: (int(data[f'{sp}_line_range'][0]), int(data[f'{sp}_line_range'][1]))
-        for sp in ('train', 'val', 'test')
-    }
+    # Exact row positions per split directly from frozen *_line_ids in bgl_split.npz
+    # (immune to unstable quicksort tie-breaking on equal timestamps across OS/pandas versions!)
+    split_pos = {}
+    for sp in ('train', 'val', 'test'):
+        u_lids = np.unique(np.concatenate([np.asarray(x, dtype=np.int64) for x in data[f'{sp}_line_ids']]))
+        pos = lid_to_pos[u_lids]
+        assert (pos >= 0).all(), f"Some {sp}_line_ids missing from parquet"
+        split_pos[sp] = pos
+
     print(f"  [LogRAG-BGL] {n:,} lines -> {len(clean_table):,} unique cleaned strings "
           f"(encoded {emb_table.shape} in {time.perf_counter()-t0:.1f}s)")
     return {
-        'data': data, 'meta': meta, 'ranges': ranges,
+        'data': data, 'meta': meta, 'split_pos': split_pos,
         'line_cid': line_cid, 'line_y': df['BinaryLabel'].to_numpy(dtype=np.int8),
         'line_id': line_id, 'lid_to_pos': lid_to_pos,
         'line_tpl': df['EventTemplate'].astype(str).to_numpy(),
@@ -583,17 +587,17 @@ def _prepare_bgl_lograg(data_dir: str, bgl_parquet: Optional[str], encoder_path:
     }
 
 
-def _agg_windows(win_line_ids, lid_to_pos: np.ndarray, line_pred: np.ndarray,
-                 line_score: np.ndarray, offset: int) -> Tuple[np.ndarray, np.ndarray]:
+def _agg_windows(win_line_ids, lid_to_pos: np.ndarray, full_line_pred: np.ndarray,
+                 full_line_score: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     n_win = len(win_line_ids)
     yp = np.zeros(n_win, dtype=np.int8)
     ys = np.zeros(n_win, dtype=np.float32)
     for i, lids in enumerate(win_line_ids):
         if len(lids) == 0:
             continue
-        pos = lid_to_pos[lids] - offset
-        yp[i] = int(line_pred[pos].max())
-        ys[i] = float(line_score[pos].max())
+        pos = lid_to_pos[lids]
+        yp[i] = int(full_line_pred[pos].max())
+        ys[i] = float(full_line_score[pos].max())
     return yp, ys
 
 
@@ -637,35 +641,33 @@ def run_lograg(
           f"{' [SMOKE]' if smoke else ''}\n{'=' * 72}")
 
     prep = _prepare_bgl_lograg(data_dir, bgl_parquet, encoder_path, str(device), cache_dir, use_dummy)
-    data, meta, ranges = prep['data'], prep['meta'], prep['ranges']
-    tr_s, tr_e = ranges['train']
-    va_s, va_e = ranges['val']
-    te_s, te_e = ranges['test']
+    data, meta, split_pos = prep['data'], prep['meta'], prep['split_pos']
+    tr_pos, va_pos, te_pos = split_pos['train'], split_pos['val'], split_pos['test']
 
     # Normal-only training lines (semi-supervised: ZERO anomaly labels enter DeepSVDD!)
-    tr_y = prep['line_y'][tr_s:tr_e]
-    tr_normal_cids = prep['line_cid'][tr_s:tr_e][tr_y == 0]
+    tr_y = prep['line_y'][tr_pos]
+    tr_normal_cids = prep['line_cid'][tr_pos][tr_y == 0]
     print(f"  DeepSVDD normal-only train lines: {len(tr_normal_cids):,} / {len(tr_y):,} (0.00% anomaly)")
 
     # Build D7 zero-leakage Normal Template KBs:
     #   val  eval -> normal templates from train ONLY
     #   test eval -> normal templates from train + val ONLY (never test!)
-    kb_val_tpls = np.unique(prep['line_tpl'][tr_s:tr_e][tr_y == 0]).tolist()
-    va_y = prep['line_y'][va_s:va_e]
+    kb_val_tpls = np.unique(prep['line_tpl'][tr_pos][tr_y == 0]).tolist()
+    va_y = prep['line_y'][va_pos]
     kb_test_tpls = np.unique(np.concatenate([
-        prep['line_tpl'][tr_s:tr_e][tr_y == 0],
-        prep['line_tpl'][va_s:va_e][va_y == 0],
+        prep['line_tpl'][tr_pos][tr_y == 0],
+        prep['line_tpl'][va_pos][va_y == 0],
     ])).tolist()
 
     # D7 Leakage Audit (verify test_line_ids ∩ kb_source_line_ids == ∅)
     kb_source_lids = set(np.concatenate([
-        prep['line_id'][tr_s:tr_e][tr_y == 0],
-        prep['line_id'][va_s:va_e][va_y == 0],
+        prep['line_id'][tr_pos][tr_y == 0],
+        prep['line_id'][va_pos][va_y == 0],
     ]).tolist())
-    test_lids_set = set(prep['line_id'][te_s:te_e].tolist())
+    test_lids_set = set(prep['line_id'][te_pos].tolist())
     overlap = len(kb_source_lids & test_lids_set)
     assert overlap == 0, f"CRITICAL DATA LEAKAGE: {overlap} test LineIds found in RAG KB!"
-    test_unique_tpls = set(np.unique(prep['line_tpl'][te_s:te_e]).tolist())
+    test_unique_tpls = set(np.unique(prep['line_tpl'][te_pos]).tolist())
     kb_test_set = set(kb_test_tpls)
     audit = {
         'dataset': dataset, 'kb_val_unique_normal_templates': len(kb_val_tpls),
@@ -731,16 +733,23 @@ def run_lograg(
         unique_scores = svdd.score_unique_table(prep['emb_table'])
 
         split_results = {}
+        n_all_lines = len(prep['line_cid'])
         for sp_name in ('val', 'test'):
-            s_i, e_i = ranges[sp_name]
+            sp_pos = split_pos[sp_name]
             t0 = time.perf_counter()
-            line_scores = unique_scores[prep['line_cid'][s_i:e_i]]
+            line_scores = unique_scores[prep['line_cid'][sp_pos]]
             svdd_line_pred = (line_scores > 0.0).astype(np.int8)
-            sp_tpls = prep['line_tpl'][s_i:e_i]
+            sp_tpls = prep['line_tpl'][sp_pos]
+
+            # Place split predictions/scores at exact global row positions (no offset math!)
+            full_svdd_pred = np.zeros(n_all_lines, dtype=np.int8)
+            full_svdd_score = np.zeros(n_all_lines, dtype=np.float32)
+            full_svdd_pred[sp_pos] = svdd_line_pred
+            full_svdd_score[sp_pos] = line_scores
 
             # Stage 1 window-level metrics & PR-AUC (D8)
             svdd_win_pred, svdd_win_score = _agg_windows(
-                data[f'{sp_name}_line_ids'], prep['lid_to_pos'], svdd_line_pred, line_scores, offset=s_i
+                data[f'{sp_name}_line_ids'], prep['lid_to_pos'], full_svdd_pred, full_svdd_score
             )
             svdd_metrics = evaluate.compute_metrics(data[f'{sp_name}_y'], svdd_win_pred, svdd_win_score)
 
@@ -807,8 +816,12 @@ def run_lograg(
 
             # D1 aggregation: window pred = any(line_pred); D8 score = shifted svdd_score gated by final_line_pred
             shifted_score = np.maximum(line_scores, 0.0) * final_line_pred.astype(np.float32)
+            full_final_pred = np.zeros(n_all_lines, dtype=np.int8)
+            full_final_score = np.zeros(n_all_lines, dtype=np.float32)
+            full_final_pred[sp_pos] = final_line_pred
+            full_final_score[sp_pos] = shifted_score
             win_pred, win_score = _agg_windows(
-                data[f'{sp_name}_line_ids'], prep['lid_to_pos'], final_line_pred, shifted_score, offset=s_i
+                data[f'{sp_name}_line_ids'], prep['lid_to_pos'], full_final_pred, full_final_score
             )
             infer_sec = time.perf_counter() - t0
             metrics = evaluate.compute_metrics(data[f'{sp_name}_y'], win_pred, win_score)
