@@ -5,7 +5,9 @@ Standalone test runner for common library (no pytest required).
 Run with: python tests/test_common_standalone.py
 """
 
+import json
 import sys
+import tempfile
 import time
 import traceback
 from pathlib import Path
@@ -14,7 +16,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import numpy as np
-from common import seeds, evaluate, profiler, io_contract, pricing
+import pandas as pd
+from common import seeds, evaluate, profiler, io_contract, pricing, statistics
 
 
 class TestRunner:
@@ -252,118 +255,143 @@ def test_profiler_zero_time_handling():
 
 
 # ============================================================================
+# Additional evaluate.py & profiler.py tests
+# ============================================================================
+
+def test_aggregate_line_to_unit():
+    """Test D1 aggregation: any(pred) and max(score)."""
+    units = [[0, 1, 2], [3, 4], [5]]
+    preds = {0: 0, 1: 1, 2: 0, 3: 0, 4: 0, 5: 1}
+    scores = {0: 0.1, 1: 0.9, 2: 0.3, 3: 0.2, 4: 0.1, 5: 0.95}
+    yp, ys = evaluate.aggregate_line_to_unit(units, preds, scores)
+    assert np.array_equal(yp, np.array([1, 0, 1], dtype=np.int8)), f"Unexpected yp: {yp}"
+    assert np.allclose(ys, np.array([0.9, 0.2, 0.95], dtype=np.float32)), f"Unexpected ys: {ys}"
+
+
+def test_measure_latency():
+    """Test warmup + measured latency helper."""
+    samples = list(range(30))
+    stats = profiler.measure_latency(lambda x: x * 2, samples, n_warmup=5, n_measure=20, use_cuda=False)
+    assert stats['n_warmup'] == 5 and stats['n_measured'] == 20
+    assert stats['mean_ms'] >= 0.0 and stats['p95_ms'] >= stats['p50_ms']
+
+
+# ============================================================================
 # Test: io_contract.py
 # ============================================================================
 
-def test_validate_split_valid():
-    """Test validation of valid split."""
-    split = {
-        'train_seqs': np.array([[1, 2, 3], [4, 5, 6]]),
-        'train_y': np.array([0, 1]),
-        'val_seqs': np.array([[7, 8, 9]]),
-        'val_y': np.array([0]),
-        'test_seqs': np.array([[10, 11, 12]]),
-        'test_y': np.array([1]),
+def _sample_run_payload():
+    pred_df = pd.DataFrame({
+        'unit_id': [0, 1, 2, 3],
+        'y_true': np.array([0, 0, 1, 1], dtype=np.int64),
+        'y_pred': np.array([0, 1, 1, 0], dtype=np.int64),
+        'y_score': np.array([0.1, 0.6, 0.9, 0.4], dtype=np.float64),
+    })
+    metrics = evaluate.compute_metrics(pred_df['y_true'], pred_df['y_pred'], pred_df['y_score'])
+    cost = {
+        'train_time_sec': 1.2, 'infer_total_sec': 0.3, 'throughput_sps': 13.3,
+        'latency_mean_ms': 0.5, 'latency_p95_ms': 0.8,
+        'latency_n_warmup': 10, 'latency_n_measured': 100,
+        'peak_vram_mb': 0.0, 'peak_ram_mb': 512.0, 'poll_interval_sec': 0.1,
+        'api_prompt_tokens': 0, 'api_completion_tokens': 0, 'api_calls': 0,
+        'api_latency_mean_ms': 0.0, 'api_cost_usd': 0.0,
     }
-    
-    # Should not raise
-    io_contract.validate_split(split)
-
-
-def test_validate_split_length_mismatch():
-    """Test validation fails on length mismatch."""
-    split = {
-        'train_seqs': np.array([[1, 2, 3], [4, 5, 6]]),
-        'train_y': np.array([0]),  # Length mismatch!
-        'val_seqs': np.array([[7, 8, 9]]),
-        'val_y': np.array([0]),
-        'test_seqs': np.array([[10, 11, 12]]),
-        'test_y': np.array([1]),
-    }
-    
-    try:
-        io_contract.validate_split(split)
-        raise AssertionError("Should have raised ValueError")
-    except ValueError:
-        pass  # Expected
-
-
-def test_validate_meta_valid():
-    """Test validation of valid metadata."""
     meta = {
-        'num_templates': 100,
-        'dataset': 'HDFS',
-        'version': '1.0',
+        'method': 'lightad', 'dataset': 'hdfs', 'variant': 'dt', 'split': 'val',
+        'seed': 42, 'git_commit': 'abc1234', 'hardware': {'gpu': None},
+        'versions': {'python': '3.13'}, 'hyperparams': {'criterion': 'gini'},
+        'timestamp_utc': '2026-12-18T00:00:00Z',
     }
-    
-    # Should not raise
-    io_contract.validate_meta(meta)
+    return pred_df, metrics, cost, meta
 
 
-def test_validate_labels_binary():
-    """Test that labels are binary (0/1)."""
-    labels = np.array([0, 1, 0, 1, 1])
-    
-    # Should not raise
-    io_contract.validate_labels(labels)
+def test_load_split():
+    """Test load_split loads npz + meta JSON cleanly (val split does not touch test log)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        np.savez(
+            Path(tmp) / 'dummy_split.npz',
+            val_seqs=np.array([np.array([0, 1]), np.array([1, 2])], dtype=object),
+            val_y=np.array([0, 1], dtype=np.int8),
+        )
+        with open(Path(tmp) / 'dummy_meta.json', 'w') as f:
+            json.dump({'dataset': 'dummy', 'num_templates': 3}, f)
+        loaded = io_contract.load_split('dummy', 'val', dataset_path=tmp, caller_script='unit_test')
+        assert 'val_y' in loaded and len(loaded['val_y']) == 2
+        assert loaded['meta']['num_templates'] == 3
 
 
-def test_validate_labels_invalid():
-    """Test validation fails on non-binary labels."""
-    labels = np.array([0, 1, 2, 3])  # Has 2, 3
-    
+def test_validate_run_outputs():
+    """Test validate_run_outputs accepts valid payloads and rejects missing keys."""
+    pred_df, metrics, cost, meta = _sample_run_payload()
+    io_contract.validate_run_outputs(pred_df, metrics, cost, meta)
+
+    bad_metrics = dict(metrics)
+    bad_metrics.pop('f1')
     try:
-        io_contract.validate_labels(labels)
-        raise AssertionError("Should have raised ValueError")
+        io_contract.validate_run_outputs(pred_df, bad_metrics, cost, meta)
+        raise AssertionError("Should have raised ValueError for missing metrics key")
     except ValueError:
-        pass  # Expected
+        pass
+
+
+def test_save_run():
+    """Test save_run writes all 4 required files + optional retrieval_log.jsonl."""
+    pred_df, metrics, cost, meta = _sample_run_payload()
+    ret_df = pd.DataFrame([{'query_template': 'err <*>', 'llm_is_anomaly': 1}])
+    with tempfile.TemporaryDirectory() as tmp:
+        run_dir = Path(tmp) / 'run_test'
+        io_contract.save_run(str(run_dir), pred_df, metrics, cost, meta, retrieval_log=ret_df)
+        for fname in ('predictions.parquet', 'metrics.json', 'cost.json', 'meta.json', 'retrieval_log.jsonl'):
+            assert (run_dir / fname).is_file(), f"Missing {fname}"
+        # Verify test_access.log writes real git commit hash
+        log_f = Path(tmp) / 'test_access.log'
+        io_contract.log_test_access('hdfs', 'test', 'unit_test.py', log_file=str(log_f))
+        entry = log_f.read_text().strip()
+        assert 'hdfs | test | unit_test.py |' in entry and not entry.endswith('unknown'), f"Bad log: {entry}"
 
 
 # ============================================================================
 # Test: pricing.py
 # ============================================================================
 
-def test_estimate_gpt_cost():
-    """Test GPT-4o-mini cost estimation."""
-    input_tokens = 1000
-    output_tokens = 100
-    
-    cost = pricing.estimate_gpt_cost(input_tokens, output_tokens)
-    
-    # GPT-4o-mini: $0.15/1M input, $0.60/1M output
-    expected = (1000 * 0.15 / 1_000_000) + (100 * 0.60 / 1_000_000)
-    
-    assert abs(cost - expected) < 1e-6, f"Expected cost {expected}, got {cost}"
+def test_load_pricing():
+    """Test loading env/pricing.json."""
+    cfg = pricing.load_pricing()
+    assert 'models' in cfg and 'gpt-4o-mini-2024-07-18' in cfg['models']
 
 
-def test_estimate_gpt_cost_zero():
-    """Test cost with zero tokens."""
-    cost = pricing.estimate_gpt_cost(0, 0)
-    assert cost == 0.0
+def test_calculate_cost():
+    """Test GPT-4o-mini exact USD cost calculation."""
+    cfg = pricing.load_pricing()
+    cost = pricing.calculate_cost('gpt-4o-mini-2024-07-18', 1_000_000, 1_000_000, cfg)
+    assert abs(cost - 0.75) < 1e-6, f"Expected 0.75, got {cost}"
+    assert pricing.calculate_cost('gpt-4o-mini-2024-07-18', 0, 0, cfg) == 0.0
 
 
-def test_estimate_kaggle_cost():
-    """Test Kaggle GPU cost estimation."""
-    hours = 2.5
-    
-    cost = pricing.estimate_kaggle_cost(hours)
-    
-    # Kaggle T4: free for 30h/week
-    assert cost >= 0
+def test_estimate_total_cost():
+    """Test batch cost estimation."""
+    cfg = pricing.load_pricing()
+    est = pricing.estimate_total_cost('gpt-4o-mini-2024-07-18', 10000, 500, 200, cfg)
+    assert abs(est['total_usd'] - 1.95) < 1e-2, f"Expected ~1.95, got {est}"
+    assert est['per_sample_usd'] > 0
 
 
-def test_estimate_total_experiment_cost():
-    """Test total experiment cost estimation."""
-    # 5 seeds × 2 LLM variants × 1000 samples
-    total_tokens = 10 * 1000 * 500
-    
-    cost = pricing.estimate_total_cost(
-        total_tokens=total_tokens,
-        gpu_hours=5.0
-    )
-    
-    assert cost > 0
-    assert isinstance(cost, float)
+# ============================================================================
+# Test: statistics.py
+# ============================================================================
+
+def test_statistics_suite():
+    """Test Mann-Whitney U, Holm correction, Vargha-Delaney A12, and bootstrap CI."""
+    s1 = np.array([0.99, 0.98, 0.99, 0.97, 0.98])
+    s2 = np.array([0.80, 0.82, 0.79, 0.81, 0.80])
+    mw = statistics.mannwhitneyu_test(s1, s2)
+    assert mw['p_value'] < 0.05
+    a12 = statistics.vargha_delaney_a12(s1, s2)
+    assert a12 == 1.0 and statistics.effect_size_interpretation(a12) == 'large'
+    holm = statistics.holm_correction([0.001, 0.04, 0.2], alpha=0.05)
+    assert holm['significant'] == [True, False, False] and holm['rejected'] == 1
+    ci = statistics.bootstrap_ci(s1, n_bootstrap=200)
+    assert ci['ci_lower'] <= ci['estimate'] <= ci['ci_upper']
 
 
 # ============================================================================
@@ -438,6 +466,7 @@ def main():
     runner.run_test(test_compute_metrics_balanced, "test_compute_metrics_balanced")
     runner.run_test(test_compute_metrics_with_pr_auc, "test_compute_metrics_with_pr_auc")
     runner.run_test(test_compute_metrics_no_positive_predictions, "test_compute_metrics_no_positive_predictions")
+    runner.run_test(test_aggregate_line_to_unit, "test_aggregate_line_to_unit")
     
     # Profiler tests
     print("\n--- Testing: profiler.py ---")
@@ -445,6 +474,7 @@ def main():
     runner.run_test(test_profiler_throughput, "test_profiler_throughput")
     runner.run_test(test_profiler_multiple_runs, "test_profiler_multiple_runs")
     runner.run_test(test_profiler_zero_time_handling, "test_profiler_zero_time_handling")
+    runner.run_test(test_measure_latency, "test_measure_latency")
     
     # IO contract tests
     print("\n--- Testing: io_contract.py ---")
@@ -457,6 +487,10 @@ def main():
     runner.run_test(test_estimate_total_cost, "test_estimate_total_cost")
     runner.run_test(test_calculate_cost, "test_calculate_cost")
     runner.run_test(test_load_pricing, "test_load_pricing")
+    
+    # Statistics tests
+    print("\n--- Testing: statistics.py ---")
+    runner.run_test(test_statistics_suite, "test_statistics_suite")
     
     # Integration tests
     print("\n--- Testing: Integration ---")
