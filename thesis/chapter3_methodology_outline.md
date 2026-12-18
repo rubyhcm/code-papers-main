@@ -129,7 +129,7 @@
   - Tốc độ học: 1e-4
   - Batch size: 32
 
-**Phương pháp 3: LogRAG (Jiang et al., ISSRE 2024)**
+**Phương pháp 3: LogRAG (Zhang et al., ISSRE 2024)**
 - **Cách tiếp cận:** 2 giai đoạn (DeepSVDD + LLM + RAG)
 - **Đặc trưng:** BigLog embeddings (768 chiều)
 - **LLM Backbone:** 

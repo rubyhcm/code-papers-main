@@ -1,6 +1,6 @@
 {
   "dataset": "bgl",
-  "split_date": "2026-12-17",
+  "split_date": "2026-12-18",
   "drain_params": {
     "depth": 4,
     "st": 0.5
@@ -17,5 +17,5 @@
     "test": 0.06344609714360933
   },
   "num_templates": 1820,
-  "sha256_npz": "f14aa193fdd460040d4dde9b0a6073b47172893130433c5a12fa5b06d0b361fd"
+  "sha256_npz": "480b96cadd628eb143b778faf3c00b14abe23457432c1caeaa5247423ba843de"
 }

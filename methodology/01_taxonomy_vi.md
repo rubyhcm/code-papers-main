@@ -635,7 +635,7 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 
 ### 5.1 LogFormer (AAAI'24, Target baseline)
 
-**Representative:** Jiang et al. (2024) - *LogFormer: Transformer-based log anomaly detection with global semantic correlation*
+**Representative:** Guo et al. (AAAI 2024) - *LogFormer: A Pre-train and Tuning Pipeline for Log Anomaly Detection*
 
 **Approach:**
 - **Transformer encoder** with multi-head self-attention
@@ -651,7 +651,7 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 - HDFS: F1=0.979, P=0.981, R=0.977
 - BGL: F1=0.966, P=0.952, R=0.981
 
-**Code:** https://github.com/LogIntelligence/LogFormer
+**Code:** https://github.com/HC-Guo/LogFormer
 
 **Advantages:**
 - State-of-the-art on HDFS/BGL (at time of publication)
@@ -888,7 +888,7 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 
 ### 6.1 LogRAG (ISSRE'24, Target baseline)
 
-**Representative:** Nedelkoski et al. (2024) - *LogRAG: Log anomaly detection via retrieval-augmented generation*
+**Representative:** Zhang et al. (ISSRE 2024) - *Leveraging RAG-Enhanced Large Language Model for Semi-Supervised Log Anomaly Detection*
 
 **Approach:**
 - **RAG pipeline:**
@@ -909,7 +909,7 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 - BGL + Mistral: F1=0.887, P=0.843, R=0.936
 - BGL + GPT-4o: F1=0.914, P=0.892, R=0.937
 
-**Code:** https://github.com/LogIntelligence/LogRAG
+**Code:** https://github.com/WanhaoZhang/LogRAG
 
 **Advantages:**
 - Leverages LLM's semantic understanding
@@ -1104,8 +1104,8 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 
 **Bài báo cốt lõi:**
 - Yu et al. (ICSE 2024) - LightAD [GitHub](https://github.com/BoxiYu/LightAD)
-- Jiang et al. (2024) - LogFormer [GitHub](https://github.com/LogIntelligence/LogFormer)
-- Nedelkoski et al. (2024) - LogRAG [GitHub](https://github.com/LogIntelligence/LogRAG)
+- Guo et al. (AAAI 2024) - LogFormer [GitHub](https://github.com/HC-Guo/LogFormer)
+- Zhang et al. (ISSRE 2024) - LogRAG [GitHub](https://github.com/WanhaoZhang/LogRAG)
 
 **Tổng quan:**
 - He et al. (2021) - *An empirical study of log anomaly detection* (CSUR)

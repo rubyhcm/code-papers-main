@@ -15,7 +15,7 @@ Nghiên cứu này áp dụng **phương pháp thực nghiệm** (empirical stud
 Nghiên cứu được thiết kế theo mô hình **benchmarking thực nghiệm có kiểm soát** với các đặc điểm sau:
 
 **Phạm vi:**
-- **3 phương pháp baseline:** LightAD (Yu et al., ICSE 2024), LogFormer (Guo et al., AAAI 2024), LogRAG (Jiang et al., ISSRE 2024)
+- **3 phương pháp baseline:** LightAD (Yu et al., ICSE 2024), LogFormer (Guo et al., AAAI 2024), LogRAG (Zhang et al., ISSRE 2024)
 - **2 LLM backbone cho LogRAG:** Mistral-7B-Instruct-v0.2 (4-bit NF4, local) và GPT-4o-mini (API)
 - **2 datasets chuẩn:** HDFS_v1 (575,061 blocks) và BGL (4,713,479 dòng đã parse / 86,410 cửa sổ 20s/10s)
 - **5 seeds ngẫu nhiên:** 42, 123, 456, 789, 2024 (đảm bảo tính tái lập)
@@ -94,7 +94,7 @@ Các phương pháp phát hiện bất thường trên log đã trải qua **5 t
 - Ưu điểm: Parallel computation, long-range dependencies
 
 **Thế hệ 5: LLM & RAG** (2023–2025)
-- Đại diện: LogRAG (Guo et al., 2024), LogGPT (Zhao et al., 2024), LLMParser (Liu et al., 2024)
+- Đại diện: LogRAG (Zhang et al., ISSRE 2024), LogGPT (Qi et al., 2023), LLMParser (Ma et al., 2024)
 - Kiến trúc: LLM (Mistral-7B, GPT-4) + Retrieval-Augmented Generation
 - F1-score: ~0.88–0.93 (thấp hơn Transformer nhưng có lợi thế khác)
 - Ưu điểm: Zero-shot capability, interpretability, semantic understanding
@@ -141,79 +141,79 @@ Input (raw Content từng dòng log, KHÔNG dùng Drain)
 - Chọn đại diện chính theo D2 trên tập `val` (tuyệt đối không dùng `test` để chọn mô hình)
 - Seeds: 42, 123, 456, 789, 2024
 
-#### 3.2.2.2. LogFormer (Transformer)
+#### 3.2.2.2. LogFormer (Transformer — Pre-train & Adapter Tuning)
 
-**Nguồn:** Jiang et al. (2024) - *LogFormer: A pre-trained model for log anomaly detection based on transformer*
+**Nguồn:** Guo et al. (AAAI 2024) - *LogFormer: A Pre-train and Tuning Pipeline for Log Anomaly Detection* (DOI: `10.1609/aaai.v38i1.27764`, mã nguồn: https://github.com/HC-Guo/LogFormer)
 
-**Kiến trúc:**
+**Kiến trúc (đúng `LogFormer/model.py` & `runners/run_logformer.py`):**
 ```
-Input (template sequence)
-  → Token embedding (128-dim)
-  → Positional encoding (learnable)
-  → Transformer Encoder (4 layers, 8 heads)
-    - Multi-head self-attention
-    - Layer normalization
-    - Feed-forward (512-dim hidden)
-  → Mean pooling over sequence
-  → Classification head (128→64→1)
-  → Sigmoid → Anomaly probability
-```
-
-**Ưu điểm:**
-- State-of-the-art F1 (~0.97–0.98)
-- Long-range dependencies
-- Parallel training (fast convergence)
-
-**Nhược điểm:**
-- Cần GPU (8GB VRAM minimum)
-- Training time cao (~100–200s/epoch)
-- Overfitting risk trên small datasets
-
-**Cấu hình thực nghiệm:**
-- Embedding dimension: 128
-- Number of layers: 4
-- Attention heads: 8
-- Dropout: 0.1
-- Optimizer: Adam (lr=0.001)
-- Training epochs: 10 (early stopping trên validation F1)
-- Batch size: 128
-
-#### 3.2.2.3. LogRAG (LLM + RAG)
-
-**Nguồn:** Guo et al. (2024) - *LogRAG: Retrieval-Augmented Generation for log anomaly detection*
-
-**Kiến trúc:**
-```
-Input (log sequence)
-  → Template extraction
-  → Retrieval phase:
-      - Score templates by anomaly_rate × frequency
-      - Top-K=5 most suspicious templates
-  → Prompt construction:
-      - Template statistics (anomaly rates, counts)
-      - Sequence summary (template composition)
-      - Classification instruction
-  → LLM inference:
-      - Mistral-7B-Instruct-v0.2 (FP16, 13GB VRAM)
-      - GPT-4o-mini (API, $0.15/$0.60 per 1M tokens)
-  → Response parsing → Anomaly decision
+Input (chuỗi TemplateIdx độ dài W=20, dịch +1 để 0 làm padding)
+  → Dynamic Lookup Table từ Sentence-BERT đóng băng
+    (`distilbert-base-nli-mean-tokens`, 768 chiều, ~6 MB VRAM/RAM)
+  → Sinusoidal Positional Encoding (d_model=768, dropout=0.1)
+  → 4 lớp Transformer Encoder (nhead=8, FFN=3072, GELU, dropout=0.1):
+      - Giai đoạn 1 (Pre-train trên domain nguồn): huấn luyện toàn bộ backbone
+      - Giai đoạn 2 (Adapter-tuning trên domain đích): đóng băng backbone,
+        gắn Bottleneck Serial Adapter (768 → 64 → 768, skip-connection)
+        sau Self-Attention và sau FFN; chỉ cập nhật Adapter + LayerNorm + fc1 (~5% tham số)
+  → Flatten (B, 768 × 20) → Linear fc1(15360 → 2)
+  → BCEWithLogitsLoss (one-hot) | Suy luận: argmax (y_pred), softmax[:, 1] (y_score)
 ```
 
 **Ưu điểm:**
-- Interpretability cao (LLM giải thích được quyết định)
-- Zero-shot capability (không cần training)
-- Semantic understanding
+- Hiệu quả tham số cao ở giai đoạn thích ứng (chỉ huấn luyện ~1M / ~29M tham số, tương đương ~3.5–5.5%)
+- Khai thác ngữ nghĩa câu từ Sentence-BERT và chuyển giao tri thức liên miền (cross-domain transfer)
+- Học được quan hệ thứ tự chuỗi trong cửa sổ log
 
 **Nhược điểm:**
-- F1 thấp hơn Transformer (~0.88–0.91)
-- Throughput thấp (1–5 samples/sec)
-- Chi phí cao (API: $0.50–1.00/experiment)
+- Yêu cầu GPU (Kaggle T4) và thời gian huấn luyện lớn hơn nhiều so với LightAD
+- Mã nguồn công khai `LogFormer/model.py` chỉ phát hành bản cơ sở dùng `nn.MultiheadAttention` chuẩn (không bao gồm mô-đun Log-Attention mã hóa biến số $\phi_p$ mô tả ở phương trình 4–5 trong bài báo — xem Mục 3.6.1, mục F1)
 
-**Cấu hình thực nghiệm:**
-- Top-K retrieval: 5 templates
-- Mistral-7B: FP16 precision, max_new_tokens=10, temperature=0.1
-- GPT-4o-mini: max_tokens=10, temperature=0.0
-- Cost tracking: Tokens counted, converted to USD
+**Cấu hình thực nghiệm (`runners/run_logformer.py` — Quyết định D3):**
+- Giao thức 2 giai đoạn (D3): **HDFS** (pre-train trên `BGL train` → adapter-tune trên `HDFS train`); **BGL** (pre-train trên `HDFS train` → adapter-tune trên `BGL train`); kèm biến thể đối chiếu `scratch` (`LogFormer_S`) không chuyển giao
+- Kiến trúc: `num_layers=4`, `nhead=8`, `dim=768`, `dim_feedforward=3072`, `adapter_size=64`, `window_size=20`, `dropout=0.1`
+- Tối ưu hóa: `Adam(betas=(0.9, 0.99), eps=1e-8)`, `OneCycleLR(max_lr=5e-5)`, `clip_grad_norm_(0.5)`, `batch_size=64`, AMP FP16
+- Early stopping & chọn checkpoint tốt nhất (deep-copy `state_dict`) nghiêm ngặt trên tập `val` (không chạm `test`)
+
+#### 3.2.2.3. LogRAG (Bán giám sát — DeepSVDD + RAG Post-processing)
+
+**Nguồn:** Zhang et al. (ISSRE 2024) - *Leveraging RAG-Enhanced Large Language Model for Semi-Supervised Log Anomaly Detection* (DOI: `10.1109/ISSRE62328.2024.00026`, mã nguồn: https://github.com/WanhaoZhang/LogRAG)
+
+**Kiến trúc 2 giai đoạn (đúng `LogRAG/main.py`, `postprocess/RAG.py`, `prompts.py` & `runners/run_lograg.py`):**
+```
+Giai đoạn 1 — Phát hiện sơ bộ bán giám sát (DeepSVDD trên Log Tokens):
+  Input (raw Content từng dòng log, CHỈ dòng bình thường BinaryLabel=0 khi train)
+    → Làm sạch clean(): tách dấu phân cách, camelCase split, bỏ số/dấu câu, chữ thường
+    → Cache mã hóa theo chuỗi sạch duy nhất (BGL: 4.71M dòng → 836 chuỗi, ~2.5 MB RAM)
+      bằng BigLog (hoặc fallback bert-base-uncased 768d theo D5)
+    → Soft-boundary DeepSVDD: MLP(768 → 128 → 128 → 32), nu=0.1, warm_up=10
+    → Điểm bất thường: score(x) = ||φ(x) − c||² − R² (gắn cờ nếu score > 0)
+
+Giai đoạn 2 — Hậu kiểm RAG (chỉ trên các EventTemplate duy nhất bị gắn cờ):
+  Flagged EventTemplate (gọi LLM 1 lần/template duy nhất — không cần subsample test!)
+    → Truy xuất Knowledge Base template bình thường (embedding BAAI/bge-small-en-v1.5, D6)
+      theo cosine similarity > 0.8, top_k = 5 (sạch rò rỉ theo D7)
+    → Prompt5 gốc (CoT 3 bước, yêu cầu JSON {is_anomaly, reason})
+    → LLM Backbone:
+        • Mistral-7B-Instruct-v0.2 (4-bit NF4, ~5 GB VRAM trên 1× T4, chỉ decode token mới)
+        • GPT-4o-mini-2024-07-18 (OpenAI API, JSON mode, temperature=0)
+    → Parse JSON bằng regex + disk cache → Gộp dòng → cửa sổ 20s/10s (D1)
+```
+
+**Ưu điểm:**
+- **Bán giám sát (Semi-supervised):** Giai đoạn 1 không cần nhãn bất thường khi huấn luyện
+- **Khả năng giải thích (Explainability):** Sinh lý do ngôn ngữ tự nhiên (`reason`) hỗ trợ vận hành chẩn đoán nguyên nhân gốc
+- **Hiệu quả chi phí API:** Nhờ cơ chế gọi LLM theo `EventTemplate` duy nhất bị DeepSVDD gắn cờ (thay vì từng dòng hay từng cửa sổ), đánh giá được trên **toàn bộ tập test** mà chi phí API vẫn kiểm soát được
+
+**Nhược điểm:**
+- Độ trễ xử lý template mới cao hơn nhiều so với ML cổ điển và phụ thuộc năng lực LLM (đặc biệt với mô hình 7B lượng tử hóa 4-bit)
+- Trần Recall bị giới hạn bởi Giai đoạn 1 (các bất thường bị DeepSVDD bỏ sót sẽ không đi vào Giai đoạn 2 RAG)
+- Phụ thuộc chất lượng truy xuất ngữ nghĩa của Knowledge Base (động lực trực tiếp cho đề xuất **LogRAG-TG** ở ND4)
+
+**Cấu hình thực nghiệm (`runners/run_lograg.py` — Quyết định D5–D8):**
+- DeepSVDD: `MLP(768, 128, 32)`, `nu=0.1`, `lr=1e-4`, `weight_decay=5e-4`, `MultiStepLR([50])`, `batch_size=40960`, `150` epochs (`5` epochs cho smoke test)
+- Knowledge Base (D6 & D7): `BAAI/bge-small-en-v1.5` (384d, $0), cosine `> 0.8`, `top_k=5`; đánh giá `val` chỉ dùng normal templates từ `train` (811 templates), đánh giá `test` dùng `train + val` (1,291 templates) kèm kiểm toán `lograg_kb_audit.json` (`overlap == 0`)
+- Biến thể đánh giá: `deepsvdd_only` (`LogRAG_D` ablation), `mistral` (4-bit NF4), `gpt` (`gpt-4o-mini-2024-07-18`, theo dõi token & USD qua `common/pricing.py`)
 
 ---
 
@@ -221,25 +221,25 @@ Input (log sequence)
 
 ### 3.3.1. Datasets
 
-**HDFS (Hadoop Distributed File System)**
-- **Nguồn:** LogHub (Zhu et al., 2023)
-- **Quy mô:** 11,175,629 lines → 575,061 blocks (after grouping by block_id)
-- **Labels:** Block-level (575,061 labels)
-- **Anomaly rate:** 2.93% (16,838 anomalous blocks)
-- **Templates:** 48 unique event templates (Drain parser)
-- **Use case:** Distributed system logs, debugging HDFS failures
+**HDFS_v1 (Hadoop Distributed File System)**
+- **Nguồn:** LogHub (He et al., 2020; Xu et al., 2009)
+- **Quy mô:** `11,175,629` dòng log → **`575,061` blocks** (gom theo `BlockId`)
+- **Nhãn:** Mức block từ `anomaly_label.csv` (`575,061` nhãn nhị phân)
+- **Tỷ lệ bất thường:** `2.93%` (`16,838` blocks bất thường), bảo toàn đều ở cả 3 tập `train/val/test` (`80/10/10` phân tầng)
+- **Templates:** **`29` event templates** duy nhất (`HDFS.log_templates.csv`, chỉ số `0..28`)
+- **Đặc trưng bài toán:** Hệ thống phân tán, cấu trúc chuỗi theo `BlockId`, độ lặp mẫu rất cao (99.96% theo Table 6 của LightAD)
 
 **BGL (BlueGene/L Supercomputer)**
-- **Nguồn:** LogHub (Zhu et al., 2023)
-- **Quy mô:** 4,747,963 lines → 86,340 windows (1-hour sliding windows)
-- **Labels:** Window-level (86,340 labels)
-- **Anomaly rate:** 6.34% (5,473 anomalous windows)
-- **Templates:** 963 unique event templates
-- **Use case:** Supercomputer logs, hardware/software failure detection
+- **Nguồn:** LogHub (He et al., 2020; Oliner & Stearley, 2007)
+- **Quy mô:** `4,747,963` dòng thô → `4,713,479` dòng đã parse thành công (`BGL.log_structured.parquet`, `348,460` dòng bất thường) → **`86,410` cửa sổ thời gian 20 giây, bước trượt 10 giây** (`36,274` train / `27,345` val / `22,791` test)
+- **Nhãn:** Mức dòng (`BinaryLabel`) và mức cửa sổ (bằng `1` nếu có ≥ 1 dòng bất thường trong cửa sổ)
+- **Tỷ lệ bất thường theo split thời gian (`70/15/15`):** `10.51%` (train), `5.72%` (val), `6.34%` (test) — phản ánh rõ sự dịch chuyển phân phối theo thời gian thực tế
+- **Templates:** **`1,820` `EventId` duy nhất** (2,383 dòng biến thể template trong `BGL.log_templates.csv`, đã chuẩn hóa chỉ số liên tục `0..1819` trong `scripts/create_bgl_split.py`)
+- **Hiện tượng template drift đo được trực tiếp:** Dưới phân chia theo thời gian 70/15/15, **47.1% cửa sổ test** và **83.5% cửa sổ bất thường ở test** chứa ít nhất một Drain template chưa từng xuất hiện trong `train` — tạo phép thử khắc nghiệt cho RQ1 và RQ4
 
-**Lý do chọn:**
-- HDFS: Standard benchmark, block-level semantics, moderate size
-- BGL: Real-world supercomputer logs, high template diversity, challenging
+**Lý do chọn 2 bộ dữ liệu:**
+- Đại diện hai lớp hệ thống bổ trợ: hệ thống phân tán theo phiên (`BlockId`, template ổn định — HDFS) và siêu máy tính theo dòng thời gian (template đa dạng, drift mạnh — BGL).
+- Là hai benchmark phổ biến nhất trong văn liệu, có mặt đồng thời trong các bài báo nền tảng để đối chiếu trực tiếp kết quả tái lập.
 
 ### 3.3.2. Quy trình tiền xử lý
 
@@ -299,13 +299,16 @@ hdfs_meta.json:
 # bgl_split.npz & bgl_meta.json: tương tự + train/val/test_line_range, num_templates: 1820
 ```
 
-**Quyết định thiết kế chính:**
-- **D1:** Drain parser với st=0.5 (trade-off: template count vs. granularity)
-- **D3:** Stratified split (preserve label distribution)
-- **D6:** Unified split cố định cho tất cả phương pháp (fair comparison)
-- **D8:** NPZ format (fast I/O, numpy-native)
-- **D9:** Template IDs start from 1 (0 reserved for padding)
-- **D10:** Max sequence length: 100 tokens (truncate/pad nếu cần)
+**Quyết định thiết kế chính (D1–D10, chi tiết đối chiếu tại `experiments/deviations_log.md`):**
+- **D1:** Đơn vị đánh giá thống nhất — HDFS theo `BlockId`, BGL theo cửa sổ thời gian 20s/10s tạo riêng trong từng split `70/15/15`; gộp dòng → đơn vị bằng `any(y_pred_line)` và `max(y_score_line)`.
+- **D2:** Chọn đại diện chính của LightAD trên mỗi dataset theo F1 trung bình cao nhất trên `val` (báo cáo đủ tất cả biến thể `knn`, `dt`, `slfn`, và `semantics_match` trên BGL).
+- **D3:** Giao thức Pre-train + Adapter Tuning 2 chiều cho LogFormer (`BGL → HDFS` và `HDFS → BGL`), kèm ablation `scratch` (`LogFormer_S`).
+- **D4:** Giữ Drain (`depth=4, st=0.5`) làm tiền xử lý baseline chung, đồng thời đánh giá biến thể tiền xử lý gốc của LightAD (`semantics_match` bỏ số không qua Drain trên BGL) để phân tích tác động của log parsing.
+- **D5:** Ưu tiên encoder BigLog cho DeepSVDD của LogRAG; fallback sang `bert-base-uncased` (cùng kiến trúc `BertModel` 768d) khi không có file trọng số BigLog.
+- **D6:** Dùng embedding cục bộ `BAAI/bge-small-en-v1.5` (384d, $0) làm Vector KB chung cho cả Mistral-7B và GPT-4o-mini, loại bỏ phụ thuộc OpenAI khỏi cấu hình local.
+- **D7:** Kiểm soát rò rỉ KB nghiêm ngặt (`val` dùng normal templates của `train`; `test` dùng `train + val`; xuất tự động `lograg_kb_audit.json` xác minh `overlap == 0`).
+- **D8:** Báo cáo PR-AUC của Giai đoạn 1 DeepSVDD song song với đầu ra nhị phân sau LLM của LogRAG.
+- **D9–D10:** Thiết kế LogRAG-TG (ma trận đồng xuất hiện PPMI + fallback theo ngữ cảnh cho unseen templates) và tách riêng Contextual Relevance@K với diagnostic labeled index để đo Precision@K mà không làm hỏng tính bán giám sát.
 
 ---
 
@@ -313,16 +316,11 @@ hdfs_meta.json:
 
 ### 3.4.1. Cấu hình thực nghiệm
 
-**Tổng số runs:** 40 experiments chính thức
-- **RQ1-RQ3:** 30 runs (3 methods × 2 datasets × 5 seeds)
-  - LightAD: HDFS × 5 seeds + BGL × 5 seeds = 10 runs
-  - LogFormer: HDFS × 5 seeds + BGL × 5 seeds = 10 runs
-  - LogRAG: BGL only × 2 LLM × 5 seeds = 10 runs
-- **ND4:** 10 runs (LogRAG-TG: 2 LLM × 5 seeds, BGL only)
-
-**Lý do BGL-only cho LogRAG:**
-- HDFS quá lớn (575K blocks) → chi phí API không khả thi ($500+ per run)
-- BGL vừa phải (86K windows) → khả thi với subsampling ($1 per run)
+**Tổng số runs chính thức:** 40 experiments (4 cấu hình chính × 2 datasets × 5 seeds, cộng các biến thể ablation LightAD/LogFormer/LogRAG-TG)
+- **LightAD:** `knn`, `dt`, `slfn` trên HDFS & BGL + `semantics_match` trên BGL (× 5 seeds; chọn đại diện chính theo D2 trên `val`)
+- **LogFormer:** `adapter` (D3) + ablation `scratch` trên HDFS & BGL (× 5 seeds)
+- **LogRAG:** `deepsvdd_only` (ablation Stage 1) + `mistral` (4-bit NF4) + `gpt` (`gpt-4o-mini-2024-07-18`) trên toàn bộ tập test (× 5 seeds) — **không subsample tập test** nhờ cơ chế gọi LLM 1 lần/unique flagged `EventTemplate`
+- **ND4 (LogRAG-TG):** 2 LLM × 5 seeds (so sánh trực tiếp với LogRAG gốc trên cùng tập dữ liệu và cùng Stage 1 DeepSVDD)
 
 **Seeds ngẫu nhiên:** [42, 123, 456, 789, 2024]
 - Đặt cho: numpy, random, torch (nếu có)
@@ -381,7 +379,7 @@ Nghiên cứu tuân thủ **ACM SIGSOFT Empirical Standards** (phiên bản 2023
 
 ### 3.5.3. Data Science Standard (100% Essential)
 - ✅ **Data provenance:** LogHub (Zhu et al., 2023), citable DOI
-- ✅ **Train/val/test split:** Stratified 60/20/20
+- ✅ **Train/val/test split:** HDFS 80/10/10 phân tầng theo `BlockId`; BGL 70/15/15 theo thời gian (cửa sổ 20s/10s), xác minh tự động qua `scripts/validate_splits.py` & `lograg_kb_audit.json`
 - ✅ **Hyperparameter tuning:** Validation set, early stopping
 - ✅ **Metrics:** Standard classification metrics (P/R/F1/PR-AUC)
 
@@ -400,23 +398,25 @@ Nghiên cứu tuân thủ **ACM SIGSOFT Empirical Standards** (phiên bản 2023
 
 ---
 
-## 3.6. THREATS TO VALIDITY
+## 3.6. SAI LỆCH CÓ CHỦ ĐÍCH & THREATS TO VALIDITY
 
-### 3.6.1. Internal Validity (Implementation)
-- **Threat:** Bug trong code baseline có thể dẫn đến kết quả sai
-- **Mitigation:** Unit tests cho common library (8/8 passed), smoke tests trên validation set
+Để đảm bảo minh bạch tuyệt đối theo ACM SIGSOFT Replication Standard, mọi khác biệt giữa bài báo gốc, mã nguồn công khai của tác giả và bản tái lập thống nhất đều được lập bảng kiểm toán chi tiết trong `experiments/deviations_log.md` (mã **L1–L5**, **F1–F4**, **R1–R6**). Bốn nhóm đe dọa tính hợp lệ chính và biện pháp giảm thiểu:
 
-### 3.6.2. External Validity (Generalizability)
-- **Threat:** Chỉ 2 datasets (HDFS, BGL) → khó generalize sang các hệ thống khác
-- **Mitigation:** Chọn datasets đại diện (distributed system + supercomputer), công bố limitations rõ ràng
+### 3.6.1. Internal Validity (Tính hợp lệ nội tại)
+- **Đe dọa:** Lỗi cài đặt, rò rỉ dữ liệu từ tập `test`, hoặc chênh lệch giữa bài báo và mã nguồn gốc (đặc biệt: mã nguồn công khai `LogFormer/model.py` không phát hành mô-đun **Log-Attention** $\phi_p$ như mô tả ở phương trình 4–5 của bài báo — mục **F1**; `LightAD/models/match.py:86` có lỗi tie-break `vote_normal > vote_normal` — mục **L2**; mã nguồn gốc LogFormer chọn best checkpoint ngay trên `test` — mục **F3**).
+- **Giảm thiểu:** Kiểm chứng chéo từng dòng mã gốc, sửa các bug rõ ràng và ghi nhật ký tại `experiments/deviations_log.md`; mọi lựa chọn mô hình/siêu tham số thực hiện nghiêm ngặt trên `val`; tự động ghi `test_access.log` và `lograg_kb_audit.json` (`overlap == 0`); kiểm chứng smoke test + full run cho từng runner trước khi chạy chính thức.
 
-### 3.6.3. Construct Validity (Measurement)
-- **Threat:** F1-score không phản ánh đầy đủ giá trị thực tế (e.g., cost of false positives)
-- **Mitigation:** Report multiple metrics (P/R/F1/PR-AUC), thêm efficiency và cost metrics
+### 3.6.2. External Validity (Tính khái quát)
+- **Đe dọa:** Phạm vi gồm 2 tập dữ liệu (HDFS_v1, BGL — thu thập giai đoạn 2005–2009), 2 LLM backbone (Mistral-7B 4-bit và GPT-4o-mini), chạy trên một nền tảng phần cứng (Kaggle 2× T4).
+- **Giảm thiểu:** Chọn 2 tập dữ liệu đại diện cho 2 chế độ đối lập (session-based ổn định vs. time-series có template drift mạnh 83.5%); báo cáo đầy đủ phiên bản phần cứng/phần mềm trong `env/versions_*.json` và giới hạn khái quát rõ ràng ở Chương 5.
 
-### 3.6.4. Conclusion Validity (Statistical)
-- **Threat:** Small sample size (5 seeds) → low statistical power
-- **Mitigation:** Non-parametric tests (Mann-Whitney U), effect size (A12), report variance
+### 3.6.3. Construct Validity (Tính hợp lệ đo lường)
+- **Đe dọa:** Chỉ số F1 đơn lẻ không phản ánh đánh đổi FP/FN, chi phí suy luận hay tính hữu ích của giải thích; LogRAG chỉ xuất nhãn nhị phân ở Giai đoạn 2; lượng tử hóa 4-bit NF4 và fallback `bert-base-uncased` (D5) / `bge-small-en-v1.5` (D6) có thể tạo chênh lệch nhỏ so với bài báo gốc.
+- **Giảm thiểu:** Báo cáo đồng thời P/R/F1/PR-AUC/FPR (với PR-AUC Giai đoạn 1 DeepSVDD riêng cho LogRAG theo D8), thời gian huấn luyện/suy luận, latency (warmup+100), VRAM/RAM peak và chi phí USD (cố định snapshot `gpt-4o-mini-2024-07-18` và `env/pricing.json`); tách rõ sai lệch có chủ đích trong `experiments/deviations_log.md`.
+
+### 3.6.4. Conclusion Validity (Tính hợp lệ kết luận)
+- **Đe dọa:** Số lượng seed (`n=5`) nhỏ, một số thành phần mang tính tất định (KNN, `semantics_match`, LLM ở `temperature=0`), và nhiều phép so sánh cặp có thể làm tăng sai số loại I.
+- **Giảm thiểu:** Dùng kiểm định phi tham số Mann-Whitney U kết hợp hiệu chỉnh Holm-Bonferroni và độ lớn hiệu ứng Vargha-Delaney $A_{12}$; báo cáo `mean ± std` cùng bản chất tất định của từng mô hình (D11).
 
 ---
 
