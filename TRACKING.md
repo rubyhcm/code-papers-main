@@ -22,7 +22,7 @@
 | **GVHD** | [Tên GVHD] |
 | **Thời gian** | 01/2027 – 06/2027 (6 tháng) |
 | **Trạng thái** | 🟡 Đang thực hiện (In Progress) |
-| **Tiến độ tổng** | 26/26 tasks Tháng 1–2 (100%) 🎉 Sẵn sàng vào Tháng 3 |
+| **Tiến độ tổng** | Tháng 1–2: 26/26 (100%) ✅ · Tháng 3: 4/12 (33%) — **LogRAG hoàn tất 100% (30/30 runs: DeepSVDD + GPT + Mistral trên HDFS & BGL)** |
 
 ### Phạm vi nghiên cứu
 
@@ -85,17 +85,47 @@
 
 ### Tháng 3 (03/2027): Unified Splits + Tái lập 3 Baseline
 
-**Trạng thái:** ⬜ Chưa bắt đầu  
-**Tiến độ:** 0/12 tasks hoàn thành  
+**Trạng thái:** 🟡 ĐÃ BẮT ĐẦU (Đang chạy chính thức 5 seeds trên Kaggle)  
+**Tiến độ:** 4/12 tasks hoàn thành (33.3%)  
 **Deliverables chính:**
-- [ ] Unified splits (hdfs_split.npz, bgl_split.npz)
-- [ ] 3 baseline tái lập với 2 LLM backbone
-- [ ] 8 cấu hình × 5 seeds chạy thông trên validation
-- [ ] RAG KB + metadata retrieval + audit rò rỉ
-- [ ] Ablation tiền xử lý
-- [ ] Reproduction Report
+- [x] ~~Unified splits cố định (`hdfs_split.npz`, `bgl_split.npz` + `BGL.log_structured.parquet` trên Kaggle)~~ ✅ 2026-12-18
+- [x] ~~LogRAG-GPT (`gpt-4o-mini-2024-07-18`) + `deepsvdd_only` chính thức 5 seeds trên HDFS & BGL (20 runs)~~ ✅ 2026-12-18 (`a-new-lograg.log`, `runs/lograg/`, D7 0 rò rỉ, tổng \$0.0550)
+- [x] ~~LogRAG-Mistral (`Mistral-7B-Instruct-v0.2` 4-bit) chính thức 5 seeds trên HDFS & BGL (10 runs)~~ ✅ 2026-12-18 (`runs/lograg/`, BGL **F1=0.8260±0.0000**, HDFS **F1=0.3294±0.0000**, VRAM 2.4–2.6 GB, \$0 API)
+- [x] ~~RAG KB + metadata retrieval + audit rò rỉ D7 tự động (`lograg_kb_audit_{hdfs,bgl}.json`)~~ ✅ 2026-12-18
+- [ ] LightAD chính thức 5 seeds trên HDFS & BGL (`01_baseline_lightad_v7.ipynb`, `SMOKE = False`) ⬜ NEXT
+- [ ] LogFormer chính thức 5 seeds trên HDFS & BGL (`02_baseline_logformer.ipynb`, `SMOKE = False`) ⬜ NEXT
+- [ ] Tải & gộp toàn bộ artifacts từ Kaggle về `runs/` (đã xong `runs/lograg/` 60/60 thư mục)
+- [ ] Ablation tiền xử lý (Drain vs `semantics_match`, `adapter` vs `scratch`, `deepsvdd_only` vs RAG)
+- [ ] Reproduction Report (`experiments/reproduction_report.md`) & tag `freeze-v1`
 
-**Gate:** 40/40 runs validation pass; 0 rò rỉ; tag `freeze-v1`
+**Gate:** Đủ runs chính thức 5 seeds cho 3 baseline (HDFS + BGL); 0 rò rỉ; tag `freeze-v1`
+
+---
+
+### 2026-12-18 (THÁNG 3 — HOÀN TẤT 100% LOGRAG ✅) — LogRAG-Mistral 4-bit hoàn tất 10/10 runs (HDFS + BGL) & Gộp vào `runs/lograg/`
+
+- **Archive:** `lograg_mistral_runs_full_20261218_065959.zip` đã gộp sạch vào `runs/lograg/` (60/60 thư mục val+test cho `deepsvdd_only` + `gpt` + `mistral` × HDFS/BGL × 5 seeds, 0 thiếu, đã gộp cả `test_access.log`, cache `llm_cache_mistral.jsonl` = 497 mục, valid JSON **100%**).
+- **Kết quả chính thức 5 seeds (`Mistral-7B-Instruct-v0.2` 4-bit NF4, \$0 API):**
+  - **BGL `mistral`:** Test **P = 0.7403**, **R = 0.9343**, **F1 = 0.8260 ± 0.0000** (peak VRAM **2.43 GB**, `infer_s` ~587s chỉ ở seed đầu, các seed sau hit cache) — **vượt GPT-4o-mini (`F1 = 0.3469`) tới +0.4791 F1**, tái lập đúng hiện tượng Mistral vượt ChatGPT ở BGL `w=200` trong bài báo gốc ISSRE'24 (Table I: 0.898 vs 0.798)!
+  - **HDFS `mistral`:** Test **P = 1.0000**, **R = 0.1971**, **F1 = 0.3294 ± 0.0000** (peak VRAM **2.65 GB**, hơi thấp hơn GPT-4o-mini `0.3635` do bỏ sót 1–2 template lỗi hiếm).
+- **Phân tích nguyên nhân Mistral thắng áp đảo GPT trên BGL (từ `retrieval_log.jsonl` seed=42):**
+  - Khi retrieval rỗng (`76/379` templates có `cosine < 0.8`): GPT-4o-mini quá bảo thủ (báo bất thường **76/76 = 100.0%**), trong khi Mistral chỉ báo **45/76 = 59.2%**.
+  - Khi có ≥ 1 template bình thường từ KB (`303/379`): GPT vẫn báo bất thường **132/303 = 43.6%**, trong khi Mistral chỉ báo **70/303 = 23.1%** (lọc FP tốt hơn hẳn).
+
+---
+
+### 2026-12-18 (THÁNG 3 — CHẠY CHÍNH THỨC 5 SEEDS ✅) — LogRAG-GPT & DeepSVDD-only hoàn tất 20/20 runs (HDFS + BGL)
+
+- **Notebook:** `notebooks/kaggle/03a_baseline_lograg_gpt.ipynb` · **Commit:** `4b41d8e` · **Log:** `notebooks/kaggle/a-new-lograg.log` · **Thời gian:** 81.6 phút (1× Tesla T4).
+- **Cải tiến kỹ thuật:** Thêm adapter HDFS cho `runners/run_lograg.py` (29 templates chuẩn hóa `[*]`→`<*>`, D7 KB theo `BlockId`, gộp block bằng `np.maximum.reduceat`) + vector hóa batching DeepSVDD trực tiếp trên GPU (~50× nhanh hơn: 150 epochs BGL ~95s/seed, HDFS ~270s/seed) + tách 2 notebook `03a_baseline_lograg_gpt.ipynb` & `03b_baseline_lograg_mistral.ipynb`.
+- **Kết quả chính thức 5 seeds (`[42, 123, 456, 789, 2024]`, `svdd_epochs=150`, valid JSON 100%, D7 overlap = 0):**
+  - **HDFS `deepsvdd_only`:** Stage-1 PR-AUC=**0.7946** · Test P=0.0603, R=0.8537, **F1=0.1111 ± 0.0499** (VRAM 639 MB).
+  - **HDFS `gpt` (`gpt-4o-mini`):** Test **P=1.0000**, **R=0.2221**, **F1=0.3635 ± 0.0000** (VRAM 895 MB). Đạt chính xác ngưỡng trần lý thuyết của phương pháp đơn-template (374/1,684 blocks bất thường chứa template bất thường; 77.8% còn lại là bất thường chuỗi/tần suất dùng toàn template bình thường).
+  - **BGL `deepsvdd_only`:** Stage-1 PR-AUC=**0.4134** · Test P=0.1027, R=1.0000, **F1=0.1862 ± 0.0043** (VRAM 316 MB).
+  - **BGL `gpt` (`gpt-4o-mini`):** Test **P=0.2114**, **R=0.9668**, **F1=0.3469 ± 0.0097** (370.4 flagged tpls/seed, VRAM 570 MB, test API cost **\$0.0323**, tổng val+test ~\$0.06). Stage 2 tăng F1 +86% so với DeepSVDD-only nhưng Precision bị giới hạn trực tiếp bởi độ phủ KB cực thấp (**`test_template_coverage_in_kb = 13.46%`**) dưới chia thời gian 70/15/15 → động lực định lượng trực tiếp cho **LogRAG-TG (ND4)**.
+- **Đã chuẩn bị sẵn `SMOKE = False`** cho cả `01_baseline_lightad_v7.ipynb`, `02_baseline_logformer.ipynb` (`BATCH_SIZE = 256` + checkpoint CSV để chạy gọn ~3h trên T4), và `03b_baseline_lograg_mistral.ipynb` (~1.8h trên T4).
+
+---
 
 ### 2026-12-18 (TASK 2.10 & 2.11 HOÀN THÀNH ✅ — THÁNG 2 ĐẠT 100%) — Smoke Test LogRAG (Mistral 4-bit & GPT-4o-mini) Pass trên Kaggle
 
