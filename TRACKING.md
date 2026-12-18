@@ -22,7 +22,7 @@
 | **GVHD** | [Tên GVHD] |
 | **Thời gian** | 01/2027 – 06/2027 (6 tháng) |
 | **Trạng thái** | 🟡 Đang thực hiện (In Progress) |
-| **Tiến độ tổng** | 24/26 tasks (92.3%) ⭐ Vượt kế hoạch |
+| **Tiến độ tổng** | 26/26 tasks Tháng 1–2 (100%) 🎉 Sẵn sàng vào Tháng 3 |
 
 ### Phạm vi nghiên cứu
 
@@ -62,8 +62,8 @@
 
 ### Tháng 2 (02/2027): Phát hiện bất thường + Môi trường
 
-**Trạng thái:** 🟡 ĐÃ BẮT ĐẦU  
-**Tiến độ:** 11/13 tasks hoàn thành (84.6%) 🎯  
+**Trạng thái:** ✅ HOÀN THÀNH  
+**Tiến độ:** 13/13 tasks hoàn thành (100%) 🎉  
 **Deliverables chính:**
 - [x] ~~Taxonomy anomaly detection hoàn chỉnh (TASK 2.1)~~ ✅ 2026-12-17
 - [x] ~~Research Questions formulation (TASK 2.2)~~ ✅ 2026-12-17
@@ -73,13 +73,13 @@
 - [x] ~~LogFormer baseline notebook (TASK 2.6)~~ ✅ 2026-12-17
 - [x] ~~LogRAG baseline notebook (TASK 2.7)~~ ✅ 2026-12-17
 - [x] ~~Smoke test LightAD (TASK 2.8)~~ ✅ 2026-12-18 (Kaggle pass 12/12 artifacts + thêm `semantics_match` BGL)
-- [x] ~~Smoke test LogFormer (TASK 2.9)~~ ✅ 2026-12-18 (Kaggle T4 pass 83s, VRAM ≤1.1 GB, adapter 2.87% params)
-- [ ] Smoke test LogRAG Mistral (TASK 2.10) ⬜ NEXT
-- [ ] Smoke test LogRAG GPT (TASK 2.11)
+- [x] ~~Smoke test LogFormer (TASK 2.9)~~ ✅ 2026-12-18 (Kaggle T4 pass 88s, VRAM ≤1.11 GB, adapter 2.87% params)
+- [x] ~~Smoke test LogRAG Mistral (TASK 2.10)~~ ✅ 2026-12-18 (Kaggle T4 pass, 4-bit NF4 VRAM 2.28 GB, valid JSON 100%, F1 0.1927→0.2213 chỉ với 10/1173 templates)
+- [x] ~~Smoke test LogRAG GPT (TASK 2.11)~~ ✅ 2026-12-18 (Kaggle pass, `gpt-4o-mini-2024-07-18`, valid JSON 100%, cost \$0.0009, F1 0.1927→0.2078, D7 0 overlap)
 - [x] ~~Common library unit tests (TASK 2.12)~~ ✅ 2026-12-18 (23/23 standalone + 8/8 simple passed, đủ cả 6 module `common/`)
 - [x] ~~Nháp Chương 3 (TASK 2.13)~~ ✅ 2026-12-18 (`chapter3_methodology_draft.md` đồng bộ + `deviations_log.md` + `chapter5_discussion_draft.md`)
 
-**Gate:** Smoke test pass 3/3 repo; Mistral-7B FP16 + GPT-4o-mini chạy được
+**Gate:** ✅ Smoke test pass 3/3 baseline (`LightAD`, `LogFormer`, `LogRAG` Mistral 4-bit & GPT-4o-mini); ✅ 0 KB leakage (D7); ✅ Unit tests `common/` pass 100%
 
 ---
 
@@ -96,6 +96,21 @@
 - [ ] Reproduction Report
 
 **Gate:** 40/40 runs validation pass; 0 rò rỉ; tag `freeze-v1`
+
+### 2026-12-18 (TASK 2.10 & 2.11 HOÀN THÀNH ✅ — THÁNG 2 ĐẠT 100%) — Smoke Test LogRAG (Mistral 4-bit & GPT-4o-mini) Pass trên Kaggle
+
+- **Commit:** `0a4a84e` · **Log:** `notebooks/kaggle/new-lograg.log` · **Tổng thời gian:** 791.5s (~13.2 phút trên 1× Tesla T4, 14.6 GB VRAM).
+- **D7 KB Leakage Audit:** **PASS (`leakage_free: true`, `test_line_id_overlap_with_kb: 0`)** · `kb_val=811` templates, `kb_test=1,291` templates, `test_unique_templates=1,211`, **`test_template_coverage_in_kb = 13.46%`** (chỉ 13.5% template ở test xuất hiện trong KB bình thường train+val → động lực thực nghiệm trực tiếp cho ND4 `LogRAG-TG`).
+- **Kết quả smoke test (BGL, seed=42, `svdd_epochs=5`, chỉ chấm top-10/1,173 template bị DeepSVDD gắn cờ):**
+  - `deepsvdd_only`: Stage-1 F1=**0.1927**, PR-AUC=**0.3652** (P=0.1066, R=1.0000), VRAM **268 MB** (so với bài báo gốc Stage-1 BGL F1=0.254).
+  - `mistral` (`Mistral-7B-Instruct-v0.2` 4-bit NF4): P=**0.1244**, R=**1.0000**, F1=**0.2213** (+0.0286 dù mới lọc 10/1,173 template), valid JSON **100%** (8 API calls + 2 cache hits), peak VRAM **2.28 GB** (< 8 GB), cost **\$0.0000**.
+  - `gpt` (`gpt-4o-mini-2024-07-18`): P=**0.1160**, R=**1.0000**, F1=**0.2078** (+0.0151 với 10/1,173 template), valid JSON **100%** (8 API calls + 2 cache hits), peak VRAM **525 MB**, cost **\$0.0009**.
+- **Dự phóng chạy chính thức (`SMOKE = False`, 5 seeds, BGL):**
+  - Nhờ `llm_cache_*.jsonl` dùng chung qua 5 seeds (~1,500–1,800 unique templates bị gắn cờ toàn bộ val+test):
+    - **GPT-4o-mini:** ~35–40 phút, tổng chi phí ước tính **~\$0.20–\$0.35** (rất rẻ!).
+    - **Mistral-7B 4-bit (T4):** ~9.6s/template × ~1,500 templates ≈ **~4.0–4.5 giờ** cho toàn bộ 5 seeds (nằm gọn trong giới hạn 12 giờ của Kaggle, nên lưu/backup `llm_cache_mistral.jsonl`).
+
+---
 
 ### 2026-12-18 (TASK 2.8 HOÀN THÀNH ✅) — Smoke Test LightAD Pass (Kaggle) & Thêm `semantics_match` cho BGL
 
@@ -254,6 +269,21 @@
 ---
 
 ## 📝 NHẬT KÝ THỰC HIỆN
+
+### 2026-12-18 (TASK 2.10 & 2.11 HOÀN THÀNH ✅ — THÁNG 2 ĐẠT 100%) — Smoke Test LogRAG (Mistral 4-bit & GPT-4o-mini) Pass trên Kaggle
+
+- **Commit:** `0a4a84e` · **Log:** `notebooks/kaggle/new-lograg.log` · **Tổng thời gian:** 791.5s (~13.2 phút trên 1× Tesla T4, 14.6 GB VRAM).
+- **D7 KB Leakage Audit:** **PASS (`leakage_free: true`, `test_line_id_overlap_with_kb: 0`)** · `kb_val=811` templates, `kb_test=1,291` templates, `test_unique_templates=1,211`, **`test_template_coverage_in_kb = 13.46%`** (chỉ 13.5% template ở test xuất hiện trong KB bình thường train+val → động lực thực nghiệm trực tiếp cho ND4 `LogRAG-TG`).
+- **Kết quả smoke test (BGL, seed=42, `svdd_epochs=5`, chỉ chấm top-10/1,173 template bị DeepSVDD gắn cờ):**
+  - `deepsvdd_only`: Stage-1 F1=**0.1927**, PR-AUC=**0.3652** (P=0.1066, R=1.0000), VRAM **268 MB** (so với bài báo gốc Stage-1 BGL F1=0.254).
+  - `mistral` (`Mistral-7B-Instruct-v0.2` 4-bit NF4): P=**0.1244**, R=**1.0000**, F1=**0.2213** (+0.0286 dù mới lọc 10/1,173 template), valid JSON **100%** (8 API calls + 2 cache hits), peak VRAM **2.28 GB** (< 8 GB), cost **\$0.0000**.
+  - `gpt` (`gpt-4o-mini-2024-07-18`): P=**0.1160**, R=**1.0000**, F1=**0.2078** (+0.0151 với 10/1,173 template), valid JSON **100%** (8 API calls + 2 cache hits), peak VRAM **525 MB**, cost **\$0.0009**.
+- **Dự phóng chạy chính thức (`SMOKE = False`, 5 seeds, BGL):**
+  - Nhờ `llm_cache_*.jsonl` dùng chung qua 5 seeds (~1,500–1,800 unique templates bị gắn cờ toàn bộ val+test):
+    - **GPT-4o-mini:** ~35–40 phút, tổng chi phí ước tính **~\$0.20–\$0.35** (rất rẻ!).
+    - **Mistral-7B 4-bit (T4):** ~9.6s/template × ~1,500 templates ≈ **~4.0–4.5 giờ** cho toàn bộ 5 seeds (nằm gọn trong giới hạn 12 giờ của Kaggle, nên lưu/backup `llm_cache_mistral.jsonl`).
+
+---
 
 ### 2026-12-18 (TASK 2.8 HOÀN THÀNH ✅) — Smoke Test LightAD Pass (Kaggle) & Thêm `semantics_match` cho BGL
 
