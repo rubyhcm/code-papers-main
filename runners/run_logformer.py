@@ -220,9 +220,6 @@ class Adapter(nn.Module):
         self.linear1 = nn.Linear(d_model, hidden_dim)
         self.linear2 = nn.Linear(hidden_dim, d_model)
         self.gelu = nn.GELU()
-        # Near-zero init on up-projection stabilizes transfer from pre-trained backbone
-        nn.init.normal_(self.linear2.weight, std=1e-3)
-        nn.init.zeros_(self.linear2.bias)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return x + self.linear2(self.gelu(self.linear1(x)))
@@ -383,9 +380,11 @@ def train_stage(
             scaler.scale(loss).backward()
             scaler.unscale_(optimizer)
             nn.utils.clip_grad_norm_(trainable_params, 0.5)
+            old_scale = scaler.get_scale()
             scaler.step(optimizer)
             scaler.update()
-            scheduler.step()
+            if scaler.get_scale() >= old_scale:
+                scheduler.step()
             loss_sum += float(loss.item())
 
         val_pred, val_score = predict_loader(model, val_loader, emb_gpu, device, use_amp=use_amp)
@@ -465,8 +464,8 @@ def run_logformer(
     use_amp = device.type == 'cuda'
 
     if smoke:
-        pretrain_epochs = min(pretrain_epochs, 2)
-        tune_epochs = min(tune_epochs, 2)
+        pretrain_epochs = min(pretrain_epochs, 4)
+        tune_epochs = min(tune_epochs, 4)
 
     print(f"\n{'=' * 72}\nLogFormer [{mode.upper()}] target={target.upper()}"
           f"{f' (pretrain on {source.upper()})' if mode == 'adapter' else ''} | "

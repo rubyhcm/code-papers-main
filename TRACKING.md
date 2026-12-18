@@ -22,7 +22,7 @@
 | **GVHD** | [Tên GVHD] |
 | **Thời gian** | 01/2027 – 06/2027 (6 tháng) |
 | **Trạng thái** | 🟡 Đang thực hiện (In Progress) |
-| **Tiến độ tổng** | 23/26 tasks (88.5%) ⭐ Vượt kế hoạch |
+| **Tiến độ tổng** | 24/26 tasks (92.3%) ⭐ Vượt kế hoạch |
 
 ### Phạm vi nghiên cứu
 
@@ -63,7 +63,7 @@
 ### Tháng 2 (02/2027): Phát hiện bất thường + Môi trường
 
 **Trạng thái:** 🟡 ĐÃ BẮT ĐẦU  
-**Tiến độ:** 10/13 tasks hoàn thành (76.9%) 🎯  
+**Tiến độ:** 11/13 tasks hoàn thành (84.6%) 🎯  
 **Deliverables chính:**
 - [x] ~~Taxonomy anomaly detection hoàn chỉnh (TASK 2.1)~~ ✅ 2026-12-17
 - [x] ~~Research Questions formulation (TASK 2.2)~~ ✅ 2026-12-17
@@ -73,8 +73,8 @@
 - [x] ~~LogFormer baseline notebook (TASK 2.6)~~ ✅ 2026-12-17
 - [x] ~~LogRAG baseline notebook (TASK 2.7)~~ ✅ 2026-12-17
 - [x] ~~Smoke test LightAD (TASK 2.8)~~ ✅ 2026-12-18 (Kaggle pass 12/12 artifacts + thêm `semantics_match` BGL)
-- [ ] Smoke test LogFormer (TASK 2.9) ⬜ NEXT
-- [ ] Smoke test LogRAG Mistral (TASK 2.10)
+- [x] ~~Smoke test LogFormer (TASK 2.9)~~ ✅ 2026-12-18 (Kaggle T4 pass 83s, VRAM ≤1.1 GB, adapter 2.87% params)
+- [ ] Smoke test LogRAG Mistral (TASK 2.10) ⬜ NEXT
 - [ ] Smoke test LogRAG GPT (TASK 2.11)
 - [x] ~~Common library unit tests (TASK 2.12)~~ ✅ 2026-12-18 (23/23 standalone + 8/8 simple passed, đủ cả 6 module `common/`)
 - [x] ~~Nháp Chương 3 (TASK 2.13)~~ ✅ 2026-12-18 (`chapter3_methodology_draft.md` đồng bộ + `deviations_log.md` + `chapter5_discussion_draft.md`)
