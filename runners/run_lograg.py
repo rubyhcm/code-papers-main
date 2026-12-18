@@ -34,6 +34,7 @@ Usage (CLI):
     python runners/run_lograg.py --dataset bgl --llm deepsvdd_only --seeds 42 --smoke
     python runners/run_lograg.py --dataset bgl --llm mistral --seeds 42 --smoke
     python runners/run_lograg.py --dataset bgl --llm gpt --seeds 42 --smoke
+    python runners/run_lograg.py --dataset hdfs --llm gpt --seeds 42 --smoke
 """
 
 from __future__ import annotations
@@ -58,7 +59,6 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
-from torch.utils.data import DataLoader, TensorDataset
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -216,24 +216,27 @@ class DeepSVDDModel:
         return c.detach()
 
     def fit(self, emb_table_np: np.ndarray, normal_train_ids: np.ndarray) -> float:
-        """Train soft-boundary DeepSVDD on normal line IDs (dynamic lookup -> zero OOM)."""
+        """Train soft-boundary DeepSVDD on normal line IDs (vectorized GPU batching -> zero OOM & ~50x faster)."""
         t0 = time.perf_counter()
         emb_gpu = torch.from_numpy(emb_table_np).float().to(self.device)
         self.c = self._init_center_c(emb_gpu, normal_train_ids)
         R_t = torch.tensor(0.0, device=self.device)
 
-        # Store only compact int64 IDs in DataLoader (3.3M * 8B = 26 MB vs 10 GB!)
-        ds = TensorDataset(torch.from_numpy(np.asarray(normal_train_ids, dtype=np.int64)))
-        bs = min(self.batch_size, max(64, len(ds)))
-        loader = DataLoader(ds, batch_size=bs, shuffle=True)
+        # Keep only compact int64 IDs on device (3.0M * 8B = 24 MB BGL; 8.7M * 8B = 69 MB HDFS)
+        # Avoids PyTorch DataLoader(TensorDataset) calling Python __getitem__ millions of times/epoch!
+        ids_dev = torch.from_numpy(np.asarray(normal_train_ids, dtype=np.int64)).to(self.device)
+        n_samples = int(ids_dev.shape[0])
+        bs = min(self.batch_size, max(64, n_samples))
 
         optimizer = torch.optim.Adam(self.net.parameters(), lr=self.lr, weight_decay=self.weight_decay)
         scheduler = torch.optim.lr_scheduler.MultiStepLR(optimizer, milestones=self.lr_milestones, gamma=0.1)
 
         self.net.train()
         for epoch in range(self.n_epochs):
-            for (batch_ids,) in loader:
-                x = emb_gpu[batch_ids.to(self.device, non_blocking=True)]
+            perm = torch.randperm(n_samples, device=self.device)
+            for start in range(0, n_samples, bs):
+                batch_ids = ids_dev[perm[start:start + bs]]
+                x = emb_gpu[batch_ids]
                 optimizer.zero_grad(set_to_none=True)
                 out = self.net(x)
                 dist = torch.sum((out - self.c) ** 2, dim=1)
@@ -258,6 +261,7 @@ class DeepSVDDModel:
                 R_t = torch.tensor(float(np.sqrt(d_u[order[min(idx_q, len(order) - 1)]])), device=self.device)
 
         self.R = float(R_t.item())
+        del ids_dev, emb_gpu
         return time.perf_counter() - t0
 
     @torch.no_grad()
@@ -587,6 +591,101 @@ def _prepare_bgl_lograg(data_dir: str, bgl_parquet: Optional[str], encoder_path:
     }
 
 
+def find_hdfs_templates(data_dir: str) -> Optional[Path]:
+    d = Path(data_dir)
+    candidates = [
+        d / 'HDFS.log_templates.csv',
+        d.parent / 'parsed' / 'HDFS.log_templates.csv',
+        ROOT / 'data' / 'splits' / 'HDFS.log_templates.csv',
+        ROOT / 'data' / 'raw' / 'hdfs_v1' / 'preprocessed' / 'HDFS.log_templates.csv',
+    ]
+    for c in candidates:
+        if c.is_file():
+            return c
+    if os.path.exists('/kaggle/input'):
+        for root, _, files in os.walk('/kaggle/input'):
+            if 'HDFS.log_templates.csv' in files:
+                return Path(root) / 'HDFS.log_templates.csv'
+    return None
+
+
+def _prepare_hdfs_lograg(data_dir: str, encoder_path: str, device: str,
+                         cache_dir: Path, use_dummy: bool) -> Dict[str, Any]:
+    """Prepare HDFS_v1 block-level sequences for exact 2-stage template-level LogRAG."""
+    d = Path(data_dir)
+    npz = np.load(d / 'hdfs_split.npz', allow_pickle=True)
+    data = {k: npz[k] for k in npz.files}
+    with open(d / 'hdfs_meta.json', 'r', encoding='utf-8') as f:
+        meta = json.load(f)
+
+    tpl_csv = find_hdfs_templates(data_dir)
+    if tpl_csv is None:
+        raise FileNotFoundError(
+            "HDFS.log_templates.csv not found in data_dir or repo data/splits/!"
+        )
+
+    t0 = time.perf_counter()
+    tpl_df = pd.read_csv(tpl_csv)
+    # Normalize [*] -> <*> so PROMPT5 wildcard instruction matches HDFS templates verbatim
+    tpl_texts = [str(t).replace('[*]', '<*>') for t in tpl_df['EventTemplate'].tolist()]
+    n_tpl = len(tpl_texts)
+    clean_table = [clean_log_tokens(t) for t in tpl_texts]
+
+    enc_tag = Path(encoder_path).name.replace('/', '_')
+    emb_cache = None if use_dummy else cache_dir / f'hdfs_tok_{enc_tag}_{n_tpl}.npy'
+    emb_table = encode_unique_texts_bert(
+        clean_table, encoder_path=encoder_path, device=device,
+        cache_path=emb_cache, use_dummy=use_dummy,
+    )
+
+    # Pre-flatten block sequences for fast O(N) vectorized np.maximum.reduceat aggregation
+    flat_splits = {}
+    for sp in ('train', 'val', 'test'):
+        seqs = data[f'{sp}_seqs']
+        lengths = np.array([len(s) for s in seqs], dtype=np.int64)
+        flat_tids = np.concatenate([np.asarray(s, dtype=np.int32) for s in seqs if len(s) > 0])
+        nz = lengths > 0
+        nz_lens = lengths[nz]
+        starts = np.empty(len(nz_lens), dtype=np.int64)
+        starts[0] = 0
+        if len(nz_lens) > 1:
+            starts[1:] = np.cumsum(nz_lens[:-1])
+        flat_splits[sp] = {
+            'flat_tids': flat_tids,
+            'nz_mask': nz,
+            'starts': starts,
+            'n_blocks': len(seqs),
+        }
+
+    # Normal-only training events (all events from normal train blocks: train_y == 0)
+    tr_norm_seqs = data['train_seqs'][data['train_y'] == 0]
+    tr_normal_cids = np.concatenate([np.asarray(s, dtype=np.int32) for s in tr_norm_seqs if len(s) > 0])
+
+    print(f"  [LogRAG-HDFS] {len(data['train_y']) + len(data['val_y']) + len(data['test_y']):,} blocks, "
+          f"{n_tpl} templates (encoded {emb_table.shape} in {time.perf_counter()-t0:.1f}s)")
+    return {
+        'data': data, 'meta': meta, 'tpl_texts': tpl_texts,
+        'clean_table': clean_table, 'emb_table': emb_table,
+        'flat_splits': flat_splits, 'tr_normal_cids': tr_normal_cids,
+    }
+
+
+def _agg_hdfs_blocks(flat_info: Dict[str, Any], tpl_pred: np.ndarray,
+                     tpl_score: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """D1 aggregation on HDFS blocks: pred = any(event_pred), score = max(event_score)."""
+    n_blk = flat_info['n_blocks']
+    yp = np.zeros(n_blk, dtype=np.int8)
+    ys = np.zeros(n_blk, dtype=np.float32)
+    flat_tids = flat_info['flat_tids']
+    if len(flat_tids) == 0:
+        return yp, ys
+    nz = flat_info['nz_mask']
+    starts = flat_info['starts']
+    yp[nz] = np.maximum.reduceat(tpl_pred[flat_tids], starts)
+    ys[nz] = np.maximum.reduceat(tpl_score[flat_tids], starts)
+    return yp, ys
+
+
 def _agg_windows(win_line_ids, lid_to_pos: np.ndarray, full_line_pred: np.ndarray,
                  full_line_score: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     n_win = len(win_line_ids)
@@ -623,8 +722,8 @@ def run_lograg(
     save_predictions: bool = True,
     use_dummy: bool = False,
 ) -> pd.DataFrame:
-    """Run semi-supervised LogRAG (DeepSVDD + RAG post-processing) across seeds."""
-    assert dataset == 'bgl', "Currently BGL line-level LogRAG is primary (HDFS adapter can be added in Month 3)."
+    """Run semi-supervised LogRAG (DeepSVDD + RAG post-processing) across seeds on BGL or HDFS."""
+    assert dataset in ('bgl', 'hdfs'), f"Unsupported dataset: {dataset} (expected 'bgl' or 'hdfs')"
     assert llm in ('deepsvdd_only', 'mistral', 'gpt')
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     cache_dir = Path(out_dir) / 'cache'
@@ -640,34 +739,60 @@ def run_lograg(
           f"svdd_ep={svdd_epochs} thr={rag_threshold} topk={rag_topk} seeds={list(seeds_list)}"
           f"{' [SMOKE]' if smoke else ''}\n{'=' * 72}")
 
-    prep = _prepare_bgl_lograg(data_dir, bgl_parquet, encoder_path, str(device), cache_dir, use_dummy)
-    data, meta, split_pos = prep['data'], prep['meta'], prep['split_pos']
-    tr_pos, va_pos, te_pos = split_pos['train'], split_pos['val'], split_pos['test']
+    if dataset == 'bgl':
+        prep = _prepare_bgl_lograg(data_dir, bgl_parquet, encoder_path, str(device), cache_dir, use_dummy)
+        data, meta, split_pos = prep['data'], prep['meta'], prep['split_pos']
+        tr_pos, va_pos, te_pos = split_pos['train'], split_pos['val'], split_pos['test']
 
-    # Normal-only training lines (semi-supervised: ZERO anomaly labels enter DeepSVDD!)
-    tr_y = prep['line_y'][tr_pos]
-    tr_normal_cids = prep['line_cid'][tr_pos][tr_y == 0]
-    print(f"  DeepSVDD normal-only train lines: {len(tr_normal_cids):,} / {len(tr_y):,} (0.00% anomaly)")
+        # Normal-only training lines (semi-supervised: ZERO anomaly labels enter DeepSVDD!)
+        tr_y = prep['line_y'][tr_pos]
+        tr_normal_cids = prep['line_cid'][tr_pos][tr_y == 0]
+        print(f"  DeepSVDD normal-only train lines: {len(tr_normal_cids):,} / {len(tr_y):,} (0.00% anomaly)")
 
-    # Build D7 zero-leakage Normal Template KBs:
-    #   val  eval -> normal templates from train ONLY
-    #   test eval -> normal templates from train + val ONLY (never test!)
-    kb_val_tpls = np.unique(prep['line_tpl'][tr_pos][tr_y == 0]).tolist()
-    va_y = prep['line_y'][va_pos]
-    kb_test_tpls = np.unique(np.concatenate([
-        prep['line_tpl'][tr_pos][tr_y == 0],
-        prep['line_tpl'][va_pos][va_y == 0],
-    ])).tolist()
+        # Build D7 zero-leakage Normal Template KBs:
+        #   val  eval -> normal templates from train ONLY
+        #   test eval -> normal templates from train + val ONLY (never test!)
+        kb_val_tpls = np.unique(prep['line_tpl'][tr_pos][tr_y == 0]).tolist()
+        va_y = prep['line_y'][va_pos]
+        kb_test_tpls = np.unique(np.concatenate([
+            prep['line_tpl'][tr_pos][tr_y == 0],
+            prep['line_tpl'][va_pos][va_y == 0],
+        ])).tolist()
 
-    # D7 Leakage Audit (verify test_line_ids ∩ kb_source_line_ids == ∅)
-    kb_source_lids = set(np.concatenate([
-        prep['line_id'][tr_pos][tr_y == 0],
-        prep['line_id'][va_pos][va_y == 0],
-    ]).tolist())
-    test_lids_set = set(prep['line_id'][te_pos].tolist())
-    overlap = len(kb_source_lids & test_lids_set)
-    assert overlap == 0, f"CRITICAL DATA LEAKAGE: {overlap} test LineIds found in RAG KB!"
-    test_unique_tpls = set(np.unique(prep['line_tpl'][te_pos]).tolist())
+        # D7 Leakage Audit (verify test_line_ids ∩ kb_source_line_ids == ∅)
+        kb_source_lids = set(np.concatenate([
+            prep['line_id'][tr_pos][tr_y == 0],
+            prep['line_id'][va_pos][va_y == 0],
+        ]).tolist())
+        test_lids_set = set(prep['line_id'][te_pos].tolist())
+        overlap = len(kb_source_lids & test_lids_set)
+        assert overlap == 0, f"CRITICAL DATA LEAKAGE: {overlap} test LineIds found in RAG KB!"
+        test_unique_tpls = set(np.unique(prep['line_tpl'][te_pos]).tolist())
+    else:
+        prep = _prepare_hdfs_lograg(data_dir, encoder_path, str(device), cache_dir, use_dummy)
+        data, meta = prep['data'], prep['meta']
+        tpl_texts = prep['tpl_texts']
+        tr_normal_cids = prep['tr_normal_cids']
+        n_tr_events = len(prep['flat_splits']['train']['flat_tids'])
+        print(f"  DeepSVDD normal-only train events: {len(tr_normal_cids):,} / {n_tr_events:,} "
+              f"({int((data['train_y'] == 0).sum()):,} normal blocks, 0.00% anomaly)")
+
+        # Build D7 zero-leakage Normal Template KBs (train normal blocks -> val; train+val normal blocks -> test)
+        tr_norm_u = np.unique(tr_normal_cids).tolist()
+        va_norm_seqs = data['val_seqs'][data['val_y'] == 0]
+        va_norm_u = np.unique(np.concatenate([np.asarray(s, dtype=np.int32) for s in va_norm_seqs if len(s) > 0])).tolist()
+        kb_val_tpls = [tpl_texts[i] for i in sorted(tr_norm_u)]
+        kb_test_tpls = [tpl_texts[i] for i in sorted(set(tr_norm_u) | set(va_norm_u))]
+
+        # D7 Leakage Audit (verify test_block_ids ∩ kb_source_block_ids == ∅)
+        kb_source_blocks = set(data['train_block_ids'][data['train_y'] == 0].tolist()) | \
+                           set(data['val_block_ids'][data['val_y'] == 0].tolist())
+        test_blocks_set = set(data['test_block_ids'].tolist())
+        overlap = len(kb_source_blocks & test_blocks_set)
+        assert overlap == 0, f"CRITICAL DATA LEAKAGE: {overlap} test BlockIds found in RAG KB!"
+        te_u = np.unique(prep['flat_splits']['test']['flat_tids']).tolist()
+        test_unique_tpls = {tpl_texts[i] for i in te_u}
+
     kb_test_set = set(kb_test_tpls)
     audit = {
         'dataset': dataset, 'kb_val_unique_normal_templates': len(kb_val_tpls),
@@ -679,8 +804,9 @@ def run_lograg(
         'timestamp_utc': datetime.now(timezone.utc).isoformat(),
     }
     Path(out_dir).mkdir(parents=True, exist_ok=True)
-    with open(Path(out_dir) / 'lograg_kb_audit.json', 'w', encoding='utf-8') as f:
-        json.dump(audit, f, indent=2)
+    for audit_name in (f'lograg_kb_audit_{dataset}.json', 'lograg_kb_audit.json'):
+        with open(Path(out_dir) / audit_name, 'w', encoding='utf-8') as f:
+            json.dump(audit, f, indent=2)
     print(f"  ✅ D7 KB audit PASS (0 overlap) | val KB={len(kb_val_tpls)} tpls, "
           f"test KB={len(kb_test_tpls)} tpls, test coverage={audit['test_template_coverage_in_kb']:.1%}")
 
@@ -733,47 +859,64 @@ def run_lograg(
         unique_scores = svdd.score_unique_table(prep['emb_table'])
 
         split_results = {}
-        n_all_lines = len(prep['line_cid'])
+        n_all_lines = len(prep['line_cid']) if dataset == 'bgl' else 0
+        tpl_texts = prep.get('tpl_texts', [])
+        tpl_to_idx = {t: i for i, t in enumerate(tpl_texts)}
+
         for sp_name in ('val', 'test'):
-            sp_pos = split_pos[sp_name]
             t0 = time.perf_counter()
-            line_scores = unique_scores[prep['line_cid'][sp_pos]]
-            svdd_line_pred = (line_scores > 0.0).astype(np.int8)
-            sp_tpls = prep['line_tpl'][sp_pos]
+            if dataset == 'bgl':
+                sp_pos = split_pos[sp_name]
+                line_scores = unique_scores[prep['line_cid'][sp_pos]]
+                svdd_line_pred = (line_scores > 0.0).astype(np.int8)
+                sp_tpls = prep['line_tpl'][sp_pos]
 
-            # Place split predictions/scores at exact global row positions (no offset math!)
-            full_svdd_pred = np.zeros(n_all_lines, dtype=np.int8)
-            full_svdd_score = np.zeros(n_all_lines, dtype=np.float32)
-            full_svdd_pred[sp_pos] = svdd_line_pred
-            full_svdd_score[sp_pos] = line_scores
+                # Place split predictions/scores at exact global row positions (no offset math!)
+                full_svdd_pred = np.zeros(n_all_lines, dtype=np.int8)
+                full_svdd_score = np.zeros(n_all_lines, dtype=np.float32)
+                full_svdd_pred[sp_pos] = svdd_line_pred
+                full_svdd_score[sp_pos] = line_scores
 
-            # Stage 1 window-level metrics & PR-AUC (D8)
-            svdd_win_pred, svdd_win_score = _agg_windows(
-                data[f'{sp_name}_line_ids'], prep['lid_to_pos'], full_svdd_pred, full_svdd_score
-            )
+                svdd_win_pred, svdd_win_score = _agg_windows(
+                    data[f'{sp_name}_line_ids'], prep['lid_to_pos'], full_svdd_pred, full_svdd_score
+                )
+                flagged_mask = svdd_line_pred == 1
+                flagged_counts = Counter(sp_tpls[flagged_mask].tolist())
+            else:
+                flat_info = prep['flat_splits'][sp_name]
+                tpl_scores = unique_scores
+                tpl_svdd_pred = (tpl_scores > 0.0).astype(np.int8)
+                svdd_win_pred, svdd_win_score = _agg_hdfs_blocks(flat_info, tpl_svdd_pred, tpl_scores)
+                ev_cnt = np.bincount(flat_info['flat_tids'], minlength=len(tpl_texts))
+                flagged_counts = Counter({
+                    tpl_texts[i]: int(ev_cnt[i])
+                    for i in range(len(tpl_texts))
+                    if tpl_svdd_pred[i] == 1 and ev_cnt[i] > 0
+                })
+
             svdd_metrics = evaluate.compute_metrics(data[f'{sp_name}_y'], svdd_win_pred, svdd_win_score)
 
             # Stage 2 RAG post-processing (unique flagged EventTemplates only!)
-            final_line_pred = svdd_line_pred.copy()
             retrieval_records = []
             api_prompt_tok = api_comp_tok = api_calls = 0
             api_lats = []
             n_valid_json = 0
+            cleared_tpls = set()
 
             if llm != 'deepsvdd_only' and judge is not None:
-                flagged_mask = svdd_line_pred == 1
-                flagged_counts = Counter(sp_tpls[flagged_mask].tolist())
                 flagged_unique = [t for t, _ in flagged_counts.most_common()]
                 if smoke and len(flagged_unique) > smoke_max_templates:
-                    print(f"    [{sp_name} SMOKE] DeepSVDD flagged {len(flagged_unique)} unique templates "
+                    print(f"    [{dataset.upper()}-{sp_name} SMOKE] DeepSVDD flagged {len(flagged_unique)} unique templates "
                           f"-> judging top {smoke_max_templates} by frequency")
                     eval_tpls = flagged_unique[:smoke_max_templates]
                 else:
                     eval_tpls = flagged_unique
+                    if not smoke:
+                        print(f"    [{dataset.upper()}-{sp_name}] DeepSVDD flagged {len(eval_tpls)} unique templates "
+                              f"(seed={seed})")
 
-                cleared_tpls = set()
                 kb = kbs[sp_name]
-                for tpl in eval_tpls:
+                for t_idx, tpl in enumerate(eval_tpls):
                     hits, hit_scores = kb.retrieve(tpl, threshold=rag_threshold, top_k=rag_topk)
                     ctx_str = str(hits) if hits else 'None'
                     prompt = PROMPT5.format(question=tpl, context=ctx_str)
@@ -791,6 +934,11 @@ def run_lograg(
                         api_prompt_tok += res_llm['prompt_tokens']
                         api_comp_tok += res_llm['completion_tokens']
                         api_lats.append(res_llm['latency_ms'])
+
+                    if not smoke and (t_idx + 1) % 100 == 0:
+                        elapsed_s = time.perf_counter() - t0
+                        print(f"      [{dataset.upper()}-{sp_name} seed={seed}] "
+                              f"{t_idx + 1}/{len(eval_tpls)} templates ({api_calls} new calls, {elapsed_s:.0f}s)")
 
                     if res_llm.get('valid_json'):
                         n_valid_json += 1
@@ -810,19 +958,28 @@ def run_lograg(
                         'latency_ms': float(res_llm.get('latency_ms', 0.0)),
                     })
 
+            # D1 aggregation: unit pred = any(event_pred); D8 score = shifted svdd_score gated by final pred
+            if dataset == 'bgl':
+                final_line_pred = svdd_line_pred.copy()
                 if cleared_tpls:
                     clear_mask = flagged_mask & np.isin(sp_tpls, list(cleared_tpls))
                     final_line_pred[clear_mask] = 0
-
-            # D1 aggregation: window pred = any(line_pred); D8 score = shifted svdd_score gated by final_line_pred
-            shifted_score = np.maximum(line_scores, 0.0) * final_line_pred.astype(np.float32)
-            full_final_pred = np.zeros(n_all_lines, dtype=np.int8)
-            full_final_score = np.zeros(n_all_lines, dtype=np.float32)
-            full_final_pred[sp_pos] = final_line_pred
-            full_final_score[sp_pos] = shifted_score
-            win_pred, win_score = _agg_windows(
-                data[f'{sp_name}_line_ids'], prep['lid_to_pos'], full_final_pred, full_final_score
-            )
+                shifted_score = np.maximum(line_scores, 0.0) * final_line_pred.astype(np.float32)
+                full_final_pred = np.zeros(n_all_lines, dtype=np.int8)
+                full_final_score = np.zeros(n_all_lines, dtype=np.float32)
+                full_final_pred[sp_pos] = final_line_pred
+                full_final_score[sp_pos] = shifted_score
+                win_pred, win_score = _agg_windows(
+                    data[f'{sp_name}_line_ids'], prep['lid_to_pos'], full_final_pred, full_final_score
+                )
+            else:
+                tpl_final_pred = tpl_svdd_pred.copy()
+                for t in cleared_tpls:
+                    idx_t = tpl_to_idx.get(t)
+                    if idx_t is not None:
+                        tpl_final_pred[idx_t] = 0
+                tpl_final_score = np.maximum(tpl_scores, 0.0) * tpl_final_pred.astype(np.float32)
+                win_pred, win_score = _agg_hdfs_blocks(flat_info, tpl_final_pred, tpl_final_score)
             infer_sec = time.perf_counter() - t0
             metrics = evaluate.compute_metrics(data[f'{sp_name}_y'], win_pred, win_score)
             # Per D8: Stage-1 DeepSVDD continuous PR-AUC stored explicitly alongside binary LogRAG
@@ -860,7 +1017,7 @@ def run_lograg(
         ms_t = split_results['test']['svdd_metrics']
         t_res = split_results['test']
         svdd_pr_s = 'None' if ms_t['pr_auc'] is None else f"{ms_t['pr_auc']:.4f}"
-        print(f"  => [BGL {llm:13s} seed={seed}] "
+        print(f"  => [{dataset.upper():4s} {llm:13s} seed={seed}] "
               f"Stage1-SVDD test F1={ms_t['f1']:.4f} (PR-AUC={svdd_pr_s}) | "
               f"Final test P={mt['precision']:.4f} R={mt['recall']:.4f} F1={mt['f1']:.4f} | "
               f"judged={t_res['n_judged_templates']} tpls, calls={t_res['api_calls']}, "
@@ -884,10 +1041,11 @@ def run_lograg(
 
         if out_dir and save_predictions:
             from common.io_contract import save_run
+            unit_key = 'win_ids' if dataset == 'bgl' else 'block_ids'
             for sp_name in ('val', 'test'):
                 res = split_results[sp_name]
                 pred_df = pd.DataFrame({
-                    'unit_id': data[f'{sp_name}_win_ids'],
+                    'unit_id': data[f'{sp_name}_{unit_key}'],
                     'y_true': res['y_true'].astype(np.int64),
                     'y_pred': res['y_pred'].astype(np.int64),
                     'y_score': res['y_score'].astype(np.float64),
@@ -942,7 +1100,7 @@ def run_lograg(
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--dataset', choices=['bgl'], default='bgl')
+    ap.add_argument('--dataset', choices=['bgl', 'hdfs'], default='bgl')
     ap.add_argument('--data-dir', default='data/splits')
     ap.add_argument('--bgl-parquet', default=None)
     ap.add_argument('--llm', choices=['deepsvdd_only', 'mistral', 'gpt'], default='deepsvdd_only')
