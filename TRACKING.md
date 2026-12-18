@@ -22,7 +22,7 @@
 | **GVHD** | [Tên GVHD] |
 | **Thời gian** | 01/2027 – 06/2027 (6 tháng) |
 | **Trạng thái** | 🟡 Đang thực hiện (In Progress) |
-| **Tiến độ tổng** | 20/26 tasks (76.9%) ⭐ Vượt kế hoạch |
+| **Tiến độ tổng** | 21/26 tasks (80.8%) ⭐ Vượt kế hoạch |
 
 ### Phạm vi nghiên cứu
 
@@ -63,7 +63,7 @@
 ### Tháng 2 (02/2027): Phát hiện bất thường + Môi trường
 
 **Trạng thái:** 🟡 ĐÃ BẮT ĐẦU  
-**Tiến độ:** 7/13 tasks hoàn thành (53.8%) 🎯  
+**Tiến độ:** 8/13 tasks hoàn thành (61.5%) 🎯  
 **Deliverables chính:**
 - [x] ~~Taxonomy anomaly detection hoàn chỉnh (TASK 2.1)~~ ✅ 2026-12-17
 - [x] ~~Research Questions formulation (TASK 2.2)~~ ✅ 2026-12-17
@@ -72,8 +72,8 @@
 - [x] ~~LightAD baseline notebook (TASK 2.5)~~ ✅ 2026-12-17
 - [x] ~~LogFormer baseline notebook (TASK 2.6)~~ ✅ 2026-12-17
 - [x] ~~LogRAG baseline notebook (TASK 2.7)~~ ✅ 2026-12-17
-- [ ] Smoke test LightAD (TASK 2.8) 🟡 Local runner pass; chờ push & chạy `01_baseline_lightad_v7.ipynb` trên Kaggle
-- [ ] Smoke test LogFormer (TASK 2.9)
+- [x] ~~Smoke test LightAD (TASK 2.8)~~ ✅ 2026-12-18 (Kaggle pass 12/12 artifacts + thêm `semantics_match` BGL)
+- [ ] Smoke test LogFormer (TASK 2.9) ⬜ NEXT
 - [ ] Smoke test LogRAG Mistral (TASK 2.10)
 - [ ] Smoke test LogRAG GPT (TASK 2.11)
 - [ ] Common library unit tests (TASK 2.12)
@@ -97,23 +97,27 @@
 
 **Gate:** 40/40 runs validation pass; 0 rò rỉ; tag `freeze-v1`
 
-### 2026-12-18 (TASK 2.8 IN PROGRESS 🟡) — Sửa lỗi BGL split & viết lại LightAD đúng bản gốc (v7)
+### 2026-12-18 (TASK 2.8 HOÀN THÀNH ✅) — Smoke Test LightAD Pass (Kaggle) & Thêm `semantics_match` cho BGL
 
 **Nguyên nhân lỗi `new-lightad-v3.log` (`IndexError: index 2061 >= 1820`):**
 - `data/parsed/BGL.log_templates.csv` có 2.383 dòng nhưng chỉ 1.820 `EventId` duy nhất → `scripts/create_bgl_split.py` gán `TemplateIdx` theo row index (lên tới 2382) trong khi `bgl_meta.json` ghi `num_templates = 1820`.
-- Notebook v3–v6 đang dùng K-means không giám sát — **không đúng LightAD** (Yu et al., ICSE'24 dùng **KNN (k=1), DT, SLFN có giám sát** trên event-count vector; BGL gốc dùng `semantics_match` Jaccard 1-NN).
+- Notebook v3–v6 dùng K-means không giám sát — **không đúng LightAD** (Yu et al., ICSE'24 dùng **KNN (k=1), DT, SLFN có giám sát** trên event-count vector; BGL gốc dùng `semantics_match` Jaccard 1-NN).
 
-**Đã thực hiện:**
-- ✅ Sửa `scripts/create_bgl_split.py`: map `EventId` duy nhất → chỉ số liên tục `0..1819` (cần chạy lại ở môi trường có `pyarrow` rồi upload lại Kaggle dataset `linguynhcm/splits`).
-- ✅ Tạo `runners/run_lightad.py` + `runners/__init__.py`: cài đặt đúng LightAD (`knn`/`dt`/`slfn` có giám sát), chọn đại diện chính theo D2 trên `val`, tự suy ra `n_features` từ dữ liệu, xuất chuẩn `common/io_contract.py` (đã qua `validate_run_outputs`).
-- ✅ Tạo `notebooks/kaggle/01_baseline_lightad_v7.ipynb` gọi trực tiếp `runners/run_lightad.py` (hỗ trợ `SMOKE=True/False`).
-- ✅ Chạy kiểm chứng local đầy đủ (seed=42, cả 2 tập):
-  - **HDFS (460K/57.5K/57.5K, ~13s):** DT F1=**0.9997**, KNN F1=**0.9991**, SLFN F1=**0.9976** (khớp sát Table 2 bài báo: DT 0.9990, KNN 0.9988, SLFN 0.9962).
-  - **BGL (36K/27K/22.8K, ~76s, count-vector):** DT F1=**0.5117** (P=0.9785, R=0.3465), SLFN F1=**0.5086** (PR-AUC=0.4766), KNN F1=**0.4430**. Nguyên nhân Recall thấp: **83.5%** cửa sổ bất thường ở `test` BGL chứa template chưa từng thấy trong `train` (chronological drift), trong khi bản gốc LightAD dùng `semantics_match` theo tập từ (giữ cho ablation & RQ4).
+**Đã hoàn thành:**
+- ✅ Sửa `scripts/create_bgl_split.py` (map `EventId` duy nhất → `0..1819`) và `common/io_contract.py` (`log_test_access` chạy `git rev-parse` trong thư mục repo để không ghi `unknown` trên Kaggle).
+- ✅ Tạo `runners/run_lightad.py` + `notebooks/kaggle/01_baseline_lightad_v7.ipynb`: cài đặt đủ 3 bộ phân loại có giám sát (`knn`/`dt`/`slfn`) **và** biến thể `semantics_match` cho BGL (bỏ chữ số giữ token chữ, Jaccard 1-NN vector hóa qua ma trận thưa CSR không dùng `eval()`, sửa lỗi tie-break `vote_normal > vote_normal` ở mã nguồn gốc, gộp mức dòng → cửa sổ 20s/10s theo quy tắc D1).
+- ✅ **Kaggle Smoke Test PASSED** (`result-lightad/`, 12/12 thư mục artifacts chuẩn `io_contract.py`, 0 NaN, peak RAM ~0.9–1.3 GB):
+  - HDFS smoke (20k train / 5k test, seed 42): DT F1=**1.0000**, SLFN F1=**0.9890**, KNN F1=**0.9813** (nằm đúng giữa Table 3 1% và Table 2 100% bài báo gốc).
+  - BGL smoke (Drain count-vector): DT F1=**0.4987** (P=0.9896, R=0.3333), SLFN F1=**0.4974**, KNN F1=**0.4355**.
+- ✅ **Kiểm chứng `semantics_match` trên toàn bộ BGL (4,713,479 dòng → 642 tập từ duy nhất, unified split 70/15/15, 20s/10s):**
+  - **VAL:** F1=**0.9939** · **TEST:** P=**0.9661**, R=**0.9668**, **F1=0.9665**, **PR-AUC=0.9862**, FPR=0.0023 (train 0.015s, infer 0.041s; khớp sát bài báo gốc 0.9802 dù không dùng nhãn mức độ `FATAL` và chia 70/15/15 khó hơn).
+  - Tăng **+0.455 F1** so với Drain count-vector (`dt` F1=0.5117) trên cùng unified split — minh chứng trực tiếp cho template drift trên BGL (83.5% cửa sổ bất thường ở test có template mới) và dữ liệu cho Ablation + RQ4.
 
-**Bước tiếp theo:**
-- Commit & push `runners/run_lightad.py`, `runners/__init__.py`, `notebooks/kaggle/01_baseline_lightad_v7.ipynb`, `scripts/create_bgl_split.py`.
-- Chạy `01_baseline_lightad_v7.ipynb` trên Kaggle (`SMOKE=True`, sau đó `SMOKE=False` cho đủ 5 seeds).
+**Lưu ý trước Tháng 3:**
+- Upload `BGL.log_structured.parquet` (95 MB) lên Kaggle Dataset để notebook v7 tự động chạy luôn `semantics_match` trên Kaggle.
+- Chạy lại `scripts/create_bgl_split.py` bằng `./venv/bin/python` và cập nhật lại `bgl_split.npz` + `bgl_meta.json` trên Kaggle trước khi chạy LogFormer/LogRAG.
+
+**Bước tiếp theo:** TASK 2.9 — Smoke test LogFormer (`notebooks/kaggle/02_baseline_logformer.ipynb`).
 
 ---
 
@@ -251,23 +255,27 @@
 
 ## 📝 NHẬT KÝ THỰC HIỆN
 
-### 2026-12-18 (TASK 2.8 IN PROGRESS 🟡) — Sửa lỗi BGL split & viết lại LightAD đúng bản gốc (v7)
+### 2026-12-18 (TASK 2.8 HOÀN THÀNH ✅) — Smoke Test LightAD Pass (Kaggle) & Thêm `semantics_match` cho BGL
 
 **Nguyên nhân lỗi `new-lightad-v3.log` (`IndexError: index 2061 >= 1820`):**
 - `data/parsed/BGL.log_templates.csv` có 2.383 dòng nhưng chỉ 1.820 `EventId` duy nhất → `scripts/create_bgl_split.py` gán `TemplateIdx` theo row index (lên tới 2382) trong khi `bgl_meta.json` ghi `num_templates = 1820`.
-- Notebook v3–v6 đang dùng K-means không giám sát — **không đúng LightAD** (Yu et al., ICSE'24 dùng **KNN (k=1), DT, SLFN có giám sát** trên event-count vector; BGL gốc dùng `semantics_match` Jaccard 1-NN).
+- Notebook v3–v6 dùng K-means không giám sát — **không đúng LightAD** (Yu et al., ICSE'24 dùng **KNN (k=1), DT, SLFN có giám sát** trên event-count vector; BGL gốc dùng `semantics_match` Jaccard 1-NN).
 
-**Đã thực hiện:**
-- ✅ Sửa `scripts/create_bgl_split.py`: map `EventId` duy nhất → chỉ số liên tục `0..1819` (cần chạy lại ở môi trường có `pyarrow` rồi upload lại Kaggle dataset `linguynhcm/splits`).
-- ✅ Tạo `runners/run_lightad.py` + `runners/__init__.py`: cài đặt đúng LightAD (`knn`/`dt`/`slfn` có giám sát), chọn đại diện chính theo D2 trên `val`, tự suy ra `n_features` từ dữ liệu, xuất chuẩn `common/io_contract.py` (đã qua `validate_run_outputs`).
-- ✅ Tạo `notebooks/kaggle/01_baseline_lightad_v7.ipynb` gọi trực tiếp `runners/run_lightad.py` (hỗ trợ `SMOKE=True/False`).
-- ✅ Chạy kiểm chứng local đầy đủ (seed=42, cả 2 tập):
-  - **HDFS (460K/57.5K/57.5K, ~13s):** DT F1=**0.9997**, KNN F1=**0.9991**, SLFN F1=**0.9976** (khớp sát Table 2 bài báo: DT 0.9990, KNN 0.9988, SLFN 0.9962).
-  - **BGL (36K/27K/22.8K, ~76s, count-vector):** DT F1=**0.5117** (P=0.9785, R=0.3465), SLFN F1=**0.5086** (PR-AUC=0.4766), KNN F1=**0.4430**. Nguyên nhân Recall thấp: **83.5%** cửa sổ bất thường ở `test` BGL chứa template chưa từng thấy trong `train` (chronological drift), trong khi bản gốc LightAD dùng `semantics_match` theo tập từ (giữ cho ablation & RQ4).
+**Đã hoàn thành:**
+- ✅ Sửa `scripts/create_bgl_split.py` (map `EventId` duy nhất → `0..1819`) và `common/io_contract.py` (`log_test_access` chạy `git rev-parse` trong thư mục repo để không ghi `unknown` trên Kaggle).
+- ✅ Tạo `runners/run_lightad.py` + `notebooks/kaggle/01_baseline_lightad_v7.ipynb`: cài đặt đủ 3 bộ phân loại có giám sát (`knn`/`dt`/`slfn`) **và** biến thể `semantics_match` cho BGL (bỏ chữ số giữ token chữ, Jaccard 1-NN vector hóa qua ma trận thưa CSR không dùng `eval()`, sửa lỗi tie-break `vote_normal > vote_normal` ở mã nguồn gốc, gộp mức dòng → cửa sổ 20s/10s theo quy tắc D1).
+- ✅ **Kaggle Smoke Test PASSED** (`result-lightad/`, 12/12 thư mục artifacts chuẩn `io_contract.py`, 0 NaN, peak RAM ~0.9–1.3 GB):
+  - HDFS smoke (20k train / 5k test, seed 42): DT F1=**1.0000**, SLFN F1=**0.9890**, KNN F1=**0.9813** (nằm đúng giữa Table 3 1% và Table 2 100% bài báo gốc).
+  - BGL smoke (Drain count-vector): DT F1=**0.4987** (P=0.9896, R=0.3333), SLFN F1=**0.4974**, KNN F1=**0.4355**.
+- ✅ **Kiểm chứng `semantics_match` trên toàn bộ BGL (4,713,479 dòng → 642 tập từ duy nhất, unified split 70/15/15, 20s/10s):**
+  - **VAL:** F1=**0.9939** · **TEST:** P=**0.9661**, R=**0.9668**, **F1=0.9665**, **PR-AUC=0.9862**, FPR=0.0023 (train 0.015s, infer 0.041s; khớp sát bài báo gốc 0.9802 dù không dùng nhãn mức độ `FATAL` và chia 70/15/15 khó hơn).
+  - Tăng **+0.455 F1** so với Drain count-vector (`dt` F1=0.5117) trên cùng unified split — minh chứng trực tiếp cho template drift trên BGL (83.5% cửa sổ bất thường ở test có template mới) và dữ liệu cho Ablation + RQ4.
 
-**Bước tiếp theo:**
-- Commit & push `runners/run_lightad.py`, `runners/__init__.py`, `notebooks/kaggle/01_baseline_lightad_v7.ipynb`, `scripts/create_bgl_split.py`.
-- Chạy `01_baseline_lightad_v7.ipynb` trên Kaggle (`SMOKE=True`, sau đó `SMOKE=False` cho đủ 5 seeds).
+**Lưu ý trước Tháng 3:**
+- Upload `BGL.log_structured.parquet` (95 MB) lên Kaggle Dataset để notebook v7 tự động chạy luôn `semantics_match` trên Kaggle.
+- Chạy lại `scripts/create_bgl_split.py` bằng `./venv/bin/python` và cập nhật lại `bgl_split.npz` + `bgl_meta.json` trên Kaggle trước khi chạy LogFormer/LogRAG.
+
+**Bước tiếp theo:** TASK 2.9 — Smoke test LogFormer (`notebooks/kaggle/02_baseline_logformer.ipynb`).
 
 ---
 

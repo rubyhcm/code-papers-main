@@ -70,10 +70,12 @@ def log_test_access(
     if split != 'test':
         return  # Only log test set access
     
-    # Get git commit hash
+    # Get git commit hash (run in repo root so it works from /kaggle/working too)
     try:
+        repo_root = Path(__file__).resolve().parent.parent
         git_commit = subprocess.check_output(
             ['git', 'rev-parse', '--short', 'HEAD'],
+            cwd=repo_root,
             stderr=subprocess.DEVNULL
         ).decode('utf-8').strip()
     except (subprocess.CalledProcessError, FileNotFoundError):
