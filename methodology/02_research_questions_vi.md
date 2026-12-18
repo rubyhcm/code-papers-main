@@ -10,7 +10,7 @@
 
 Luận văn này đánh giá ba phương pháp phát hiện bất thường log đại diện cho sự phát triển từ học máy cổ điển đến LLM:
 
-1. **LightAD** (2023) — Baseline học máy cổ điển (phân cụm K-means)
+1. **LightAD** (Yu et al., ICSE 2024) — Baseline học máy cổ điển có giám sát (KNN k=1, Decision Tree, SLFN trên event-count vector; kèm biến thể `semantics_match` Jaccard theo tập từ trên BGL)
 2. **LogFormer** (2024) — Baseline Transformer (self-attention)
 3. **LogRAG** (2024) — Baseline LLM+RAG (Mistral-7B + GPT-4o-mini)
 
@@ -38,7 +38,7 @@ Chúng tôi giải quyết **4 câu hỏi nghiên cứu (RQ1-RQ4)** về độ c
 **Thiết kế Thực nghiệm:**
 - **Tập dữ liệu:** HDFS (575K blocks, 2.93% bất thường), BGL (86K windows, 6.34% bất thường)
 - **Chỉ số:** Precision, Recall, F1, PR-AUC (khi có điểm số)
-- **Phân chia:** 80/10/10 theo thời gian (train/val/test)
+- **Phân chia:** HDFS 80/10/10 phân tầng theo `BlockId`; BGL 70/15/15 theo thời gian + cửa sổ trượt 20s/10s (train/val/test)
 - **Seed:** 5 lần chạy mỗi cấu hình (seeds: 42, 123, 456, 789, 2024)
 - **Kiểm định Thống kê:** Mann-Whitney U + hiệu chỉnh Holm + độ lớn hiệu ứng Vargha-Delaney A12
 
@@ -55,7 +55,7 @@ Chúng tôi giải quyết **4 câu hỏi nghiên cứu (RQ1-RQ4)** về độ c
 
 **Tiêu chí Chấp nhận:**
 - ✅ Tất cả 30 runs hoàn thành không lỗi
-- ✅ F1 trên tập test HDFS khớp với giá trị báo cáo ±3% (LightAD: 0.956, LogFormer: 0.979)
+- ✅ F1 trên tập test HDFS khớp với giá trị báo cáo ±3% (LightAD DT/KNN/SLFN: 0.999/0.999/0.996; LogFormer: 0.979) và trên BGL (`semantics_match` báo cáo: 0.9802)
 - ✅ Ý nghĩa thống kê (p < 0.05) cho so sánh từng cặp
 - ✅ Độ lớn hiệu ứng A12 được báo cáo (nhỏ: 0.56-0.64, trung bình: 0.64-0.71, lớn: >0.71)
 
@@ -159,7 +159,7 @@ Chúng tôi giải quyết **4 câu hỏi nghiên cứu (RQ1-RQ4)** về độ c
 - Cần các phương pháp tổng quát hóa tới template chưa thấy
 
 **Giả thuyết:**
-- **H4a:** LightAD giảm đáng kể trên template chưa thấy (> 10% giảm F1)
+- **H4a:** Các biến thể count-vector của LightAD (`knn`/`dt`/`slfn`) suy giảm mạnh trên Drain template chưa thấy (> 30% F1 trên BGL theo thời gian), trong khi `semantics_match` giữ F1 cao nhờ trùng lặp từ vựng
 - **H4b:** LogFormer tổng quát hóa tốt hơn (< 5% giảm F1)
 - **H4c:** LogRAG-GPT xử lý template chưa thấy tốt nhất (hiểu biết ngữ nghĩa)
 
@@ -333,7 +333,7 @@ LogRAG hiện tại truy vấn top-K template tương tự qua cosine similarity
 ### RQ1: Độ chính xác
 - **LogFormer** đạt F1 cao nhất trên HDFS (0.975-0.985)
 - **LogRAG-GPT** đạt Precision cao nhất trên BGL (0.90-0.95)
-- **LightAD** cạnh tranh trên bất thường đơn giản (F1 > 0.93)
+- **LightAD** đạt F1 rất cao trên HDFS (~0.998–0.999) và BGL với `semantics_match` (~0.96–0.97), nhưng biến thể count-vector Drain suy giảm mạnh trên BGL (~0.51) do template drift
 
 ### RQ2: Hiệu suất
 - **LightAD** nhanh nhất (< 1s suy luận cho 86K mẫu)
@@ -347,7 +347,7 @@ LogRAG hiện tại truy vấn top-K template tương tự qua cosine similarity
 - **LightAD/LogFormer** có giá < $5 tổng
 
 ### RQ4: Tính ổn định
-- **LightAD** giảm 10-15% trên template chưa thấy
+- **LightAD** (count-vector) giảm >30% trên Drain template chưa thấy (trong khi `semantics_match` theo tập từ giữ vững F1 nhờ trùng lặp từ vựng)
 - **LogFormer** giảm 3-7%
 - **LogRAG-GPT** giảm < 3% (hiểu biết ngữ nghĩa giúp)
 

@@ -165,12 +165,12 @@
 - ND4: LogRAG-TG improvement - 10 runs
 - Statistical tests: Mann-Whitney U + Holm correction + A12 effect size
 - ACM compliance: 27/27 Essential (100%), 8/15 Desirable (53%)
-- LightAD: K-means clustering, 50 clusters, 95th percentile threshold
+- ~~LightAD: K-means clustering, 50 clusters, 95th percentile threshold~~ *(đã đính chính 2026-12-18: LightAD gốc dùng KNN/DT/SLFN có giám sát + `semantics_match` trên BGL)*
 - LogFormer: 4-layer Transformer, 8 heads, 128-dim embeddings, 10 epochs
 - LogRAG: Mistral-7B (FP16) + GPT-4o-mini, top-K=5 retrieval, prompt engineering
 
 **Expected Results:**
-- LightAD: HDFS F1≈0.956, BGL F1≈0.931
+- ~~LightAD: HDFS F1≈0.956, BGL F1≈0.931~~ *(đính chính theo Table 2 LightAD ICSE'24: HDFS DT=0.9990 / KNN=0.9988 / SLFN=0.9962; BGL `semantics_match`=0.9802)*
 - LogFormer: HDFS F1≈0.979, BGL F1≈0.966
 - LogRAG (Mistral): BGL F1≈0.887
 - LogRAG (GPT): BGL F1≈0.914, cost ~$0.50-1.00/run

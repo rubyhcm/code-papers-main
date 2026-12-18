@@ -96,34 +96,31 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 
 ### 2.4 LightAD (Target baseline)
 
-**Representative:** Zhou et al. (2023) - *LightAD: Lightweight anomaly detection from system logs via log clustering*
+**Representative:** Yu et al. (ICSE 2024) - *Deep Learning or Classical Machine Learning? An Empirical Study on Log-Based Anomaly Detection* (DOI: `10.1145/3597503.3623308`)
 
-**Approach:**
-- Parse logs → templates
-- Extract template count vectors per block/window
-- **K-means clustering** on training data
-- Test: assign to nearest cluster; outliers (high distance) = anomalies
+**Approach (Supervised):**
+- **Block-wise logs (HDFS):** Tokenize messages by space, remove digit-containing tokens (or Drain templates in our unified baseline), group by `BlockId` into raw event-count vectors, and train supervised classical classifiers: **KNN (k=1)** (de-duplicated training set + prediction cache), **Decision Tree (DT)**, and **SLFN** (1-hidden-layer MLP, 25 hidden units).
+- **Message-wise supercomputer logs (BGL):** Remove digit-containing tokens per line (no Drain) and run **`semantics_match`** (1-NN with Jaccard distance `1 - |A ∩ B| / |A ∪ B|` on token sets; aggregated line → 20s/10s window under D1). In our unified benchmark, we also evaluate Drain count-vector `knn`/`dt`/`slfn` on BGL for fair cross-method comparison and RQ4 template-drift ablation.
+- Also proposes Bayesian hyperparameter tuning (`ModelGain`) balancing F1, training time, and inference time.
 
-**Datasets:** 
-- HDFS (575K blocks, 2.93% anomaly)
-- BGL (86K windows, 6.34% anomaly)
+**Datasets (in original paper):**
+- HDFS (11.18M lines / 575K blocks, 8:2 random split), BGL (4.75M lines, 8:2 chronological), Thunderbird, Spirit, Liberty.
 
-**Reported Metrics (original paper):**
-- HDFS: F1=0.956, P=0.964, R=0.948
-- BGL: F1=0.931, P=0.912, R=0.951
+**Reported Metrics (original paper, Table 2):**
+- HDFS: **DT** F1=0.9990 (P=0.9988, R=0.9991), **KNN (k=1)** F1=0.9988 (P=0.9986, R=1.0000), **SLFN** F1=0.9962 (P=0.9962, R=0.9962)
+- BGL: **KNN (`semantics_match`)** F1=0.9802 (P=0.9747, R=0.9858); DT & SLFN marked N/A in original paper
 
-**Code:** https://github.com/LogIntelligence/LightAD
+**Code:** https://github.com/BoxiYu/LightAD
 
 **Advantages:**
-- Fast training/inference (~seconds for HDFS)
-- Interpretable (cluster centroids)
-- No GPU required
+- Extremely fast training/inference (milliseconds–seconds on CPU, no GPU required)
+- Strong accuracy on both HDFS (0.999) and BGL (`semantics_match`: 0.9665 on our harder 70/15/15 split)
+- Low memory footprint (~1 GB RAM)
 
 **Limitations:**
-- K-means assumes spherical clusters
-- Count vectors ignore sequence order
-- Cannot model temporal patterns
-- Sensitive to hyperparameter K
+- Supervised (requires labeled `y_train` anomalies)
+- Event-count vectors ignore event sequence order and suffer severe recall drop under template drift (e.g., BGL chronological split: 83.5% of anomalous test windows contain unseen Drain templates → DT F1 drops to 0.5117 vs. 0.9665 with `semantics_match`)
+- Original `semantics_match` implementation relies on slow Python `eval()` loops (resolved via sparse CSR matrix vectorization in our runner)
 
 ---
 
@@ -1026,7 +1023,7 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 | PCA | 2009 | Classical ML | Console | - | - | No | Linear assumption |
 | Invariants Mining | 2010 | Classical ML | Console | - | - | No | Exact match required |
 | LogCluster | 2016 | Classical ML | HDFS, BGL | - | - | No | Edit distance weak |
-| **LightAD** | 2023 | Classical ML | HDFS, BGL | **0.956** | **0.931** | ✅ | No temporal modeling |
+| **LightAD** | 2024 | Classical ML (Supervised) | HDFS, BGL (+3) | **0.9990** (DT) | **0.9802** (`semantics_match`) | ✅ | Supervised; count-vector degrades under template drift |
 | SemPCA | 2021 | Classical ML | Process | - | - | No | PCA bottleneck |
 | DeepLog | 2017 | DL Sequential | HDFS, BGL | 0.950 | 0.959 | ✅ | Fixed window |
 | LogAnomaly | 2019 | DL Sequential | HDFS, BGL | 0.964 | 0.971 | ✅ | Parameter parsing required |
@@ -1106,7 +1103,7 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 > Full bibliography in `literature/02_papers.bib`
 
 **Core papers:**
-- Zhou et al. (2023) - LightAD [GitHub](https://github.com/LogIntelligence/LightAD)
+- Yu et al. (ICSE 2024) - LightAD [GitHub](https://github.com/BoxiYu/LightAD)
 - Jiang et al. (2024) - LogFormer [GitHub](https://github.com/LogIntelligence/LogFormer)
 - Nedelkoski et al. (2024) - LogRAG [GitHub](https://github.com/LogIntelligence/LogRAG)
 

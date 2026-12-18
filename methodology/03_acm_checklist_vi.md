@@ -77,8 +77,8 @@ Danh sách kiểm tra này ánh xạ các yêu cầu luận văn tới [ACM SIGS
 | Thuộc tính | Yêu cầu | Ánh xạ của chúng tôi | Trạng thái |
 |------------|---------|----------------------|------------|
 | **Nguồn gốc dữ liệu** | Nguồn được ghi lại | HDFS_v1 + BGL từ LogHub Zenodo (DOI: 10.5281/zenodo.8196385) | ✅ |
-| **Phân chia train/val/test** | Không rò rỉ | Phân chia 80/10/10 theo thời gian, xác minh trong `scripts/validate_splits.py` | ✅ |
-| **Feature engineering** | Pipeline minh bạch | Parsing Drain → template count vectors (LightAD), embeddings (LogFormer/LogRAG) | ✅ |
+| **Phân chia train/val/test** | Không rò rỉ | HDFS 80/10/10 phân tầng theo `BlockId`; BGL 70/15/15 theo thời gian (cửa sổ 20s/10s), xác minh trong `scripts/validate_splits.py` | ✅ |
+| **Feature engineering** | Pipeline minh bạch | Parsing Drain → event-count vectors (baseline chung LightAD), tập từ bỏ chữ số (`semantics_match` của LightAD trên BGL), embeddings (LogFormer/LogRAG) | ✅ |
 | **Lựa chọn mô hình** | Lựa chọn được chứng minh | Siêu tham số báo cáo của tác giả (không điều chỉnh để tránh overfitting) | ✅ |
 | **Metrics đánh giá** | Phù hợp với lĩnh vực | F1 (mất cân bằng), Precision/Recall (nhạy cảm chi phí), PR-AUC (độc lập ngưỡng) | ✅ |
 | **Cross-validation** | Tránh overfitting | Tập validation dùng cho smoke tests; tập test chạm MỘT LẦN mỗi cấu hình | ✅ |
@@ -99,7 +99,7 @@ Danh sách kiểm tra này ánh xạ các yêu cầu luận văn tới [ACM SIGS
 
 | Thuộc tính | Yêu cầu | Ánh xạ của chúng tôi | Trạng thái |
 |------------|---------|----------------------|------------|
-| **Kết quả tái tạo** | Khớp với bài báo gốc | LightAD: F1=0.956 (báo cáo) vs. kết quả của chúng tôi (cổng ±3%), tương tự cho LogFormer/LogRAG | 🔄 Chờ xử lý |
+| **Kết quả tái tạo** | Khớp với bài báo gốc | LightAD: HDFS DT/KNN/SLFN F1=0.999/0.999/0.996 (tái tạo 0.9997/0.9991/0.9976), BGL `semantics_match` F1=0.9802 (tái tạo 0.9665 trên 70/15/15); tương tự cho LogFormer/LogRAG | 🔄 Đang tiến hành (LightAD ✅) |
 | **Tái tạo chính xác** | Cùng datasets/code | Dùng code của tác giả (LightAD, LogFormer, LogRAG repos), cùng datasets (HDFS, BGL) | ✅ |
 | **Ghi lại sai lệch** | Ghi chú tất cả thay đổi | Quyết định D1-D10 trong `CHANGELOG_ke_hoach.md` (ví dụ: D3: Drain không phải Spell) | ✅ |
 | **Gói tái tạo** | Tất cả tài liệu | GitHub repo + Kaggle notebooks + data splits + unified wrappers | ✅ |

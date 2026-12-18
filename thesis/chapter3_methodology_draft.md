@@ -15,19 +15,19 @@ Nghiên cứu này áp dụng **phương pháp thực nghiệm** (empirical stud
 Nghiên cứu được thiết kế theo mô hình **benchmarking thực nghiệm có kiểm soát** với các đặc điểm sau:
 
 **Phạm vi:**
-- **3 phương pháp baseline:** LightAD (2023), LogFormer (2024), LogRAG (2024)
-- **2 LLM backbone cho LogRAG:** Mistral-7B-Instruct-v0.2 (FP16, local) và GPT-4o-mini (API)
-- **2 datasets chuẩn:** HDFS_v1 (575,061 blocks) và BGL (4,747,963 lines)
+- **3 phương pháp baseline:** LightAD (Yu et al., ICSE 2024), LogFormer (Guo et al., AAAI 2024), LogRAG (Jiang et al., ISSRE 2024)
+- **2 LLM backbone cho LogRAG:** Mistral-7B-Instruct-v0.2 (4-bit NF4, local) và GPT-4o-mini (API)
+- **2 datasets chuẩn:** HDFS_v1 (575,061 blocks) và BGL (4,713,479 dòng đã parse / 86,410 cửa sổ 20s/10s)
 - **5 seeds ngẫu nhiên:** 42, 123, 456, 789, 2024 (đảm bảo tính tái lập)
 
 **Môi trường thực nghiệm:**
 - **Platform:** Kaggle Notebooks (2× Tesla T4, 29GB RAM, 30h GPU free/week)
-- **Ngôn ngữ:** Python 3.10
-- **Frameworks:** PyTorch 2.0+, Transformers 4.30+, scikit-learn 1.3+
+- **Ngôn ngữ:** Python 3.10+ (Kaggle runtime: Python 3.13)
+- **Frameworks:** PyTorch 2.0+, Transformers 4.30+, scikit-learn 1.6+
 
 **Quy trình kiểm soát:**
-- Unified data splits (train 60% / val 20% / test 20%) cố định cho tất cả phương pháp
-- Tiền xử lý nhất quán (Drain parser với depth=4, similarity=0.5)
+- Unified data splits cố định cho tất cả phương pháp: **HDFS 80/10/10** phân tầng theo `BlockId` (460,048 / 57,506 / 57,507 blocks); **BGL 70/15/15** theo thời gian + cửa sổ trượt 20s/10s (36,274 / 27,345 / 22,791 cửa sổ)
+- Tiền xử lý nhất quán (Drain parser với depth=4, similarity=0.5), kèm biến thể gốc không dùng Drain (`semantics_match` cho LightAD trên BGL) trong phân tích ablation và RQ4
 - Seed deterministic cho tất cả thành phần ngẫu nhiên
 - Profiling đồng nhất (inference time, VRAM, throughput)
 - Cost tracking cho API calls (OpenAI GPT-4o-mini)
@@ -104,36 +104,41 @@ Các phương pháp phát hiện bất thường trên log đã trải qua **5 t
 
 Nghiên cứu chọn **3 phương pháp đại diện** cho 3 thế hệ công nghệ khác nhau:
 
-#### 3.2.2.1. LightAD (Học Máy Cổ điển)
+#### 3.2.2.1. LightAD (Học Máy Cổ điển — Có giám sát)
 
-**Nguồn:** Zhou et al. (2023) - *LightAD: Lightweight anomaly detection from system logs via log clustering*
+**Nguồn:** Yu et al. (ICSE 2024) - *Deep Learning or Classical Machine Learning? An Empirical Study on Log-Based Anomaly Detection* (DOI: `10.1145/3597503.3623308`, mã nguồn: https://github.com/BoxiYu/LightAD)
 
 **Kiến trúc:**
 ```
-Input (log sequence) 
-  → Template extraction (Drain parser)
-  → Feature vectors (template counts)
-  → StandardScaler normalization
-  → K-means clustering (K=50)
-  → Distance to nearest cluster center
-  → Threshold (95th percentile) → Anomaly decision
+(a) Baseline thống nhất (HDFS & BGL — count-vector có giám sát):
+Input (template sequence từ Drain)
+  → Event-count vectors (tần suất thô, không chuẩn hóa)
+  → Huấn luyện có giám sát (dùng cả nhãn bình thường & bất thường y_train):
+      • KNN (k=1, khử trùng lặp tập train + cache dự đoán test)
+      • Decision Tree (DT, criterion='gini')
+      • SLFN (MLP 1 tầng ẩn, 25 nơ-ron)
+  → Chọn biến thể đại diện theo D2 (F1 trung bình cao nhất trên val)
+
+(b) Biến thể gốc cho log siêu máy tính (BGL — semantics_match):
+Input (raw Content từng dòng log, KHÔNG dùng Drain)
+  → Tách token theo khoảng trắng, loại token chứa chữ số, giữ token chữ
+  → 1-NN khoảng cách Jaccard (vector hóa qua ma trận thưa CSR, bỏ eval())
+  → Gộp dự đoán mức dòng → cửa sổ 20s/10s theo D1 (any pred, max score)
 ```
 
 **Ưu điểm:**
-- Rất nhanh (CPU-only, <1ms/sample)
-- Không cần GPU
-- Dễ triển khai và bảo trì
-- RAM thấp (~500MB)
+- Rất nhanh (CPU-only, <1ms/mẫu với DT/SLFN; `semantics_match` chỉ tốn ~0.06s trên toàn bộ BGL sau bước tách token 3.1s)
+- Không cần GPU, RAM thấp (~0.9–1.3 GB)
+- Độ chính xác rất cao trên HDFS (F1 ≈ 0.998–0.999) và BGL với `semantics_match` (F1 ≈ 0.967 trên unified split 70/15/15)
 
 **Nhược điểm:**
-- F1-score trung bình (~0.93–0.96)
-- Không học được temporal dependencies
-- Giả định độc lập giữa các template
+- Yêu cầu dữ liệu huấn luyện có nhãn bất thường (supervised)
+- Biểu diễn count-vector bỏ qua thứ tự sự kiện và nhạy cảm nặng với template drift (trên BGL chia theo thời gian, 83.5% cửa sổ bất thường ở test có Drain template mới → DT count-vector tụt còn F1 ≈ 0.51)
 
-**Cấu hình thực nghiệm:**
-- Number of clusters: 50
-- Threshold: 95th percentile of training distances
-- Scaler: StandardScaler (zero mean, unit variance)
+**Cấu hình thực nghiệm (`runners/run_lightad.py`):**
+- Biến thể: `knn` (`n_neighbors=1`), `dt` (`criterion='gini'`), `slfn` (`hidden_layer_sizes=(25,)`), và `semantics_match` (BGL)
+- Điểm liên tục `y_score` cho PR-AUC: `d_normal/(d_normal+d_anom)` cho KNN/`semantics_match`; `predict_proba[:, 1]` cho DT/SLFN
+- Chọn đại diện chính theo D2 trên tập `val` (tuyệt đối không dùng `test` để chọn mô hình)
 - Seeds: 42, 123, 456, 789, 2024
 
 #### 3.2.2.2. LogFormer (Transformer)
@@ -256,37 +261,42 @@ for line in raw_logs:
 **Output:** Mỗi dòng log → Template ID (integer)
 
 **Bước 2: Sequence Grouping**
-- **HDFS:** Group by block_id (unique identifier in log)
-- **BGL:** Sliding window (1 hour = ~3600 lines)
-- **Result:** Mỗi sequence = list of template IDs
+- **HDFS:** Group by `BlockId` (575,061 blocks)
+- **BGL:** Sliding window theo thời gian **20 giây, bước trượt 10 giây** tạo riêng bên trong từng phần train/val/test (không cửa sổ nào vắt qua ranh giới split) → 86,410 cửa sổ
+- **Result:** Mỗi đơn vị (block/window) = chuỗi `TemplateIdx` + danh sách `LineId` tương ứng (phục vụ gộp mức dòng → đơn vị cho LightAD `semantics_match` và LogRAG)
 
 **Bước 3: Train/Val/Test Splitting**
 ```python
-# Stratified split (preserve anomaly rate)
-train: 60% (oldest, normal-only for LightAD/LogFormer)
-val:   20% (middle, for hyperparameter tuning)
-test:  20% (newest, final evaluation)
+# HDFS_v1: 80/10/10 stratified theo BlockId (seed=42)
+#   train: 460,048 | val: 57,506 | test: 57,507 (~2.93% anomaly ở cả 3 phần)
+# BGL: 70/15/15 theo thời gian (chronological, sort theo Timestamp)
+#   train: 36,274 (10.51%) | val: 27,345 (5.72%) | test: 22,791 (6.34%)
+# Kiểu học:
+#   - Supervised (dùng đầy đủ train bình thường + bất thường): LightAD, LogFormer
+#   - Semi-supervised (chỉ dùng mẫu bình thường trong train): LogRAG (DeepSVDD + KB)
 ```
 
-**Bước 4: Label Aggregation**
-- **HDFS:** Block label = "any line in block is anomaly"
-- **BGL:** Window label = "any line in window is anomaly"
+**Bước 4: Label Aggregation (Quyết định D1)**
+- **HDFS:** Nhãn block từ `anomaly_label.csv` (`Normal` = 0, `Anomaly` = 1)
+- **BGL:** Nhãn cửa sổ = `1` nếu có ít nhất 1 dòng bất thường trong cửa sổ; khi gộp dự đoán mức dòng → cửa sổ (LightAD `semantics_match`, LogRAG): `y_pred_unit = max(y_pred_line)`, `y_score_unit = max(y_score_line)`
 
 **Bước 5: Artifact Generation**
 ```python
-# Output files (NPZ format)
+# Output files (NPZ + JSON metadata có SHA256)
 hdfs_split.npz:
-  - train_seqs: (N_train, var_len) object array of int lists
-  - train_y: (N_train,) int array {0, 1}
-  - val_seqs, val_y: validation split
-  - test_seqs, test_y: test split
+  - train_block_ids / val_block_ids / test_block_ids
+  - train_seqs / val_seqs / test_seqs: chuỗi TemplateIdx (0..28)
+  - train_line_ids / val_line_ids / test_line_ids
+  - train_y / val_y / test_y: nhãn nhị phân {0, 1}
 
 hdfs_meta.json:
-  - num_templates: 48
-  - dataset: "HDFS"
-  - version: "2023-12-16"
-  - split_seed: 42
-  - split_ratios: [0.6, 0.2, 0.2]
+  - num_templates: 29
+  - dataset: "hdfs_v1"
+  - split_protocol: "80/10/10 stratified by BlockId"
+  - seed: 42
+  - sha256_npz: "..."
+
+# bgl_split.npz & bgl_meta.json: tương tự + train/val/test_line_range, num_templates: 1820
 ```
 
 **Quyết định thiết kế chính:**
@@ -330,7 +340,7 @@ hdfs_meta.json:
 - **Inference time (total):** Thời gian xử lý toàn bộ test set
 - **Throughput:** Samples per second
 - **Peak VRAM:** Maximum GPU memory usage
-- **Training time:** Chỉ cho LogFormer (LightAD/LogRAG không cần training)
+- **Training time:** Đo cho tất cả phương pháp (LightAD: huấn luyện KNN/DT/SLFN/`semantics_match`; LogFormer: pre-train + adapter tuning; LogRAG: huấn luyện DeepSVDD + xây dựng KB)
 
 **Cost Metrics (RQ3):**
 - **API cost (USD):** OpenAI token usage × pricing

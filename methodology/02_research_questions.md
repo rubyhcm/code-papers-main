@@ -10,7 +10,7 @@
 
 This thesis evaluates three representative log anomaly detection methods across the evolution from classical ML to LLMs:
 
-1. **LightAD** (2023) — Classical ML baseline (K-means clustering)
+1. **LightAD** (Yu et al., ICSE 2024) — Supervised classical ML baseline (KNN k=1, Decision Tree, SLFN on event-count vectors; plus token-set Jaccard `semantics_match` on BGL)
 2. **LogFormer** (2024) — Transformer baseline (self-attention)
 3. **LogRAG** (2024) — LLM+RAG baseline (Mistral-7B + GPT-4o-mini)
 
@@ -38,7 +38,7 @@ We address **4 research questions (RQ1-RQ4)** about accuracy, efficiency, cost, 
 **Experimental Design:**
 - **Datasets:** HDFS (575K blocks, 2.93% anomaly), BGL (86K windows, 6.34% anomaly)
 - **Metrics:** Precision, Recall, F1, PR-AUC (when scores available)
-- **Splits:** 80/10/10 chronological (train/val/test)
+- **Splits:** HDFS 80/10/10 stratified by `BlockId`; BGL 70/15/15 chronological + 20s/10s sliding windows (train/val/test)
 - **Seeds:** 5 runs per config (seeds: 42, 123, 456, 789, 2024)
 - **Statistical Test:** Mann-Whitney U + Holm correction + Vargha-Delaney A12 effect size
 
@@ -55,7 +55,7 @@ We address **4 research questions (RQ1-RQ4)** about accuracy, efficiency, cost, 
 
 **Acceptance Criteria:**
 - ✅ All 30 runs complete without errors
-- ✅ F1 on HDFS test set matches reported values ±3% (LightAD: 0.956, LogFormer: 0.979)
+- ✅ F1 on HDFS test set matches reported values ±3% (LightAD DT/KNN/SLFN: 0.999/0.999/0.996; LogFormer: 0.979) and on BGL (`semantics_match` reported: 0.9802)
 - ✅ Statistical significance (p < 0.05) for pairwise comparisons
 - ✅ Effect size A12 reported (small: 0.56-0.64, medium: 0.64-0.71, large: >0.71)
 
@@ -159,7 +159,7 @@ We address **4 research questions (RQ1-RQ4)** about accuracy, efficiency, cost, 
 - Need methods that generalize to unseen templates
 
 **Hypothesis:**
-- **H4a:** LightAD degrades significantly on unseen templates (> 10% F1 drop)
+- **H4a:** LightAD count-vector variants (`knn`/`dt`/`slfn`) degrade sharply on unseen Drain templates (> 30% F1 drop on chronological BGL), whereas token-set `semantics_match` retains high F1 via lexical overlap
 - **H4b:** LogFormer generalizes better (< 5% F1 drop)
 - **H4c:** LogRAG-GPT handles unseen templates best (semantic understanding)
 
@@ -333,7 +333,7 @@ Current LogRAG retrieves top-K similar templates via cosine similarity on **full
 ### RQ1: Accuracy
 - **LogFormer** achieves highest F1 on HDFS (0.975-0.985)
 - **LogRAG-GPT** achieves highest Precision on BGL (0.90-0.95)
-- **LightAD** is competitive on simple anomalies (F1 > 0.93)
+- **LightAD** achieves top/competitive F1 on HDFS (~0.998–0.999) and high F1 on BGL with `semantics_match` (~0.96–0.97), while Drain count-vector variants degrade sharply on BGL (~0.51) due to template drift
 
 ### RQ2: Efficiency
 - **LightAD** is fastest (< 1s inference for 86K samples)
@@ -347,7 +347,7 @@ Current LogRAG retrieves top-K similar templates via cosine similarity on **full
 - **LightAD/LogFormer** cost < $5 total
 
 ### RQ4: Robustness
-- **LightAD** degrades 10-15% on unseen templates
+- **LightAD** (count-vector) degrades >30% on unseen Drain templates (while token-set `semantics_match` recovers F1 via token overlap)
 - **LogFormer** degrades 3-7%
 - **LogRAG-GPT** degrades < 3% (semantic understanding helps)
 

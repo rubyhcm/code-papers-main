@@ -110,13 +110,14 @@
 **3.3.2 Các Phương Pháp Baseline**
 
 **Phương pháp 1: LightAD (Yu et al., ICSE 2024)**
-- **Cách tiếp cận:** ML cổ điển (KNN, Decision Tree, SLFN)
-- **Đặc trưng:** Vector đếm sự kiện (tần suất template)
-- **Huấn luyện:** Có giám sát (sử dụng dữ liệu huấn luyện có nhãn)
-- **Siêu tham số:**
-  - KNN: k=10 (tinh chỉnh trên tập validation)
-  - Decision Tree: max_depth=10
-  - SLFN: 100 đơn vị ẩn
+- **Cách tiếp cận:** ML cổ điển có giám sát (`KNN`, `Decision Tree`, `SLFN`) trên event-count vector + biến thể gốc **`semantics_match`** (1-NN khoảng cách Jaccard trên tập từ bỏ chữ số, vector hóa bằng ma trận thưa CSR không dùng `eval()`, gộp mức dòng → cửa sổ 20s/10s theo D1) cho BGL
+- **Đặc trưng:** Vector đếm sự kiện thô từ Drain (HDFS & BGL baseline chung) và tập từ bỏ chữ số không qua Drain (`semantics_match` trên BGL — dùng cho so sánh công bằng với bài báo gốc & ablation RQ4)
+- **Huấn luyện:** Có giám sát (sử dụng đầy đủ tập `train` gồm cả nhãn bình thường và bất thường)
+- **Siêu tham số (theo đúng mã nguồn gốc `LightAD/main_hdfs.py` & `models/match.py`):**
+  - KNN: `n_neighbors=1` (khử trùng lặp tập train + cache dự đoán test)
+  - Decision Tree: mặc định (`criterion='gini'`, `max_depth=None`)
+  - SLFN: 1 tầng ẩn `hidden_layer_sizes=(25,)`
+  - `semantics_match` (BGL): khoảng cách Jaccard 1-NN, sửa lỗi tie-break `vote_normal > vote_abnormal` + Levenshtein khi hoà
 
 **Phương pháp 2: LogFormer (Guo et al., AAAI 2024)**
 - **Cách tiếp cận:** Transformer với adapter tuning
@@ -148,14 +149,14 @@
 **3.3.3 Cấu Hình Thực Nghiệm**
 
 **4 Cấu hình mỗi Tập dữ liệu:**
-1. LightAD (tốt nhất trong KNN/DT/SLFN trên validation)
+1. LightAD (chọn biến thể tốt nhất trên `val` theo D2 trong `knn`/`dt`/`slfn`, kèm `semantics_match` trên BGL)
 2. LogFormer (pre-trained + adapter-tuned)
 3. LogRAG-Mistral (local, 4-bit)
 4. LogRAG-GPT-4o-mini (API)
 
-**Tổng số lần chạy:** 4 cấu hình × 2 tập dữ liệu × 5 seed = **40 lần chạy**
+**Tổng số lần chạy:** 4 cấu hình × 2 tập dữ liệu × 5 seed = **40 lần chạy chính thức** (kèm biến thể phụ của LightAD để báo cáo chi tiết và ablation tiền xử lý trên BGL)
 
-**Random Seeds:** `[42, 43, 44, 45, 46]` (cố định cho khả năng tái tạo)
+**Random Seeds:** `[42, 123, 456, 789, 2024]` (cố định cho khả năng tái tạo)
 
 **Bảng 3.4: Ma Trận Thực Nghiệm**
 
@@ -307,9 +308,8 @@ masking = [
 **3.4.5 Kỹ Thuật Đặc Trưng**
 
 **Cho LightAD:**
-- **Đầu vào:** Chuỗi sự kiện `[E5, E5, E22, E11]`
-- **Đầu ra:** Vector đếm `[0, 0, 0, 0, 2, 0, ..., 1, 1, 0, ...]`
-- **Chiều:** 29 (HDFS) hoặc 300 (BGL)
+- **Baseline chung (HDFS & BGL):** Đầu vào là chuỗi `TemplateIdx` từ Drain → vector đếm sự kiện thô (`29` chiều cho HDFS; `1,820` chiều cho BGL sau khi gom `EventId` duy nhất).
+- **Biến thể gốc `semantics_match` (BGL):** Đầu vào là văn bản `Content` thô của từng dòng log → loại token chứa chữ số, giữ token chữ (`642` tập từ duy nhất trên 4.71M dòng) → so khớp 1-NN khoảng cách Jaccard rồi gộp về cửa sổ 20s/10s theo D1.
 
 **Cho LogFormer:**
 - **Đầu vào:** Chuỗi sự kiện `[5, 22, 11]`
@@ -325,32 +325,32 @@ masking = [
 
 **3.4.6 Chia Train/Val/Test**
 
-**HDFS (Stratified Random):**
+**HDFS (Stratified Random 80/10/10 theo `BlockId`):**
 ```python
 from sklearn.model_selection import train_test_split
 
-# Chia stratified 60/20/20
+# Chia stratified 80/10/10 (460,048 / 57,506 / 57,507 blocks; anomaly ~2.93%)
 X_train, X_temp, y_train, y_temp = train_test_split(
-    X, y, test_size=0.4, stratify=y, random_state=42
+    X, y, test_size=0.2, stratify=y, random_state=42
 )
 X_val, X_test, y_val, y_test = train_test_split(
     X_temp, y_temp, test_size=0.5, stratify=y_temp, random_state=42
 )
 ```
 
-**BGL (Theo Thời Gian):**
+**BGL (Theo Thời Gian 70/15/15 + cửa sổ 20s/10s trong từng phần):**
 ```python
 # Sắp xếp theo timestamp
-df = df.sort_values('Timestamp')
+df = df.sort_values('Timestamp').reset_index(drop=True)
 
-# Chia 60/20/20 theo thời gian
+# Chia 70/15/15 theo thời gian (36,274 / 27,345 / 22,791 cửa sổ 20s/10s)
 n = len(df)
-train_end = int(0.6 * n)
-val_end = int(0.8 * n)
+train_end = int(0.70 * n)
+val_end = train_end + int(0.15 * n)
 
-train = df[:train_end]
-val = df[train_end:val_end]
-test = df[val_end:]
+train = df.iloc[:train_end]
+val = df.iloc[train_end:val_end]
+test = df.iloc[val_end:]
 ```
 
 **Xác Thực:**

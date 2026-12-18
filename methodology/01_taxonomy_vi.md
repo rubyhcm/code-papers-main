@@ -94,36 +94,33 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 
 ---
 
-### 2.4 LightAD (Target baseline)
+### 2.4 LightAD (Baseline mục tiêu)
 
-**Representative:** Zhou et al. (2023) - *LightAD: Lightweight anomaly detection from system logs via log clustering*
+**Đại diện:** Yu et al. (ICSE 2024) - *Deep Learning or Classical Machine Learning? An Empirical Study on Log-Based Anomaly Detection* (DOI: `10.1145/3597503.3623308`)
 
-**Approach:**
-- Parse logs → templates
-- Extract template count vectors per block/window
-- **K-means clustering** on training data
-- Test: assign to nearest cluster; outliers (high distance) = anomalies
+**Cách tiếp cận (Có giám sát — Supervised):**
+- **Log theo block (HDFS):** Tách token theo khoảng trắng, loại token chứa chữ số (hoặc dùng Drain template trong unified baseline), gom theo `BlockId` thành vector đếm sự kiện thô và huấn luyện 3 bộ phân loại cổ điển có giám sát: **KNN (k=1)** (khử trùng lặp tập train + cache dự đoán test), **Decision Tree (DT)** và **SLFN** (MLP 1 tầng ẩn, 25 nơ-ron).
+- **Log siêu máy tính theo dòng (BGL):** Loại token chứa chữ số ở mức từng dòng (không dùng Drain) và chạy **`semantics_match`** (1-NN khoảng cách Jaccard `1 - |A ∩ B| / |A ∪ B|` trên tập từ; gộp mức dòng → cửa sổ 20s/10s theo quy tắc D1). Trong benchmark thống nhất, luận văn chạy cả 3 bộ phân loại count-vector Drain (`knn`/`dt`/`slfn`) và `semantics_match` trên BGL để so sánh công bằng và làm ablation phân tích template drift (RQ4).
+- Đề xuất tối ưu siêu tham số Bayesian (`ModelGain`) cân bằng F1, thời gian huấn luyện và thời gian suy luận.
 
-**Datasets:** 
-- HDFS (575K blocks, 2.93% anomaly)
-- BGL (86K windows, 6.34% anomaly)
+**Tập dữ liệu (bài báo gốc):**
+- HDFS (11.18M dòng / 575K blocks, chia ngẫu nhiên 8:2), BGL (4.75M dòng, chia theo thời gian 8:2), Thunderbird, Spirit, Liberty.
 
-**Reported Metrics (original paper):**
-- HDFS: F1=0.956, P=0.964, R=0.948
-- BGL: F1=0.931, P=0.912, R=0.951
+**Kết quả báo cáo (bài báo gốc, Bảng 2):**
+- HDFS: **DT** F1=0.9990 (P=0.9988, R=0.9991), **KNN (k=1)** F1=0.9988 (P=0.9986, R=1.0000), **SLFN** F1=0.9962 (P=0.9962, R=0.9962)
+- BGL: **KNN (`semantics_match`)** F1=0.9802 (P=0.9747, R=0.9858); DT & SLFN ghi N/A trong bài báo gốc
 
-**Code:** https://github.com/LogIntelligence/LightAD
+**Mã nguồn:** https://github.com/BoxiYu/LightAD
 
-**Advantages:**
-- Fast training/inference (~seconds for HDFS)
-- Interpretable (cluster centroids)
-- No GPU required
+**Ưu điểm:**
+- Huấn luyện và suy luận cực nhanh (mili-giây đến vài giây trên CPU, không cần GPU)
+- Độ chính xác rất cao trên cả HDFS (0.999) và BGL (`semantics_match`: 0.9665 trên unified split 70/15/15)
+- Tốn ít bộ nhớ (~1 GB RAM)
 
-**Limitations:**
-- K-means assumes spherical clusters
-- Count vectors ignore sequence order
-- Cannot model temporal patterns
-- Sensitive to hyperparameter K
+**Hạn chế:**
+- Cần nhãn bất thường khi huấn luyện (supervised)
+- Biểu diễn count-vector bỏ qua thứ tự sự kiện và suy giảm Recall mạnh khi gặp template drift (trên BGL chia theo thời gian, 83.5% cửa sổ bất thường ở test chứa Drain template mới → DT count-vector tụt còn F1=0.5117 so với 0.9665 của `semantics_match`)
+- Cài đặt `semantics_match` gốc dùng vòng lặp Python `eval()` rất chậm (đã vector hóa bằng ma trận thưa CSR trong `runners/run_lightad.py`)
 
 ---
 
@@ -1026,7 +1023,7 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 | PCA | 2009 | Classical ML | Console | - | - | No | Linear assumption |
 | Invariants Mining | 2010 | Classical ML | Console | - | - | No | Exact match required |
 | LogCluster | 2016 | Classical ML | HDFS, BGL | - | - | No | Edit distance weak |
-| **LightAD** | 2023 | Classical ML | HDFS, BGL | **0.956** | **0.931** | ✅ | No temporal modeling |
+| **LightAD** | 2024 | Classical ML (Supervised) | HDFS, BGL (+3) | **0.9990** (DT) | **0.9802** (`semantics_match`) | ✅ | Supervised; count-vector yếu khi có template drift |
 | SemPCA | 2021 | Classical ML | Process | - | - | No | PCA bottleneck |
 | DeepLog | 2017 | DL Sequential | HDFS, BGL | 0.950 | 0.959 | ✅ | Fixed window |
 | LogAnomaly | 2019 | DL Sequential | HDFS, BGL | 0.964 | 0.971 | ✅ | Parameter parsing required |
@@ -1106,7 +1103,7 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 > Thư mục đầy đủ trong `literature/02_papers.bib`
 
 **Bài báo cốt lõi:**
-- Zhou et al. (2023) - LightAD [GitHub](https://github.com/LogIntelligence/LightAD)
+- Yu et al. (ICSE 2024) - LightAD [GitHub](https://github.com/BoxiYu/LightAD)
 - Jiang et al. (2024) - LogFormer [GitHub](https://github.com/LogIntelligence/LogFormer)
 - Nedelkoski et al. (2024) - LogRAG [GitHub](https://github.com/LogIntelligence/LogRAG)
 

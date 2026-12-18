@@ -46,7 +46,7 @@ Expected output:
 ### 4. Create BGL Split
 
 ```bash
-python3 scripts/create_bgl_split.py
+source venv/bin/activate && python3 scripts/create_bgl_split.py
 ```
 
 Expected output:

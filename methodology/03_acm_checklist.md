@@ -77,8 +77,8 @@ This checklist maps our thesis requirements to [ACM SIGSOFT Empirical Standards]
 | Attribute | Requirement | Our Mapping | Status |
 |-----------|-------------|-------------|--------|
 | **Data provenance** | Source documented | HDFS_v1 + BGL from LogHub Zenodo (DOI: 10.5281/zenodo.8196385) | ✅ |
-| **Train/val/test split** | No leakage | 80/10/10 chronological split, verified in `scripts/validate_splits.py` | ✅ |
-| **Feature engineering** | Transparent pipeline | Drain parsing → template count vectors (LightAD), embeddings (LogFormer/LogRAG) | ✅ |
+| **Train/val/test split** | No leakage | HDFS 80/10/10 stratified by `BlockId`; BGL 70/15/15 chronological (20s/10s windows), verified in `scripts/validate_splits.py` | ✅ |
+| **Feature engineering** | Transparent pipeline | Drain parsing → event-count vectors (LightAD unified baseline), digit-stripped token sets (LightAD `semantics_match` on BGL), embeddings (LogFormer/LogRAG) | ✅ |
 | **Model selection** | Justified choices | Authors' reported hyperparameters (no tuning to avoid overfitting) | ✅ |
 | **Evaluation metrics** | Domain-appropriate | F1 (imbalanced), Precision/Recall (cost-sensitive), PR-AUC (threshold-free) | ✅ |
 | **Cross-validation** | Avoid overfitting | Validation set used for smoke tests; test set touched ONCE per config | ✅ |
@@ -99,7 +99,7 @@ This checklist maps our thesis requirements to [ACM SIGSOFT Empirical Standards]
 
 | Attribute | Requirement | Our Mapping | Status |
 |-----------|-------------|-------------|--------|
-| **Reproduced results** | Match original papers | LightAD: F1=0.956 (reported) vs. our result (±3% gate), same for LogFormer/LogRAG | 🔄 Pending |
+| **Reproduced results** | Match original papers | LightAD: HDFS DT/KNN/SLFN F1=0.999/0.999/0.996 (local full 0.9997/0.9991/0.9976), BGL `semantics_match` F1=0.9802 (local full 0.9665 on 70/15/15); same ±3% gate for LogFormer/LogRAG | 🔄 In progress (LightAD ✅) |
 | **Exact replication** | Same datasets/code | Use authors' code (LightAD, LogFormer, LogRAG repos), same datasets (HDFS, BGL) | ✅ |
 | **Documented deviations** | Note all changes | D1-D10 decisions in `CHANGELOG_ke_hoach.md` (e.g., D3: Drain not Spell) | ✅ |
 | **Replication package** | All materials | GitHub repo + Kaggle notebooks + data splits + unified wrappers | ✅ |
