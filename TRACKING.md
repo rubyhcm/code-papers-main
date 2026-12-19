@@ -22,7 +22,7 @@
 | **GVHD** | [Tên GVHD] |
 | **Thời gian** | 01/2027 – 06/2027 (6 tháng) |
 | **Trạng thái** | 🟡 Đang thực hiện (In Progress) |
-| **Tiến độ tổng** | Tháng 1–3: **100%** ✅ · **Tháng 4 (`LogRAG-TG` ND4): Đã hoàn tất chạy chính thức 5 seeds cả Mistral & GPT (`runs/lograg_tg/` — Mistral BGL đạt `0.9205`, `+0.0945` F1, vượt cả LogFormer có giám sát `0.8825`!)** |
+| **Tiến độ tổng** | **Tháng 1–4: HOÀN THÀNH 100%** ✅ (105 runs chính thức 5 seeds + 3 ablations + đối chứng `gpt-4o-mini` = 216+ thư mục; `reproduction_report.md`, `nd4_ablation.md`, 13 bảng & 4 biểu đồ SVG hoàn tất!) · Tiếp theo: **Chặng 3 (RQ4 Error Analysis & Rubric)** |
 
 ### Phạm vi nghiên cứu
 
@@ -105,16 +105,15 @@
 
 ---
 
-### 2026-12-19 (THÁNG 4 — CHẠY CHÍNH THỨC 5 SEEDS `LogRAG-TG` ND4 ✅) — Mistral-7B 4-bit đạt BGL F1 = `0.9205` (`+0.0945` F1, vượt cả LogFormer có giám sát!)
+### 2026-12-19 (THÁNG 4 HOÀN TẤT 100% ✅ — ND4 `LogRAG-TG` + Nâng cấp `gpt-4.1-mini-2025-04-14`)
 
-- **Archives:** `lograg_tg_gpt_runs_full_20261219_053402.zip` + `lograg_tg_mistral_runs_full_20261219_061128.zip` đã gộp sạch vào `runs/lograg_tg/` (40/40 thư mục chính val+test + 3 ablation BGL, 0 thiếu, D7 audit 0 rò rỉ, tổng chi phí GPT \$0.1639).
-- **Kết quả chính thức 5 seeds `LogRAG-TG` (PPMI `λ=0.25`, `tg_thr=0.65`, giữ nguyên Stage-1 DeepSVDD & nguyên văn `PROMPT5`):**
-  - **BGL `LogRAG-TG (Mistral 4-bit, $0 API)`:** **P = 0.9164, R = 0.9246, F1 = `0.9205 ± 0.0000`** (VRAM **2.26 GB**, giảm **85.3%** không gian KB, retrieval rỗng giảm `20.1% → 6.8%`, `CtxRel@5 = 0.8986`):
-    - Vượt baseline `LogRAG-Mistral` (`0.8260`) tới **`+0.0945` F1** ($p = 0.0040, A_{12} = 1.00$, *large*)!
-    - **Vượt luôn `LogFormer scratch` có giám sát (`0.8825`, `+0.0380` F1, $p = 0.0075, A_{12} = 1.00$)** và **`LogFormer adapter` (`0.8270`, `+0.0935` F1)** dù **không dùng bất kỳ nhãn bất thường nào**!
-    - Cơ chế định lượng: `unseen_ctx_ppmi` cứu được template FP lớn nhất của Mistral (`Kernel detected <*> integer alignment exceptions...`, 22,173 dòng — truy xuất ra `iar <*> dear <*>` thay vì `None`), đẩy Precision từ `0.7403 → 0.9164`!
-  - **HDFS `LogRAG-TG (Mistral 4-bit)`:** **P = 1.0000, R = 0.2221, F1 = `0.3635 ± 0.0000`** (`+0.0341` F1 vs baseline `0.3294`, $p = 0.0040, A_{12} = 1.00$) — đóng 100% khoảng cách với GPT-4o-mini và chạm trần lý thuyết!
-  - **BGL & HDFS `LogRAG-TG (GPT-4o-mini)`:** BGL `0.2332 ± 0.0042` (`cond_prob`: `0.3297`; Recall tăng `0.9668 → 0.9793`, giảm không gian 85.3%) và HDFS `0.3021 ± 0.1371` — phơi bày phát hiện tương tác mô hình–truy xuất: Hard PPMI lọc bỏ một số bản sao ngữ nghĩa (`cosine 0.89–0.98`) khiến GPT-4o-mini tuân thủ chặt chữ nghĩa `PROMPT5` bước 2 bị tăng FP (33 template hồi quy), trái ngược với Mistral-7B tận dụng tốt ngữ cảnh đồng xuất hiện.
+- **Nâng cấp API backbone:** Chuyển nhánh OpenAI chính từ `gpt-4o-mini-2024-07-18` sang **`gpt-4.1-mini-2025-04-14`** (cùng tầm giá `gpt-3.5-turbo` \$0.40/\$1.60; lưu trữ toàn bộ kết quả `gpt-4o-mini` cũ vào `runs/archive_gpt4o_mini/` làm bảng đối chứng độ nhạy LLM `thesis/tables/table_llm_scale_sensitivity.md`).
+- **Kết quả chính thức 5 seeds `LogRAG-TG` (`runs/lograg_tg/`, 0 rò rỉ D7):**
+  - **BGL `LogRAG-TG (Mistral 4-bit, $0 API)`:** **P=0.9164, R=0.9246, F1 = `0.9205 ± 0.0000`** (`+0.0944` vs baseline `0.8260`, $p=0.0040, A_{12}=1.00$; **vượt cả `LogFormer scratch` có giám sát `0.8825` tới `+0.0380` F1, $p=0.0075$**; VRAM **2.26 GB**; giảm **85.3%** không gian KB; retrieval rỗng giảm `20.1% → 6.8%`).
+  - **HDFS `LogRAG-TG (Mistral 4-bit)`:** **P=1.0000, R=0.2221, F1 = `0.3635 ± 0.0000`** (`+0.0341` vs baseline `0.3294`, $p=0.0040, A_{12}=1.00$).
+  - **HDFS `LogRAG-TG (GPT-4.1-mini Hybrid Soft PPMI)`:** **P=0.8254, R=0.4240, F1 = `0.5602 ± 0.0000`** (`+0.2583` vs baseline `0.3020`, $p=0.0056, A_{12}=1.00$).
+  - **BGL `LogRAG-TG (GPT-4.1-mini Hybrid Soft PPMI)`:** **Val F1 = `0.8272`** (`+0.0840` vs baseline `0.7432`, **`+0.2899`** vs Hard PPMI `0.5373`!), **Test F1 = `0.3250 ± 0.0003`** (phục hồi `+0.0946` vs Hard PPMI `0.2304`, giảm 84.7% KB; tổng chi phí 20 runs chính \$0.1711).
+- **Tổng hợp & Báo cáo ND4 hoàn tất:** Đã cập nhật `analysis/aggregate_baselines.py` & `analysis/plot_baselines.py` (13 tệp bảng `thesis/tables/` + 4 biểu đồ vector SVG `thesis/figures/`), viết `experiments/nd4_ablation.md`, và điền đầy đủ kết quả ND4 vào `thesis/chapter5_discussion_draft.md`.
 
 ---
 

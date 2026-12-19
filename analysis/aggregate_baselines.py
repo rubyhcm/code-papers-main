@@ -1,5 +1,6 @@
 """
-Aggregate all official 5-seed baseline artifacts from `runs/` and produce
+Aggregate ALL official 5-seed runs from `runs/{lightad,logformer,lograg,lograg_tg}/`
+(plus archived `runs/archive_gpt4o_mini/` for LLM scale-sensitivity analysis) and produce
 thesis-ready CSV + Markdown tables with ACM SIGSOFT statistical tests
 (Mann-Whitney U, Holm-Bonferroni correction, Vargha-Delaney A12, Bootstrap 95% CI).
 
@@ -9,6 +10,8 @@ Outputs (in `thesis/tables/`):
   - table_rq2_rq3_efficiency_cost.{csv,md}
   - table_statistical_tests.{csv,md}
   - table_ablation_baselines.{csv,md}
+  - table_nd4_lograg_tg.{csv,md}
+  - table_llm_scale_sensitivity.{csv,md}
 
 Usage:
     ./venv/bin/python analysis/aggregate_baselines.py
@@ -42,6 +45,8 @@ PAPER_REFS: Dict[Tuple[str, str, str], str] = {
     ('hdfs', 'lograg', 'deepsvdd_only'): 'N/A',
     ('hdfs', 'lograg', 'gpt'): 'N/A',
     ('hdfs', 'lograg', 'mistral'): 'N/A',
+    ('hdfs', 'lograg_tg', 'gpt'): 'Proposed (ND4)',
+    ('hdfs', 'lograg_tg', 'mistral'): 'Proposed (ND4)',
     ('bgl', 'lightad', 'semantics_match'): '0.9802',
     ('bgl', 'lightad', 'dt'): 'N/A',
     ('bgl', 'lightad', 'slfn'): 'N/A',
@@ -51,24 +56,32 @@ PAPER_REFS: Dict[Tuple[str, str, str], str] = {
     ('bgl', 'lograg', 'mistral'): '0.898 (w=200) / 0.668 (0.5h)',
     ('bgl', 'lograg', 'gpt'): '0.798 (w=200) / 0.888 (0.5h)',
     ('bgl', 'lograg', 'deepsvdd_only'): '0.254',
+    ('bgl', 'lograg_tg', 'mistral'): 'Proposed (ND4)',
+    ('bgl', 'lograg_tg', 'gpt'): 'Proposed (ND4)',
 }
 
+PRIMARY_TG_VARIANTS = {'gpt', 'mistral'}
 
-def load_all_runs(runs_dir: Path = RUNS_DIR) -> pd.DataFrame:
+
+def _load_runs_from_root(root_dir: Path, skip_archive: bool = True) -> pd.DataFrame:
     rows = []
-    for mfile in sorted(runs_dir.rglob('metrics.json')):
+    for mfile in sorted(root_dir.rglob('metrics.json')):
         rdir = mfile.parent
         if 'smoke' in rdir.parts:
+            continue
+        if skip_archive and 'archive_gpt4o_mini' in rdir.parts:
             continue
         meta = json.load(open(rdir / 'meta.json', encoding='utf-8'))
         met = json.load(open(mfile, encoding='utf-8'))
         cost = json.load(open(rdir / 'cost.json', encoding='utf-8'))
         hp = meta.get('hyperparams') or {}
         s1 = hp.get('stage1_svdd_metrics') or {}
+        d10 = hp.get('d10_retrieval_metrics') or {}
         rows.append({
             'method': meta['method'],
             'dataset': meta['dataset'],
             'variant': meta['variant'],
+            'llm_model': hp.get('llm_model'),
             'split': meta['split'],
             'seed': int(meta['seed']),
             'git_commit': meta.get('git_commit'),
@@ -95,25 +108,35 @@ def load_all_runs(runs_dir: Path = RUNS_DIR) -> pd.DataFrame:
             'api_cost_usd': float(cost.get('api_cost_usd') or 0.0),
             'valid_json_rate': float(hp['valid_json_rate']) if hp.get('valid_json_rate') is not None else np.nan,
             'n_judged_templates': int(hp['n_judged_templates']) if hp.get('n_judged_templates') is not None else 0,
+            'search_space_reduction': float(d10['search_space_reduction']) if 'search_space_reduction' in d10 else np.nan,
+            'empty_retrieval_rate': float(d10['empty_retrieval_rate']) if 'empty_retrieval_rate' in d10 else np.nan,
+            'contextual_relevance_at_k': float(d10['contextual_relevance_at_k']) if 'contextual_relevance_at_k' in d10 else np.nan,
+            'diag_precision_at_k_tg': float(d10['diag_precision_at_k_tg']) if 'diag_precision_at_k_tg' in d10 else np.nan,
+            'diag_precision_at_k_flat': float(d10['diag_precision_at_k_flat']) if 'diag_precision_at_k_flat' in d10 else np.nan,
         })
-    df = pd.DataFrame(rows)
-    assert len(df) > 0, f"No official runs found in {runs_dir}"
-    return df
+    return pd.DataFrame(rows)
 
 
 def _fmt_ms(mean: float, std: float) -> str:
     return f"{mean:.4f} ± {std:.4f}"
 
 
+def _filter_main_5seed(df: pd.DataFrame) -> pd.DataFrame:
+    """Keep all 5-seed official configs (exclude 1-seed ND4 ablation variants from primary tables)."""
+    mask = ~((df['method'] == 'lograg_tg') & (~df['variant'].isin(PRIMARY_TG_VARIANTS)))
+    return df[mask].copy()
+
+
 def build_rq1_table(df: pd.DataFrame) -> Tuple[pd.DataFrame, str]:
-    te = df[df['split'] == 'test'].copy()
-    va = df[df['split'] == 'val'].groupby(['dataset', 'method', 'variant'])['f1'].mean().rename('val_f1_mean')
+    main_df = _filter_main_5seed(df)
+    te = main_df[main_df['split'] == 'test'].copy()
+    va = main_df[main_df['split'] == 'val'].groupby(['dataset', 'method', 'variant'])['f1'].mean().rename('val_f1_mean')
 
     records = []
     for (ds, m, v), g in te.groupby(['dataset', 'method', 'variant']):
         f1s = g['f1'].to_numpy()
         ci = st.bootstrap_ci(f1s, n_bootstrap=5000, confidence=0.95)
-        pr_eff = g['svdd_pr_auc'].mean() if m == 'lograg' else g['pr_auc'].mean()
+        pr_eff = g['svdd_pr_auc'].mean() if m in ('lograg', 'lograg_tg') else g['pr_auc'].mean()
         records.append({
             'dataset': ds, 'method': m, 'variant': v, 'n_seeds': len(g),
             'val_f1_mean': float(va.loc[(ds, m, v)]),
@@ -122,7 +145,7 @@ def build_rq1_table(df: pd.DataFrame) -> Tuple[pd.DataFrame, str]:
             'f1_mean': f1s.mean(), 'f1_std': f1s.std(ddof=1),
             'f1_ci95_lo': ci['ci_lower'], 'f1_ci95_hi': ci['ci_upper'],
             'pr_auc_mean': pr_eff,
-            'pr_auc_note': 'Stage-1 SVDD (D8)' if m == 'lograg' else 'Direct',
+            'pr_auc_note': 'Stage-1 SVDD (D8)' if m in ('lograg', 'lograg_tg') else 'Direct',
             'fpr_mean': g['fpr'].mean(),
             'tp_mean': g['tp'].mean(), 'fp_mean': g['fp'].mean(),
             'tn_mean': g['tn'].mean(), 'fn_mean': g['fn'].mean(),
@@ -131,13 +154,13 @@ def build_rq1_table(df: pd.DataFrame) -> Tuple[pd.DataFrame, str]:
     out = pd.DataFrame(records).sort_values(['dataset', 'f1_mean'], ascending=[False, False]).reset_index(drop=True)
 
     lines = [
-        "# Bảng RQ1: Hiệu năng phân loại chính thức 5 seeds trên HDFS_v1 và BGL",
+        "# Bảng RQ1: Hiệu năng phân loại chính thức 5 seeds trên HDFS_v1 và BGL (3 Baselines + LogRAG-TG ND4)",
         "",
         "| Dataset | Method | Variant | Val F1 | Test Precision | Test Recall | Test F1 (mean ± std) | 95% CI | PR-AUC | FPR | Paper Ref |",
         "|---|---|---|---:|---:|---:|---:|---|---:|---:|---|",
     ]
     for _, r in out.iterrows():
-        pr_s = f"{r['pr_auc_mean']:.4f}" + (" *(S1)*" if r['method'] == 'lograg' else "")
+        pr_s = f"{r['pr_auc_mean']:.4f}" + (" *(S1)*" if r['method'] in ('lograg', 'lograg_tg') else "")
         lines.append(
             f"| {r['dataset'].upper()} | {r['method']} | `{r['variant']}` | {r['val_f1_mean']:.4f} | "
             f"{_fmt_ms(r['precision_mean'], r['precision_std'])} | {_fmt_ms(r['recall_mean'], r['recall_std'])} | "
@@ -145,13 +168,14 @@ def build_rq1_table(df: pd.DataFrame) -> Tuple[pd.DataFrame, str]:
             f"{pr_s} | {r['fpr_mean']:.4f} | {r['paper_f1_ref']} |"
         )
     lines.append("")
-    lines.append("> *Ghi chú:* `*(S1)*` là PR-AUC của Stage-1 DeepSVDD theo Quyết định D8; `0.98*/0.95*/0.97*` ở LogFormer gốc bao gồm mô-đun Log-Attention không được công khai trong `LogFormer/model.py` (mục F1 trong `experiments/deviations_log.md`).")
+    lines.append("> *Ghi chú:* Nhánh API chính sử dụng `gpt-4.1-mini-2025-04-14` (xem thêm `table_llm_scale_sensitivity.md` để đối chiếu với `gpt-4o-mini-2024-07-18`). `*(S1)*` là PR-AUC của Stage-1 DeepSVDD theo Quyết định D8.")
     return out, "\n".join(lines) + "\n"
 
 
 def build_rq2_rq3_table(df: pd.DataFrame) -> Tuple[pd.DataFrame, str]:
-    te = df[df['split'] == 'test'].copy()
-    api_tot = df.groupby(['dataset', 'method', 'variant']).agg(
+    main_df = _filter_main_5seed(df)
+    te = main_df[main_df['split'] == 'test'].copy()
+    api_tot = main_df.groupby(['dataset', 'method', 'variant']).agg(
         total_api_calls=('api_calls', 'sum'),
         total_prompt_tokens=('api_prompt_tokens', 'sum'),
         total_comp_tokens=('api_completion_tokens', 'sum'),
@@ -179,7 +203,7 @@ def build_rq2_rq3_table(df: pd.DataFrame) -> Tuple[pd.DataFrame, str]:
     out = pd.DataFrame(records).sort_values(['dataset', 'f1_mean'], ascending=[False, False]).reset_index(drop=True)
 
     lines = [
-        "# Bảng RQ2 & RQ3: Hiệu năng tính toán, Tài nguyên & Chi phí API (5 seeds)",
+        "# Bảng RQ2 & RQ3: Hiệu năng tính toán, Tài nguyên & Chi phí API (5 seeds — Baselines + LogRAG-TG)",
         "",
         "| Dataset | Method | Variant | Test F1 | Train (s) | Infer (s) | Throughput (u/s) | Latency mean (ms) | Peak VRAM (MB) | Peak RAM (MB) | API Calls (val+test) | API Cost (USD) |",
         "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
@@ -193,7 +217,7 @@ def build_rq2_rq3_table(df: pd.DataFrame) -> Tuple[pd.DataFrame, str]:
             f"{r['total_api_calls_val_test']} | ${r['total_api_cost_usd']:.4f} |"
         )
     lines.append("")
-    lines.append("> *Ghi chú:* Độ trễ `Latency mean (ms)` của LightAD/LogFormer là độ trễ suy luận trên 1 đơn vị (block/cửa sổ, 10 warmup + 100 đo); của LogRAG là độ trễ trung bình mỗi lời gọi LLM trên 1 template mới (chưa tính cache hit tức thì). Tổng chi phí API cộng đủ cả `val + test` qua 5 seeds.")
+    lines.append("> *Ghi chú:* Độ trễ `Latency mean (ms)` của LightAD/LogFormer đo trên 1 đơn vị (10 warmup + 100 mẫu); của LogRAG/LogRAG-TG là độ trễ trung bình mỗi lời gọi LLM trên 1 template mới (chưa tính cache hit). Chi phí API cộng đủ cả `val + test` qua 5 seeds.")
     return out, "\n".join(lines) + "\n"
 
 
@@ -222,23 +246,35 @@ def _run_pair_group(te: pd.DataFrame, group_name: str, ds: str,
 
 
 def build_statistical_tables(df: pd.DataFrame) -> Tuple[pd.DataFrame, str, pd.DataFrame, str]:
-    te = df[df['split'] == 'test'].copy()
+    te = _filter_main_5seed(df)
+    te = te[te['split'] == 'test'].copy()
 
-    # Main 4-baseline families (6 pairwise comparisons per dataset -> Holm alpha starts at 0.00833)
-    hdfs_main = [('lightad', 'dt'), ('logformer', 'adapter'), ('lograg', 'gpt'), ('lograg', 'mistral')]
+    hdfs_main = [('lightad', 'dt'), ('logformer', 'adapter'), ('lograg', 'mistral'), ('lograg', 'gpt')]
     bgl_main = [('lightad', 'semantics_match'), ('logformer', 'adapter'), ('lograg', 'mistral'), ('lograg', 'gpt')]
-
     hdfs_pairs = [(hdfs_main[i], hdfs_main[j]) for i in range(len(hdfs_main)) for j in range(i + 1, len(hdfs_main))]
     bgl_pairs = [(bgl_main[i], bgl_main[j]) for i in range(len(bgl_main)) for j in range(i + 1, len(bgl_main))]
 
-    stat_dfs = [
+    nd4_bgl_pairs = [
+        (('lograg_tg', 'mistral'), ('lograg', 'mistral')),
+        (('lograg_tg', 'mistral'), ('logformer', 'scratch')),
+        (('lograg_tg', 'mistral'), ('logformer', 'adapter')),
+        (('lograg_tg', 'mistral'), ('lograg_tg', 'gpt')),
+        (('lograg_tg', 'gpt'), ('lograg', 'gpt')),
+    ]
+    nd4_hdfs_pairs = [
+        (('lograg_tg', 'gpt'), ('lograg', 'gpt')),
+        (('lograg_tg', 'mistral'), ('lograg', 'mistral')),
+        (('lograg_tg', 'gpt'), ('lograg_tg', 'mistral')),
+    ]
+
+    stat_all = pd.concat([
         _run_pair_group(te, 'HDFS Main 4 Baselines (6 pairs)', 'hdfs', hdfs_pairs),
         _run_pair_group(te, 'BGL Main 4 Baselines (6 pairs)', 'bgl', bgl_pairs),
-    ]
-    stat_all = pd.concat(stat_dfs, ignore_index=True)
+        _run_pair_group(te, 'ND4 LogRAG-TG vs Baselines (BGL)', 'bgl', nd4_bgl_pairs),
+        _run_pair_group(te, 'ND4 LogRAG-TG vs Baselines (HDFS)', 'hdfs', nd4_hdfs_pairs),
+    ], ignore_index=True)
 
-    # Focused ablation pairs
-    abl_dfs = [
+    abl_all = pd.concat([
         _run_pair_group(te, 'Parsing Ablation (BGL)', 'bgl', [
             (('lightad', 'semantics_match'), ('lightad', 'dt')),
             (('lightad', 'semantics_match'), ('lightad', 'slfn')),
@@ -252,16 +288,15 @@ def build_statistical_tables(df: pd.DataFrame) -> Tuple[pd.DataFrame, str, pd.Da
             (('logformer', 'scratch'), ('logformer', 'adapter')),
         ]),
         _run_pair_group(te, 'Stage-2 RAG Ablation (HDFS)', 'hdfs', [
-            (('lograg', 'gpt'), ('lograg', 'deepsvdd_only')),
             (('lograg', 'mistral'), ('lograg', 'deepsvdd_only')),
+            (('lograg', 'gpt'), ('lograg', 'deepsvdd_only')),
         ]),
         _run_pair_group(te, 'Stage-2 RAG Ablation (BGL)', 'bgl', [
             (('lograg', 'mistral'), ('lograg', 'deepsvdd_only')),
             (('lograg', 'gpt'), ('lograg', 'deepsvdd_only')),
             (('lograg', 'mistral'), ('lograg', 'gpt')),
         ]),
-    ]
-    abl_all = pd.concat(abl_dfs, ignore_index=True)
+    ], ignore_index=True)
 
     def _to_md(title: str, tdf: pd.DataFrame) -> str:
         lines = [
@@ -285,20 +320,109 @@ def build_statistical_tables(df: pd.DataFrame) -> Tuple[pd.DataFrame, str, pd.Da
     )
 
 
+def build_nd4_table(df: pd.DataFrame) -> Tuple[pd.DataFrame, str]:
+    tg_all = df[df['method'] == 'lograg_tg'].copy()
+    te = tg_all[tg_all['split'] == 'test'].copy()
+    va = tg_all[tg_all['split'] == 'val'].groupby(['dataset', 'variant'])['f1'].mean()
+    base_te = df[(df['method'] == 'lograg') & (df['split'] == 'test')].groupby(['dataset', 'variant'])['f1'].mean()
+    base_va = df[(df['method'] == 'lograg') & (df['split'] == 'val')].groupby(['dataset', 'variant'])['f1'].mean()
+
+    recs = []
+    for (ds, v), g in te.groupby(['dataset', 'variant']):
+        base_key = 'mistral' if v.startswith('mistral') else 'gpt'
+        bf_te = float(base_te.get((ds, base_key), np.nan))
+        bf_va = float(base_va.get((ds, base_key), np.nan))
+        recs.append({
+            'dataset': ds, 'variant': v, 'n_seeds': len(g),
+            'base_val_f1': bf_va, 'tg_val_f1': float(va.loc[(ds, v)]),
+            'base_test_f1': bf_te, 'tg_test_f1': g['f1'].mean(), 'tg_test_f1_std': g['f1'].std(ddof=1) if len(g) > 1 else 0.0,
+            'delta_test_f1': g['f1'].mean() - bf_te,
+            'test_p': g['precision'].mean(), 'test_r': g['recall'].mean(),
+            'search_space_reduction': g['search_space_reduction'].mean(),
+            'empty_retrieval_rate': g['empty_retrieval_rate'].mean(),
+            'contextual_relevance_at_k': g['contextual_relevance_at_k'].mean(),
+            'diag_precision_at_k_tg': g['diag_precision_at_k_tg'].mean(),
+            'diag_precision_at_k_flat': g['diag_precision_at_k_flat'].mean(),
+            'valid_json_rate': g['valid_json_rate'].mean(),
+            'peak_vram_mb': g['peak_vram_mb'].mean(),
+        })
+    out = pd.DataFrame(recs).sort_values(['dataset', 'n_seeds', 'tg_test_f1'], ascending=[True, False, False]).reset_index(drop=True)
+
+    lines = [
+        "# Bảng ND4: Đối chiếu LogRAG-TG vs. Baseline LogRAG & Chỉ số Truy xuất D10",
+        "",
+        "| Dataset | Variant (Seeds) | Base Val → TG Val | Base Test → **TG Test F1** | ΔTest F1 | Test P / R | Giảm KB | Empty % | CtxRel@5 | DiagP@5 (TG/Flat) | VRAM (MB) |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for _, r in out.iterrows():
+        std_s = f"±{r['tg_test_f1_std']:.4f}" if r['n_seeds'] > 1 else "(s=42)"
+        lines.append(
+            f"| {r['dataset'].upper()} | `{r['variant']}` ({r['n_seeds']}) | {r['base_val_f1']:.4f} → {r['tg_val_f1']:.4f} | "
+            f"{r['base_test_f1']:.4f} → **{r['tg_test_f1']:.4f}** {std_s} | **{r['delta_test_f1']:+.4f}** | "
+            f"{r['test_p']:.4f} / {r['test_r']:.4f} | {r['search_space_reduction']:.1%} | {r['empty_retrieval_rate']:.1%} | "
+            f"{r['contextual_relevance_at_k']:.4f} | {r['diag_precision_at_k_tg']:.3f} / {r['diag_precision_at_k_flat']:.3f} | "
+            f"{r['peak_vram_mb']:.0f} |"
+        )
+    return out, "\n".join(lines) + "\n"
+
+
+def build_llm_scale_table(df_main: pd.DataFrame) -> Tuple[pd.DataFrame, str]:
+    arch_dir = RUNS_DIR / 'archive_gpt4o_mini'
+    df_arch = _load_runs_from_root(arch_dir, skip_archive=False) if arch_dir.exists() else pd.DataFrame()
+    if len(df_arch) > 0:
+        df_arch = df_arch[df_arch['variant'] == 'gpt'].copy()
+        df_arch['backbone'] = 'gpt-4o-mini-2024-07-18'
+
+    cur = df_main[(df_main['method'].isin(['lograg', 'lograg_tg'])) & (df_main['variant'].isin(['gpt', 'mistral']))].copy()
+    cur['backbone'] = cur['variant'].map({'gpt': 'gpt-4.1-mini-2025-04-14', 'mistral': 'Mistral-7B-Instruct-v0.2 (4-bit)'})
+
+    comb = pd.concat([cur, df_arch], ignore_index=True)
+    te = comb[comb['split'] == 'test']
+    va = comb[comb['split'] == 'val'].groupby(['dataset', 'method', 'backbone'])['f1'].mean()
+    cost_sum = comb.groupby(['dataset', 'method', 'backbone'])['api_cost_usd'].sum()
+
+    recs = []
+    for (ds, m, bb), g in te.groupby(['dataset', 'method', 'backbone']):
+        recs.append({
+            'dataset': ds, 'method': m, 'backbone': bb,
+            'val_f1': float(va.loc[(ds, m, bb)]),
+            'test_p': g['precision'].mean(), 'test_r': g['recall'].mean(),
+            'test_f1': g['f1'].mean(), 'test_f1_std': g['f1'].std(ddof=1),
+            'valid_json_rate': g['valid_json_rate'].mean(),
+            'api_cost_usd_total': float(cost_sum.loc[(ds, m, bb)]),
+        })
+    out = pd.DataFrame(recs).sort_values(['dataset', 'method', 'test_f1'], ascending=[True, True, False]).reset_index(drop=True)
+
+    lines = [
+        "# Bảng Phụ lục RQ3: Độ nhạy theo LLM Backbone (Mistral-7B 4-bit vs. GPT-4.1-mini vs. GPT-4o-mini, 5 seeds)",
+        "",
+        "| Dataset | Method | LLM Backbone | Val F1 | Test P | Test R | Test F1 (mean ± std) | Valid JSON | Total Cost (val+test) |",
+        "|---|---|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for _, r in out.iterrows():
+        lines.append(
+            f"| {r['dataset'].upper()} | {r['method']} | `{r['backbone']}` | {r['val_f1']:.4f} | "
+            f"{r['test_p']:.4f} | {r['test_r']:.4f} | **{_fmt_ms(r['test_f1'], r['test_f1_std'])}** | "
+            f"{r['valid_json_rate']:.1%} | ${r['api_cost_usd_total']:.4f} |"
+        )
+    return out, "\n".join(lines) + "\n"
+
+
 def verify_audits() -> Dict[str, dict]:
     audits = {}
-    for ds in ('hdfs', 'bgl'):
-        p = RUNS_DIR / 'lograg' / f'lograg_kb_audit_{ds}.json'
-        assert p.is_file(), f"Missing D7 audit file: {p}"
-        a = json.load(open(p, encoding='utf-8'))
-        assert a.get('leakage_free') is True and a.get('test_line_id_overlap_with_kb') == 0
-        audits[ds] = a
+    for prefix, sub in [('lograg', 'lograg_kb_audit'), ('lograg_tg', 'lograg_tg_kb_audit')]:
+        for ds in ('hdfs', 'bgl'):
+            p = RUNS_DIR / prefix / f'{sub}_{ds}.json'
+            assert p.is_file(), f"Missing D7 audit file: {p}"
+            a = json.load(open(p, encoding='utf-8'))
+            assert a.get('leakage_free') is True and a.get('test_line_id_overlap_with_kb') == 0
+            audits[f'{prefix}_{ds}'] = a
     return audits
 
 
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    df = load_all_runs()
+    df = _load_runs_from_root(RUNS_DIR, skip_archive=True)
     audits = verify_audits()
 
     df.to_csv(OUT_DIR / 'all_runs_raw.csv', index=False)
@@ -317,11 +441,18 @@ def main() -> None:
     abl_df.to_csv(OUT_DIR / 'table_ablation_baselines.csv', index=False)
     (OUT_DIR / 'table_ablation_baselines.md').write_text(abl_md, encoding='utf-8')
 
-    print(f"✅ Aggregated {len(df)} split-seed records ({(df.split=='test').sum()} test runs, {(df.split=='val').sum()} val runs)")
-    print(f"✅ D7 audits verified (0 overlap): HDFS coverage={audits['hdfs']['test_template_coverage_in_kb']:.1%}, BGL coverage={audits['bgl']['test_template_coverage_in_kb']:.1%}")
-    print(f"✅ Saved 9 files to {OUT_DIR}/")
-    print("\n--- Statistical Tests (Main 4 Baselines) ---")
-    print(stat_df[['dataset', 'config_a', 'config_b', 'delta_f1', 'p_raw', 'holm_alpha', 'significant_holm_05', 'a12', 'effect_size']].round(4).to_string(index=False))
+    nd4_df, nd4_md = build_nd4_table(df)
+    nd4_df.to_csv(OUT_DIR / 'table_nd4_lograg_tg.csv', index=False)
+    (OUT_DIR / 'table_nd4_lograg_tg.md').write_text(nd4_md, encoding='utf-8')
+
+    llm_df, llm_md = build_llm_scale_table(df)
+    llm_df.to_csv(OUT_DIR / 'table_llm_scale_sensitivity.csv', index=False)
+    (OUT_DIR / 'table_llm_scale_sensitivity.md').write_text(llm_md, encoding='utf-8')
+
+    n_main_test = (_filter_main_5seed(df)['split'] == 'test').sum()
+    print(f"✅ Aggregated {len(df)} split-seed records ({n_main_test} main 5-seed test runs + 3 BGL ND4 ablations)")
+    print(f"✅ Verified {len(audits)}/4 D7 leakage audits (all overlap == 0)")
+    print(f"✅ Saved 13 table files to {OUT_DIR}/")
 
 
 if __name__ == '__main__':
