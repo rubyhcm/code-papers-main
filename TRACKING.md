@@ -22,7 +22,7 @@
 | **GVHD** | [Tên GVHD] |
 | **Thời gian** | 01/2027 – 06/2027 (6 tháng) |
 | **Trạng thái** | 🟡 Đang thực hiện (In Progress) |
-| **Tiến độ tổng** | Tháng 1–2: 26/26 (100%) ✅ · Tháng 3: 4/12 (33%) — **LogRAG hoàn tất 100% (30/30 runs: DeepSVDD + GPT + Mistral trên HDFS & BGL)** |
+| **Tiến độ tổng** | Tháng 1–2: 26/26 (100%) ✅ · Tháng 3: 7/12 (58%) — **ĐỦ 100% 3 BASELINE CHÍNH THỨC 5 SEEDS (85/85 runs = 170 thư mục trong `runs/`)!** |
 
 ### Phạm vi nghiên cứu
 
@@ -86,19 +86,41 @@
 ### Tháng 3 (03/2027): Unified Splits + Tái lập 3 Baseline
 
 **Trạng thái:** 🟡 ĐÃ BẮT ĐẦU (Đang chạy chính thức 5 seeds trên Kaggle)  
-**Tiến độ:** 4/12 tasks hoàn thành (33.3%)  
+**Tiến độ:** 7/12 tasks hoàn thành (58.3%)  
 **Deliverables chính:**
 - [x] ~~Unified splits cố định (`hdfs_split.npz`, `bgl_split.npz` + `BGL.log_structured.parquet` trên Kaggle)~~ ✅ 2026-12-18
+- [x] ~~LightAD chính thức 5 seeds trên HDFS & BGL (35 runs: `knn`/`dt`/`slfn` + `semantics_match` BGL)~~ ✅ 2026-12-18 (`runs/lightad/` 70/70 thư mục, HDFS `dt` **0.9996±0.0001**, BGL `semantics_match` **0.9665±0.0000** vs Drain `dt` **0.5075±0.0050**)
+- [x] ~~LogFormer chính thức 5 seeds trên HDFS & BGL (20 runs: `adapter` + `scratch`)~~ ✅ 2026-12-19 (`runs/logformer/` 40/40 thư mục, HDFS `adapter`/`scratch` **0.8984 / 0.9033**, BGL `adapter`/`scratch` **0.8270 / 0.8825**, VRAM 1.4–1.5 GB)
 - [x] ~~LogRAG-GPT (`gpt-4o-mini-2024-07-18`) + `deepsvdd_only` chính thức 5 seeds trên HDFS & BGL (20 runs)~~ ✅ 2026-12-18 (`a-new-lograg.log`, `runs/lograg/`, D7 0 rò rỉ, tổng \$0.0550)
 - [x] ~~LogRAG-Mistral (`Mistral-7B-Instruct-v0.2` 4-bit) chính thức 5 seeds trên HDFS & BGL (10 runs)~~ ✅ 2026-12-18 (`runs/lograg/`, BGL **F1=0.8260±0.0000**, HDFS **F1=0.3294±0.0000**, VRAM 2.4–2.6 GB, \$0 API)
 - [x] ~~RAG KB + metadata retrieval + audit rò rỉ D7 tự động (`lograg_kb_audit_{hdfs,bgl}.json`)~~ ✅ 2026-12-18
-- [ ] LightAD chính thức 5 seeds trên HDFS & BGL (`01_baseline_lightad_v7.ipynb`, `SMOKE = False`) ⬜ NEXT
-- [ ] LogFormer chính thức 5 seeds trên HDFS & BGL (`02_baseline_logformer.ipynb`, `SMOKE = False`) ⬜ NEXT
-- [ ] Tải & gộp toàn bộ artifacts từ Kaggle về `runs/` (đã xong `runs/lograg/` 60/60 thư mục)
-- [ ] Ablation tiền xử lý (Drain vs `semantics_match`, `adapter` vs `scratch`, `deepsvdd_only` vs RAG)
-- [ ] Reproduction Report (`experiments/reproduction_report.md`) & tag `freeze-v1`
+- [x] ~~Tải & gộp toàn bộ artifacts từ Kaggle về `runs/` (170/170 thư mục: `lightad` 70 + `logformer` 40 + `lograg` 60)~~ ✅ 2026-12-19
+- [ ] Ablation tiền xử lý & kiểm định thống kê 3 baseline (`Mann-Whitney U + Holm + A12`) ⬜ NEXT
+- [ ] Reproduction Report (`experiments/reproduction_report.md`) & tag `freeze-v1` ⬜ NEXT
 
 **Gate:** Đủ runs chính thức 5 seeds cho 3 baseline (HDFS + BGL); 0 rò rỉ; tag `freeze-v1`
+
+---
+
+### 2026-12-19 (THÁNG 3 — HOÀN TẤT 100% 3 BASELINE CHÍNH THỨC ✅) — LogFormer chính thức 5 seeds hoàn tất 20/20 runs (HDFS + BGL)
+
+- **Archive:** `logformer_runs_full_20261218_154016.zip` đã giải nén sạch vào `runs/logformer/` (**40/40** thư mục val+test đủ 4 file chuẩn `io_contract.py`, **0** thiếu).
+- **Tổng hợp artifacts đã có trong `runs/`:** **85 runs chính thức (170 thư mục val+test)** — `runs/lightad/` (70) + `runs/logformer/` (40) + `runs/lograg/` (60).
+- **Kết quả chính thức 5 seeds LogFormer (`distilbert-base-nli-mean-tokens`, 4-layer Transformer, `BATCH_SIZE=256`, `window_size=20`):**
+  - **HDFS `adapter` (`BGL→HDFS`, 2.87% params):** P=0.9821, R=0.8278, **F1=0.8984 ± 0.0018**, PR-AUC=**0.9128**, FPR=0.0005, latency **2.81 ms**, VRAM **1.51 GB**.
+  - **HDFS `scratch` (100% params):** P=0.9904, R=0.8303, **F1=0.9033 ± 0.0011**, PR-AUC=**0.9159**, FPR=0.0002, latency **1.99 ms**, VRAM **1.41 GB** (cắt cụt `window_size=20` + thiếu `Log-Attention` F1 giới hạn Recall ~0.83; `adapter` giữ được 99.5% F1 của `scratch` với chỉ 2.87% tham số!).
+  - **BGL `adapter` (`HDFS→BGL`, 2.87% params):** P=0.9176, R=0.7530, **F1=0.8270 ± 0.0247**, PR-AUC=**0.8739**, FPR=0.0046, latency **2.82 ms**, VRAM **1.41 GB**.
+  - **BGL `scratch` (100% params):** P=0.9369, R=0.8344, **F1=0.8825 ± 0.0109**, PR-AUC=**0.9240**, FPR=0.0038, train **163s**, latency **1.95 ms**, VRAM **1.41 GB** — vượt Drain count-vector LightAD (`0.5075`) tới **+0.3750 F1** nhờ nhúng ngữ nghĩa Sentence-BERT chống template drift; ngược lại `adapter` từ HDFS (29 templates) sang BGL (1,820 templates) giảm `-0.0555` F1 do chênh lệch miền (negative transfer).
+
+---
+
+### 2026-12-18 (THÁNG 3 — HOÀN TẤT 100% LIGHTAD ✅) — LightAD chính thức 5 seeds hoàn tất 35/35 runs (HDFS + BGL)
+
+- **Archive:** `lightad_runs_full_20261218_072122.zip` đã giải nén sạch vào `runs/lightad/` (**70/70** thư mục val+test đủ 4 file chuẩn `io_contract.py`, **0** thiếu).
+- **Kết quả chính thức 5 seeds (`[42, 123, 456, 789, 2024]`):**
+  - **HDFS:** `dt` (D2 chọn theo `val_f1=0.9982`) **F1 = 0.9996 ± 0.0001** (P=0.9994, R=0.9999, PR-AUC=0.9999, train 1.17s, infer 0.58s, latency 0.30 ms); `knn` **0.9991 ± 0.0000**; `slfn` **0.9957 ± 0.0034** — khớp bài báo gốc Yu et al. (ICSE'24 Table 2: `0.9990 / 0.9988 / 0.9962`) đến chữ số thập phân thứ 4!
+  - **BGL (Drain count-vector):** `dt` **F1 = 0.5075 ± 0.0050** (PR-AUC=0.3744); `slfn` **0.4930 ± 0.0147** (PR-AUC=0.4577); `knn` **0.4430 ± 0.0000**.
+  - **BGL (`semantics_match`, không Drain):** **P = 0.9661, R = 0.9668, F1 = 0.9665 ± 0.0000, PR-AUC = 0.9862, FPR = 0.0023** (train 0.044s, infer 0.237s, latency 0.034 ms, RAM 1.26 GB) — tăng **+0.4590 F1** so với Drain count-vector `dt` trên cùng unified split 70/15/15 (bài báo gốc: `0.9802`).
 
 ---
 

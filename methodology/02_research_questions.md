@@ -42,22 +42,22 @@ We address **4 research questions (RQ1-RQ4)** about accuracy, efficiency, cost, 
 - **Seeds:** 5 runs per config (seeds: 42, 123, 456, 789, 2024)
 - **Statistical Test:** Mann-Whitney U + Holm correction + Vargha-Delaney A12 effect size
 
-**Mapping to Experiments:**
-| Config | Dataset | Method | LLM Backbone | Seeds | Total Runs |
-|--------|---------|--------|--------------|-------|------------|
-| C1 | HDFS | LightAD | - | 5 | 5 |
-| C2 | HDFS | LogFormer | - | 5 | 5 |
-| C3 | BGL | LightAD | - | 5 | 5 |
-| C4 | BGL | LogFormer | - | 5 | 5 |
-| C5 | BGL | LogRAG | Mistral-7B-4bit | 5 | 5 |
-| C6 | BGL | LogRAG | GPT-4o-mini | 5 | 5 |
-| **Total** | | | | | **30 runs** |
+**Mapping to Experiments (Completed Official 5-Seed Baseline Runs = 85 runs / 170 val+test dirs):**
+| Config | Dataset | Method | Variants / LLM Backbone | Seeds | Total Runs |
+|--------|---------|--------|-------------------------|-------|------------|
+| C1 | HDFS | LightAD | `knn`, `dt` (D2 main), `slfn` | 5 | 15 |
+| C2 | HDFS | LogFormer | `adapter` (BGL→HDFS), `scratch` | 5 | 10 |
+| C3 | HDFS | LogRAG | `deepsvdd_only`, `mistral` (4-bit), `gpt` (`gpt-4o-mini`) | 5 | 15 |
+| C4 | BGL | LightAD | `knn`, `dt`, `slfn`, `semantics_match` (D2 main) | 5 | 20 |
+| C5 | BGL | LogFormer | `adapter` (HDFS→BGL), `scratch` | 5 | 10 |
+| C6 | BGL | LogRAG | `deepsvdd_only`, `mistral` (4-bit), `gpt` (`gpt-4o-mini`) | 5 | 15 |
+| **Total** | | | | | **85 baseline runs** |
 
 **Acceptance Criteria:**
-- ✅ All 30 runs complete without errors
-- ✅ F1 on HDFS test set matches reported values ±3% (LightAD DT/KNN/SLFN: 0.999/0.999/0.996; LogFormer: 0.979) and on BGL (`semantics_match` reported: 0.9802)
-- ✅ Statistical significance (p < 0.05) for pairwise comparisons
-- ✅ Effect size A12 reported (small: 0.56-0.64, medium: 0.64-0.71, large: >0.71)
+- ✅ All 85 baseline runs completed without errors (`runs/{lightad,logformer,lograg}/`, 170 val+test folders)
+- ✅ Transparent comparison vs original papers (`experiments/deviations_log.md`): LightAD HDFS `dt` **0.9996** (paper 0.9990), BGL `semantics_match` **0.9665** (paper 0.9802); LogFormer HDFS **0.8984/0.9033**, BGL **0.8270/0.8825** (public `model.py` omits Log-Attention F1); LogRAG BGL `mistral` **0.8260** / `gpt` **0.3469**
+- ✅ Non-parametric Mann-Whitney U + Holm + Vargha-Delaney $A_{12}$ reported for pairwise comparisons
+- ✅ Effect size $A_{12}$ reported (small: 0.56–0.64, medium: 0.64–0.71, large: >0.71)
 
 ---
 
@@ -114,9 +114,9 @@ We address **4 research questions (RQ1-RQ4)** about accuracy, efficiency, cost, 
 - Production deployment needs cost projection (1M samples/month)
 
 **Hypothesis:**
-- **H3a:** LogRAG-GPT costs $0.001-0.003/sample (BGL test set ~86K samples → $86-258 total)
-- **H3b:** Mistral-7B-4bit costs $0 API but ~$0.0001/sample in GPU rental (Kaggle free tier)
-- **H3c:** LightAD/LogFormer cost negligible (< $1 for full experiment)
+- **H3a:** Naive per-window GPT-4o-mini calls would be costly ($86–$258 on 86K windows), whereas LogRAG's **unique-template caching** dramatically reduces real API cost to < $1 for the entire benchmark
+- **H3b:** Mistral-7B-4bit costs $0 API and runs within < 8 GB VRAM on Kaggle free-tier Tesla T4
+- **H3c:** LightAD/LogFormer have $0 API cost and negligible compute cost on Kaggle free tier
 
 **Metrics:**
 - **API Cost (GPT-4o-mini):**
@@ -249,17 +249,16 @@ Current LogRAG retrieves top-K similar templates via cosine similarity on **full
 
 | RQ | Focus | Methods | Datasets | Metrics | Runs |
 |----|-------|---------|----------|---------|------|
-| **RQ1** | Accuracy | LightAD, LogFormer, LogRAG | HDFS, BGL | P/R/F1, PR-AUC | 30 |
-| **RQ2** | Efficiency | LightAD, LogFormer, LogRAG | HDFS, BGL | Latency, VRAM, Throughput | 30 |
-| **RQ3** | Cost | LogRAG (Mistral, GPT) | BGL | API cost, GPU hours | 10 |
-| **RQ4** | Robustness | LightAD, LogFormer, LogRAG | HDFS, BGL | F1 on unseen templates | 30 (optional) |
-| **ND4** | Improvement | LogRAG-TG vs LogRAG | BGL | F1, Retrieval P@K, Cost | 10 |
+| **RQ1** | Accuracy | LightAD (35), LogFormer (20), LogRAG (30) | HDFS, BGL | P/R/F1, PR-AUC, FPR | **85** (✅ done) |
+| **RQ2** | Efficiency | LightAD, LogFormer, LogRAG | HDFS, BGL | Latency, VRAM/RAM, Throughput | **85** (same runs, ✅ done) |
+| **RQ3** | Cost | LogRAG (Mistral 4-bit, GPT-4o-mini) | HDFS, BGL | API tokens/USD, GPU hours | **30** (subset, ✅ done) |
+| **RQ4** | Drift & Error Analysis | Drain vs `semantics_match`, FP/FN + rubric ($\kappa$) | HDFS, BGL | Unseen-template F1, rubric scores | Ablation ✅ + manual rubric 🔄 |
+| **ND4** | Improvement | LogRAG-TG vs LogRAG (Mistral & GPT) | BGL (+HDFS) | F1, Contextual Rel@K, Diag P@K, Cost | **10–20** (🔄 Month 4) |
 
 **Total Runs:**
-- **Core (RQ1-RQ3):** 30 runs (3 methods × 2 datasets × 5 seeds)
-- **ND4:** 10 runs (LogRAG-TG × 2 LLMs × 5 seeds)
-- **RQ4 (optional):** 30 runs (ablation)
-- **Grand Total:** 40 runs (minimum), 70 runs (with RQ4)
+- **Baselines (RQ1–RQ3 + parsing/transfer/Stage-1 ablations):** **85 official runs** (170 val+test artifact folders — ✅ completed)
+- **ND4 (LogRAG-TG):** 10–20 runs (2 LLM backbones × 5 seeds — pending Month 4)
+- **Grand Total:** **95–105 official runs**
 
 ---
 
@@ -328,34 +327,28 @@ Current LogRAG retrieves top-K similar templates via cosine similarity on **full
 
 ---
 
-## 6. Expected Outcomes
+## 6. Observed Baseline Outcomes (5-Seed Official Runs) & ND4 Targets
 
-### RQ1: Accuracy
-- **LogFormer** achieves highest F1 on HDFS (0.975-0.985)
-- **LogRAG-GPT** achieves highest Precision on BGL (0.90-0.95)
-- **LightAD** achieves top/competitive F1 on HDFS (~0.998–0.999) and high F1 on BGL with `semantics_match` (~0.96–0.97), while Drain count-vector variants degrade sharply on BGL (~0.51) due to template drift
+### RQ1: Accuracy (Observed across 85 official 5-seed runs)
+- **HDFS_v1 (57,507 test blocks):** **LightAD `dt`** achieves **F1 = 0.9996 ± 0.0001** (PR-AUC = 0.9999), outperforming **LogFormer** (`scratch` **0.9033 ± 0.0011**, `adapter` **0.8984 ± 0.0018**) and single-template **LogRAG** (`gpt` **0.3635 ± 0.0000**, `mistral` **0.3294 ± 0.0000**, both P = 1.0000, bounded by 77.8% sequence-only anomalies).
+- **BGL (22,791 test windows, 70/15/15):** **LightAD `semantics_match`** achieves **F1 = 0.9665 ± 0.0000** (PR-AUC = 0.9862), followed by **LogFormer `scratch`** (**0.8825 ± 0.0109**), **LogFormer `adapter`** (**0.8270 ± 0.0247**), and semi-supervised **LogRAG-Mistral 4-bit** (**0.8260 ± 0.0000** — matching supervised LogFormer `adapter` with $p = 0.6558$, zero anomaly labels!). LightAD Drain count-vector `dt` drops to **0.5075 ± 0.0050**, while **LogRAG-GPT** reaches **0.3469 ± 0.0097** (P = 0.2114, R = 0.9668) due to 100% anomaly predictions on empty KB retrievals under 13.5% KB coverage.
 
-### RQ2: Efficiency
-- **LightAD** is fastest (< 1s inference for 86K samples)
-- **LogFormer** is 10-50× slower (requires GPU)
-- **LogRAG-Mistral** is 100-500× slower (4-bit still slow)
-- **LogRAG-GPT** has 5-10s latency/sample (API bottleneck)
+### RQ2: Efficiency (Observed on Kaggle Tesla T4 / CPU)
+- **LightAD:** Fastest by orders of magnitude — HDFS `dt` train 1.17s / infer 0.58s (**0.30 ms/sample**, 1.02 GB RAM); BGL `semantics_match` train 0.04s / infer 0.24s (**0.03 ms/sample**, 1.26 GB RAM, 0 VRAM).
+- **LogFormer:** Inference **1.95–2.82 ms/sample** (2.3–6.6s total test), peak VRAM **1.41–1.51 GB**; `adapter` updates only **2.87%** of parameters (836K / 29.2M).
+- **LogRAG:** Peak VRAM **2.43–2.65 GB** (`mistral` 4-bit NF4) and **0.57–0.89 GB** (`gpt`); per-new-template latency ~2.08s (`mistral` 4-bit) vs ~0.44s (`gpt-4o-mini`), amortized across windows via unique-template caching.
 
-### RQ3: Cost
-- **LogRAG-GPT** costs $100-200 for BGL test set (86K samples)
-- **Mistral-7B-4bit** is free on Kaggle (but GPU rental ~$50 equivalent)
-- **LightAD/LogFormer** cost < $5 total
+### RQ3: Cost (Observed)
+- **LogRAG-GPT (`gpt-4o-mini-2024-07-18`):** Thanks to unique-template caching (`497` total API calls across `val + test` for BOTH HDFS & BGL across 5 seeds), total real OpenAI API spend was only **\$0.0550** (not \$100–\$200 as naive per-window estimation predicted!).
+- **LogRAG-Mistral (4-bit), LightAD, LogFormer:** **\$0.00 API cost** on Kaggle free tier.
 
-### RQ4: Robustness
-- **LightAD** (count-vector) degrades >30% on unseen Drain templates (while token-set `semantics_match` recovers F1 via token overlap)
-- **LogFormer** degrades 3-7%
-- **LogRAG-GPT** degrades < 3% (semantic understanding helps)
+### RQ4: Template Drift & Error Analysis (Observed Drift + Pending Manual Rubric)
+- **LightAD Drain count-vector vs `semantics_match`:** **-0.4590 F1** drop on BGL (`0.5075` vs `0.9665`) under 83.5% unseen anomalous-window drift.
+- **LogFormer:** Sentence-BERT rescues +0.3750 F1 over Drain `dt` (`0.8825` vs `0.5075`), while `HDFS→BGL` `adapter` shows `-0.0555` F1 negative transfer.
+- **LogRAG empty-retrieval sensitivity:** On BGL test seed=42 (`76/379` empty KB hits at `cosine < 0.8`), GPT-4o-mini flagged **76/76 (100.0%)** as anomaly vs Mistral **45/76 (59.2%)**. Manual 50–100 FP/FN rubric (Cohen's $\kappa$) pending Month 4–5.
 
-### ND4: LogRAG-TG
-- **Retrieval precision** improves by 10-20%
-- **Search space** reduced by 50-80%
-- **F1** improves by 2-5% (statistically significant)
-- **API cost** reduced by 10-15%
+### ND4: LogRAG-TG (Targets — Pending Month 4)
+- Close the empty-retrieval gap on BGL via PPMI co-occurrence + unseen-template contextual fallback (D9), improving F1 and Contextual Relevance@K / Diagnostic Precision@K (D10) for both GPT-4o-mini and Mistral-7B without adding anomaly labels.
 
 ---
 

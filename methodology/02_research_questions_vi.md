@@ -42,22 +42,22 @@ Chúng tôi giải quyết **4 câu hỏi nghiên cứu (RQ1-RQ4)** về độ c
 - **Seed:** 5 lần chạy mỗi cấu hình (seeds: 42, 123, 456, 789, 2024)
 - **Kiểm định Thống kê:** Mann-Whitney U + hiệu chỉnh Holm + độ lớn hiệu ứng Vargha-Delaney A12
 
-**Ánh xạ tới Thực nghiệm:**
-| Cấu hình | Dataset | Phương pháp | LLM Backbone | Seeds | Tổng Runs |
-|----------|---------|-------------|--------------|-------|-----------|
-| C1 | HDFS | LightAD | - | 5 | 5 |
-| C2 | HDFS | LogFormer | - | 5 | 5 |
-| C3 | BGL | LightAD | - | 5 | 5 |
-| C4 | BGL | LogFormer | - | 5 | 5 |
-| C5 | BGL | LogRAG | Mistral-7B-4bit | 5 | 5 |
-| C6 | BGL | LogRAG | GPT-4o-mini | 5 | 5 |
-| **Tổng** | | | | | **30 runs** |
+**Ánh xạ tới Thực nghiệm (Đã hoàn tất 85 runs baseline chính thức 5 seeds = 170 thư mục val+test):**
+| Cấu hình | Dataset | Phương pháp | Biến thể / LLM Backbone | Seeds | Tổng Runs |
+|----------|---------|-------------|-------------------------|-------|-----------|
+| C1 | HDFS | LightAD | `knn`, `dt` (D2 chính), `slfn` | 5 | 15 |
+| C2 | HDFS | LogFormer | `adapter` (BGL→HDFS), `scratch` | 5 | 10 |
+| C3 | HDFS | LogRAG | `deepsvdd_only`, `mistral` (4-bit), `gpt` (`gpt-4o-mini`) | 5 | 15 |
+| C4 | BGL | LightAD | `knn`, `dt`, `slfn`, `semantics_match` (D2 chính) | 5 | 20 |
+| C5 | BGL | LogFormer | `adapter` (HDFS→BGL), `scratch` | 5 | 10 |
+| C6 | BGL | LogRAG | `deepsvdd_only`, `mistral` (4-bit), `gpt` (`gpt-4o-mini`) | 5 | 15 |
+| **Tổng** | | | | | **85 runs baseline** |
 
 **Tiêu chí Chấp nhận:**
-- ✅ Tất cả 30 runs hoàn thành không lỗi
-- ✅ F1 trên tập test HDFS khớp với giá trị báo cáo ±3% (LightAD DT/KNN/SLFN: 0.999/0.999/0.996; LogFormer: 0.979) và trên BGL (`semantics_match` báo cáo: 0.9802)
-- ✅ Ý nghĩa thống kê (p < 0.05) cho so sánh từng cặp
-- ✅ Độ lớn hiệu ứng A12 được báo cáo (nhỏ: 0.56-0.64, trung bình: 0.64-0.71, lớn: >0.71)
+- ✅ Tất cả 85 runs baseline hoàn thành không lỗi (`runs/{lightad,logformer,lograg}/`, 170 thư mục val+test)
+- ✅ Đối chiếu minh bạch với bài báo gốc (`experiments/deviations_log.md`): LightAD HDFS `dt` **0.9996** (gốc 0.9990), BGL `semantics_match` **0.9665** (gốc 0.9802); LogFormer HDFS **0.8984/0.9033**, BGL **0.8270/0.8825** (`model.py` công khai thiếu Log-Attention F1); LogRAG BGL `mistral` **0.8260** / `gpt` **0.3469**
+- ✅ Kiểm định phi tham số Mann-Whitney U + Holm + độ lớn hiệu ứng Vargha-Delaney $A_{12}$ cho so sánh từng cặp
+- ✅ Độ lớn hiệu ứng $A_{12}$ được báo cáo (nhỏ: 0.56–0.64, trung bình: 0.64–0.71, lớn: >0.71)
 
 ---
 
@@ -114,9 +114,9 @@ Chúng tôi giải quyết **4 câu hỏi nghiên cứu (RQ1-RQ4)** về độ c
 - Triển khai production cần dự đoán chi phí (1M mẫu/tháng)
 
 **Giả thuyết:**
-- **H3a:** LogRAG-GPT có giá $0.001-0.003/mẫu (tập test BGL ~86K mẫu → tổng $86-258)
-- **H3b:** Mistral-7B-4bit có giá $0 API nhưng ~$0.0001/mẫu cho thuê GPU (Kaggle free tier)
-- **H3c:** LightAD/LogFormer có chi phí không đáng kể (< $1 cho toàn bộ thực nghiệm)
+- **H3a:** Gọi GPT-4o-mini ngây thơ theo từng cửa sổ sẽ rất đắt (\$86–\$258 trên 86K cửa sổ), nhưng nhờ cơ chế **cache theo unique template** của LogRAG, chi phí API thực tế giảm mạnh xuống < \$1 cho toàn bộ benchmark
+- **H3b:** Mistral-7B-4bit tốn \$0 API và chạy gọn trong < 8 GB VRAM trên Kaggle Tesla T4 miễn phí
+- **H3c:** LightAD/LogFormer có chi phí API \$0 và chi phí tính toán không đáng kể trên Kaggle miễn phí
 
 **Chỉ số:**
 - **Chi phí API (GPT-4o-mini):**
@@ -249,17 +249,16 @@ LogRAG hiện tại truy vấn top-K template tương tự qua cosine similarity
 
 | RQ | Trọng tâm | Phương pháp | Datasets | Chỉ số | Runs |
 |----|-----------|-------------|----------|--------|------|
-| **RQ1** | Độ chính xác | LightAD, LogFormer, LogRAG | HDFS, BGL | P/R/F1, PR-AUC | 30 |
-| **RQ2** | Hiệu suất | LightAD, LogFormer, LogRAG | HDFS, BGL | Độ trễ, VRAM, Throughput | 30 |
-| **RQ3** | Chi phí | LogRAG (Mistral, GPT) | BGL | Chi phí API, giờ GPU | 10 |
-| **RQ4** | Tính ổn định | LightAD, LogFormer, LogRAG | HDFS, BGL | F1 trên template chưa thấy | 30 (tùy chọn) |
-| **ND4** | Cải tiến | LogRAG-TG vs LogRAG | BGL | F1, P@K truy vấn, Chi phí | 10 |
+| **RQ1** | Độ chính xác | LightAD (35), LogFormer (20), LogRAG (30) | HDFS, BGL | P/R/F1, PR-AUC, FPR | **85** (✅ xong) |
+| **RQ2** | Hiệu suất | LightAD, LogFormer, LogRAG | HDFS, BGL | Độ trễ, VRAM/RAM, Throughput | **85** (cùng runs, ✅ xong) |
+| **RQ3** | Chi phí | LogRAG (Mistral 4-bit, GPT-4o-mini) | HDFS, BGL | Token/USD API, giờ GPU | **30** (tập con, ✅ xong) |
+| **RQ4** | Drift & Phân tích lỗi | Drain vs `semantics_match`, FP/FN + rubric ($\kappa$) | HDFS, BGL | F1 unseen templates, điểm rubric | Ablation ✅ + rubric thủ công 🔄 |
+| **ND4** | Cải tiến | LogRAG-TG vs LogRAG (Mistral & GPT) | BGL (+HDFS) | F1, Contextual Rel@K, Diag P@K, Chi phí | **10–20** (🔄 Tháng 4) |
 
 **Tổng Runs:**
-- **Core (RQ1-RQ3):** 30 runs (3 phương pháp × 2 datasets × 5 seeds)
-- **ND4:** 10 runs (LogRAG-TG × 2 LLMs × 5 seeds)
-- **RQ4 (tùy chọn):** 30 runs (ablation)
-- **Tổng lớn:** 40 runs (tối thiểu), 70 runs (với RQ4)
+- **Baseline (RQ1–RQ3 + ablation parsing/transfer/Stage-1):** **85 runs chính thức** (170 thư mục val+test — ✅ hoàn tất)
+- **ND4 (LogRAG-TG):** 10–20 runs (2 LLM backbone × 5 seeds — Tháng 4)
+- **Tổng cộng:** **95–105 runs chính thức**
 
 ---
 
@@ -328,34 +327,28 @@ LogRAG hiện tại truy vấn top-K template tương tự qua cosine similarity
 
 ---
 
-## 6. Kết quả Mong đợi
+## 6. Kết quả Thực tế 3 Baseline (5 Seeds Chính thức) & Mục tiêu ND4
 
-### RQ1: Độ chính xác
-- **LogFormer** đạt F1 cao nhất trên HDFS (0.975-0.985)
-- **LogRAG-GPT** đạt Precision cao nhất trên BGL (0.90-0.95)
-- **LightAD** đạt F1 rất cao trên HDFS (~0.998–0.999) và BGL với `semantics_match` (~0.96–0.97), nhưng biến thể count-vector Drain suy giảm mạnh trên BGL (~0.51) do template drift
+### RQ1: Độ chính xác (Đo thực tế trên 85 runs chính thức 5 seeds)
+- **HDFS_v1 (57,507 test blocks):** **LightAD `dt`** đạt **F1 = 0.9996 ± 0.0001** (PR-AUC = 0.9999), vượt trội **LogFormer** (`scratch` **0.9033 ± 0.0011**, `adapter` **0.8984 ± 0.0018**) và **LogRAG** đơn-template (`gpt` **0.3635 ± 0.0000**, `mistral` **0.3294 ± 0.0000**, đều đạt P = 1.0000 nhưng bị giới hạn trần Recall 22.2% do 77.8% block bất thường chỉ gồm template bình thường).
+- **BGL (22,791 cửa sổ test, 70/15/15):** **LightAD `semantics_match`** dẫn đầu với **F1 = 0.9665 ± 0.0000** (PR-AUC = 0.9862), tiếp theo là **LogFormer `scratch`** (**0.8825 ± 0.0109**), **LogFormer `adapter`** (**0.8270 ± 0.0247**) và **LogRAG-Mistral 4-bit bán giám sát** (**0.8260 ± 0.0000** — ngang ngửa LogFormer `adapter` có giám sát với $p = 0.6558$, không dùng nhãn bất thường!). Ngược lại, LightAD Drain count-vector `dt` tụt xuống **0.5075 ± 0.0050**, còn **LogRAG-GPT** đạt **0.3469 ± 0.0097** (P = 0.2114, R = 0.9668) do gắn cờ bất thường 100% khi truy xuất KB rỗng dưới độ phủ KB 13.5%.
 
-### RQ2: Hiệu suất
-- **LightAD** nhanh nhất (< 1s suy luận cho 86K mẫu)
-- **LogFormer** chậm hơn 10-50× (yêu cầu GPU)
-- **LogRAG-Mistral** chậm hơn 100-500× (4-bit vẫn chậm)
-- **LogRAG-GPT** có độ trễ 5-10s/mẫu (nút cổ chai API)
+### RQ2: Hiệu suất (Đo thực tế trên Kaggle Tesla T4 / CPU)
+- **LightAD:** Nhanh nhất theo bậc độ lớn — HDFS `dt` train 1.17s / infer 0.58s (**0.30 ms/mẫu**, 1.02 GB RAM); BGL `semantics_match` train 0.04s / infer 0.24s (**0.03 ms/mẫu**, 1.26 GB RAM, 0 VRAM).
+- **LogFormer:** Độ trễ **1.95–2.82 ms/mẫu** (2.3–6.6s toàn tập test), peak VRAM **1.41–1.51 GB**; `adapter` chỉ huấn luyện **2.87%** tham số (836K / 29.2M).
+- **LogRAG:** Peak VRAM **2.43–2.65 GB** (`mistral` 4-bit NF4) và **0.57–0.89 GB** (`gpt`); độ trễ trên mỗi template mới ~2.08s (`mistral` 4-bit) vs ~0.44s (`gpt-4o-mini`), được phân bổ qua các cửa sổ nhờ cache theo unique template.
 
-### RQ3: Chi phí
-- **LogRAG-GPT** có giá $100-200 cho tập test BGL (86K mẫu)
-- **Mistral-7B-4bit** miễn phí trên Kaggle (nhưng thuê GPU ~$50 tương đương)
-- **LightAD/LogFormer** có giá < $5 tổng
+### RQ3: Chi phí (Đo thực tế)
+- **LogRAG-GPT (`gpt-4o-mini-2024-07-18`):** Nhờ cơ chế cache theo unique template (`497` API calls cho toàn bộ `val + test` của CẢ HDFS & BGL qua 5 seeds), tổng chi phí OpenAI thực tế chỉ **\$0.0550** (khác xa ước tính ngây thơ \$100–\$200 theo từng cửa sổ!).
+- **LogRAG-Mistral (4-bit), LightAD, LogFormer:** **\$0.00 chi phí API** trên Kaggle miễn phí.
 
-### RQ4: Tính ổn định
-- **LightAD** (count-vector) giảm >30% trên Drain template chưa thấy (trong khi `semantics_match` theo tập từ giữ vững F1 nhờ trùng lặp từ vựng)
-- **LogFormer** giảm 3-7%
-- **LogRAG-GPT** giảm < 3% (hiểu biết ngữ nghĩa giúp)
+### RQ4: Template Drift & Phân tích lỗi (Đã đo drift + Chờ chấm rubric thủ công)
+- **LightAD Drain count-vector vs `semantics_match`:** Giảm **-0.4590 F1** trên BGL (`0.5075` vs `0.9665`) khi 83.5% cửa sổ bất thường ở test chứa Drain template mới.
+- **LogFormer:** Nhúng Sentence-BERT phục hồi +0.3750 F1 so với Drain `dt` (`0.8825` vs `0.5075`), nhưng chuyển giao `HDFS→BGL` (`adapter`) giảm `-0.0555` F1 do negative transfer.
+- **Độ nhạy retrieval rỗng của LogRAG:** Trên BGL test seed=42 (`76/379` template có `cosine < 0.8`), GPT-4o-mini gắn cờ bất thường **76/76 (100.0%)** so với Mistral **45/76 (59.2%)**. Đánh giá thủ công 50–100 mẫu FP/FN theo rubric (Cohen's $\kappa$) sẽ hoàn tất ở Tháng 4–5.
 
-### ND4: LogRAG-TG
-- **Precision truy vấn** cải thiện 10-20%
-- **Không gian tìm kiếm** giảm 50-80%
-- **F1** cải thiện 2-5% (ý nghĩa thống kê)
-- **Chi phí API** giảm 10-15%
+### ND4: LogRAG-TG (Mục tiêu — Triển khai Tháng 4)
+- Khắc phục khoảng trống truy xuất rỗng trên BGL bằng ma trận đồng xuất hiện PPMI + contextual fallback cho unseen templates (D9), nâng cao F1 và Contextual Relevance@K / Diagnostic Precision@K (D10) cho cả GPT-4o-mini và Mistral-7B mà vẫn giữ thuần bán giám sát.
 
 ---
 

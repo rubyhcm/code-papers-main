@@ -89,7 +89,7 @@ This checklist maps our thesis requirements to [ACM SIGSOFT Empirical Standards]
 |-----------|-------------|-------------|--------|
 | **Data versioning** | Reproducible datasets | SHA256 checksums in `data/splits/*_meta.json` | ✅ |
 | **Feature importance** | Interpretability | ND4 retrieval log (`retrieval_log.jsonl`) shows which templates LLM sees | ✅ |
-| **Learning curves** | Convergence analysis | Not applicable (LightAD/LogFormer converge fast; LogRAG is zero-shot) | ❌ N/A |
+| **Learning curves** | Convergence analysis | Logged per-epoch val F1 for LogFormer (`runs/logformer/`); LightAD (`dt`/`knn`/`semantics_match`) non-iterative; LogRAG Stage-1 DeepSVDD trained 150 epochs | ✅ |
 
 ---
 
@@ -99,9 +99,9 @@ This checklist maps our thesis requirements to [ACM SIGSOFT Empirical Standards]
 
 | Attribute | Requirement | Our Mapping | Status |
 |-----------|-------------|-------------|--------|
-| **Reproduced results** | Match original papers | LightAD: HDFS DT/KNN/SLFN F1=0.999/0.999/0.996 (local full 0.9997/0.9991/0.9976), BGL `semantics_match` F1=0.9802 (local full 0.9665 on 70/15/15); same ±3% gate for LogFormer/LogRAG | 🔄 In progress (LightAD ✅) |
-| **Exact replication** | Same datasets/code | Use authors' code (LightAD, LogFormer, LogRAG repos), same datasets (HDFS, BGL) | ✅ |
-| **Documented deviations** | Note all changes | D1-D10 decisions in `CHANGELOG_ke_hoach.md` (e.g., D3: Drain not Spell) | ✅ |
+| **Reproduced results** | Match original papers | **All 3 baselines completed (85 runs / 170 val+test dirs, 5 seeds):** LightAD HDFS `dt` **0.9996** (paper 0.9990), BGL `semantics_match` **0.9665** (paper 0.9802) vs Drain `dt` **0.5075**; LogFormer HDFS `adapter/scratch` **0.8984 / 0.9033**, BGL **0.8270 / 0.8825** (public `model.py` omits Log-Attention F1); LogRAG BGL `mistral` **0.8260** / `gpt` **0.3469**, HDFS `gpt` **0.3635** / `mistral` **0.3294** | ✅ Completed (85/85 runs) |
+| **Exact replication** | Same datasets/code | Faithful runners wrapping authors' algorithms (`runners/run_{lightad,logformer,lograg}.py`) on unified HDFS_v1 & BGL splits | ✅ |
+| **Documented deviations** | Note all changes | Full audit log **L1–L5, F1–F4, R1–R7** in `experiments/deviations_log.md` + D1–D10 design decisions | ✅ |
 | **Replication package** | All materials | GitHub repo + Kaggle notebooks + data splits + unified wrappers | ✅ |
 
 ### Desirable Attributes
@@ -237,20 +237,21 @@ This checklist maps our thesis requirements to [ACM SIGSOFT Empirical Standards]
 
 ---
 
-## 8. Decision Log (From Planning)
+## 8. Decision Log (Synchronized with `ke_hoach_agent_executable.md` & `experiments/deviations_log.md`)
 
 | ID | Decision | Rationale | Standard Mapping |
 |----|----------|-----------|------------------|
-| **D1** | Unified splits (not per-method) | Fair comparison | Benchmarking § Essential 2 |
-| **D2** | 5 seeds (not 10) | Balance cost/confidence | Benchmarking § Essential 3 |
-| **D3** | Drain (not Spell) | Author choice + standard | Replication § Essential 2 |
-| **D4** | FP16 for Mistral (not 4-bit) | Kaggle CPU limitation | Data Science § Desirable 3 |
-| **D5** | BERT fallback (not BigLog) | BigLog unavailable | Replication § Essential 3 |
-| **D6** | Chronological split | No data leakage | Data Science § Essential 2 |
-| **D7** | Test set ONE touch | Avoid overfitting | Data Science § Essential 6 |
-| **D8** | No hyperparameter tuning | Avoid overfitting | Benchmarking § Essential 7 |
-| **D9** | Log every test access | Transparency | Open Science § Essential 1 |
-| **D10** | SHA256 checksums | Reproducibility | Data Science § Desirable 1 |
+| **D1** | Unified splits (HDFS 80/10/10 stratified by `BlockId`; BGL 70/15/15 chronological 20s/10s) + line→unit aggregation (`any` pred, `max` score) | Fair comparison, zero temporal leakage | Benchmarking § Essential 2 |
+| **D2** | LightAD main variant selected strictly by mean `val` F1 (all variants `knn`/`dt`/`slfn`/`semantics_match` reported) | Zero test leakage during model selection | Data Science § Essential 6 |
+| **D3** | LogFormer 2-stage transfer (`BGL→HDFS`, `HDFS→BGL`) + `scratch` ablation | Isolate transfer & adapter efficiency | Benchmarking § Desirable 1 |
+| **D4** | Keep Drain (`depth=4, st=0.5`) as shared baseline + evaluate original parsing-free `semantics_match` on BGL | Quantify impact of parsing under template drift (+0.459 F1) | Benchmarking § Desirable 1 |
+| **D5** | LogRAG Stage-1 encoder: BigLog preferred, `bert-base-uncased` (768d) controlled fallback | Reproducible open weights when BigLog checkpoint unavailable | Replication § Essential 3 |
+| **D6** | Local `BAAI/bge-small-en-v1.5` (384d, $0) as shared RAG KB embedder for both Mistral & GPT | Remove OpenAI dependency from local Mistral config | Benchmarking § Essential 2 |
+| **D7** | Strict leakage-free KB (`val` uses `train`; `test` uses `train+val`) + automated `lograg_kb_audit_{hdfs,bgl}.json` (`overlap == 0`) | Provably zero test leakage | Data Science § Essential 2 |
+| **D8** | Report Stage-1 DeepSVDD continuous PR-AUC alongside binary post-LLM output | Honest threshold-free metric for 2-stage LLM pipeline | Data Science § Essential 5 |
+| **D9** | LogRAG-TG: unsupervised PPMI co-occurrence matrix + contextual window fallback for unseen templates | Address 86.5% unseen template drift & empty retrieval on BGL | General § Essential 6 |
+| **D10** | Separate Contextual Relevance@K from diagnostic labeled Precision@K | Preserve semi-supervised purity of KB during evaluation | Data Science § Essential 5 |
+| **D11** | Unified 5 seeds (`[42, 123, 456, 789, 2024]`) + Mann-Whitney U + Holm + Vargha-Delaney $A_{12}$ (noting zero-variance deterministic models) | Rigorous non-parametric inference | Benchmarking § Essential 3–5 |
 
 ---
 

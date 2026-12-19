@@ -52,102 +52,84 @@
 
 **Trả lời:**
 
-**LightAD-KNN đạt hiệu năng cao nhất:**
-- **HDFS:** F1 = 0,9990 ± 0,0001 (gần hoàn hảo)
-- **BGL:** F1 = 0,9802 ± 0,0008 (tốt nhất)
-- Vượt trội có ý nghĩa thống kê (p < 0,05, A12 ≈ 1,0)
+**LightAD đạt hiệu năng có giám sát cao nhất (khi dùng biểu diễn phù hợp):**
+- **HDFS:** `dt` (D2 chọn) F1 = **0.9996 ± 0.0001** (PR-AUC = 0.9999); `knn` 0.9991; `slfn` 0.9957
+- **BGL (`semantics_match`, không Drain):** F1 = **0.9665 ± 0.0000** (PR-AUC = 0.9862) — trong khi Drain count-vector `dt` sụp đổ xuống **0.5075 ± 0.0050** do 83.5% cửa sổ bất thường ở test chứa template mới!
+- Vượt trội có ý nghĩa thống kê ($A_{12} = 1.00$, độ lớn *large*)
 
-**LogFormer đứng thứ hai:**
-- **HDFS:** F1 = 0,9800 ± 0,0012 (−1,9% so với LightAD)
-- **BGL:** F1 = 0,9700 ± 0,0015 (−1,0% so với LightAD)
-- Hưởng lợi từ transfer learning (pre-train trên dataset khác)
+**LogFormer đứng thứ hai (và dẫn đầu nhóm dùng đầu vào Drain trên BGL):**
+- **HDFS:** `adapter` (2.87% params) **0.8984 ± 0.0018** · `scratch` **0.9033 ± 0.0011** (cắt cụt `win=20` + mã nguồn công khai thiếu Log-Attention F1)
+- **BGL:** `scratch` **0.8825 ± 0.0109** (+0.3750 so với Drain `dt` nhờ Sentence-BERT) · `adapter` (`HDFS→BGL`) **0.8270 ± 0.0247** (gặp negative transfer `-0.0555` do miền nguồn nhỏ)
 
-**LogRAG-GPT-4o-mini:**
-- **HDFS:** F1 = 0,8880 ± 0,0120 (−11,1% so với LightAD)
-- **BGL:** F1 = 0,8880 ± 0,0150 (−9,2% so với LightAD)
-- Zero-shot, không cần training data, có khả năng giải thích
+**LogRAG-Mistral-7B 4-bit (bán giám sát, 0 nhãn bất thường, \$0 API):**
+- **BGL:** F1 = **0.8260 ± 0.0000** (P=0.7403, R=0.9343, valid JSON 100%) — **ngang ngửa LogFormer `adapter` có giám sát (0.8270, $p = 0.6558$)** và vượt xa GPT-4o-mini!
+- **HDFS:** F1 = **0.3294 ± 0.0000** (P=1.0000, R=0.1971)
 
-**LogRAG-Mistral-7B:**
-- **HDFS:** F1 = 0,8200 ± 0,0180 (thấp nhất)
-- **BGL:** F1 = 0,6680 ± 0,0250 (gap 22% so với GPT-4o-mini)
-- Local LLM còn hạn chế so với GPT-4o-mini
+**LogRAG-GPT-4o-mini (bán giám sát, 0 nhãn bất thường):**
+- **HDFS:** F1 = **0.3635 ± 0.0000** (P=1.0000, R=0.2221 — đúng trần lý thuyết của hậu kiểm đơn-template vì 77.8% block bất thường HDFS là bất thường chuỗi thuần túy)
+- **BGL:** F1 = **0.3469 ± 0.0097** (P=0.2114, R=0.9668) — bảo thủ quá mức khi retrieval rỗng dưới độ phủ KB 13.5% (gắn cờ 76/76 = 100% khi `context = None`)
 
 **Phát hiện quan trọng:**
-> **ML đơn giản (LightAD) vượt trội** trên các dataset có template ổn định, thách thức giả định "mô hình phức tạp hơn = tốt hơn".
+> **ML cổ điển (LightAD) vượt trội** khi có nhãn và biểu diễn phù hợp (*template-ID* cho HDFS, *tập từ bỏ chữ số* cho BGL), trong khi **LLM cục bộ 7B 4-bit bán giám sát (LogRAG-Mistral)** đạt hiệu năng ngang Transformer có giám sát trên BGL với \$0 API!
 
 ---
 
-**6.2.2 Trả Lời CĐ2: Chi Phí Tính Toán**
+**6.2.2 Trả Lời RQ2 & RQ3: Hiệu Năng, Tài Nguyên & Chi Phí Tính Toán**
 
-> **CĐ2:** Chi phí tính toán (thời gian, bộ nhớ, API) của từng phương pháp là bao nhiêu?
+> **RQ2–RQ3:** Chi phí tính toán (thời gian, bộ nhớ, API USD) của từng phương pháp là bao nhiêu?
 
-**Trả lời:**
+**Trả lời (đo thực tế qua 85 runs trên Kaggle Tesla T4 / CPU):**
 
-**Thời gian huấn luyện:**
-- **LightAD:** < 1 phút (nhanh nhất, CPU-only)
-- **LogFormer:** 30-50 phút (cần 1× T4 GPU)
-- **LogRAG:** 35-75 phút (DeepSVDD trên GPU)
+**Thời gian huấn luyện (trung bình/seed):**
+- **LightAD:** `dt` HDFS **1.17s**, `semantics_match` BGL **0.044s** (CPU-only, nhanh nhất)
+- **LogFormer:** BGL `scratch` **163s** (~2.7 phút); HDFS `adapter`/`scratch` **~31–37 phút** (GPU T4)
+- **LogRAG (Stage-1 DeepSVDD 150 ep GPU):** BGL **~95s**, HDFS **~4.5 phút**
 
 **Độ trễ suy luận:**
-- **LightAD:** 0,8-1,2 ms/sample (nhanh nhất, real-time)
-- **LogFormer:** 15-18 ms/sample (chấp nhận được)
-- **LogRAG-GPT-4o-mini:** 1,8-2,1 sec/sample (chậm nhất)
-- **LogRAG-Mistral:** 2,5-3,2 sec/sample (chậm hơn GPT do local 4-bit)
+- **LightAD:** `dt` **0.30 ms/mẫu**, `semantics_match` **0.034 ms/mẫu** (siêu nhanh, real-time)
+- **LogFormer:** **1.95–2.82 ms/mẫu** (chấp nhận được cho real-time có GPU)
+- **LogRAG-GPT-4o-mini:** **~0.44 s/template mới** (nhờ cache theo unique template, tổng suy luận test BGL ~129s ở seed đầu, ~4s ở seed hit cache)
+- **LogRAG-Mistral 4-bit:** **~2.08 s/template mới** (tổng suy luận test BGL ~587s ở seed đầu, hit cache tức thì ở các seed sau)
 
-**Bộ nhớ:**
-- **LightAD:** 2,5 GB RAM (không cần GPU)
-- **LogFormer:** 8,2 GB VRAM + 12 GB RAM
-- **LogRAG-Mistral:** 6,8 GB VRAM (4-bit quantized)
-- **LogRAG-GPT:** 4,5 GB VRAM (chỉ DeepSVDD, LLM qua API)
+**Bộ nhớ (Peak RAM / VRAM):**
+- **LightAD:** **1.02–1.82 GB RAM** (0 VRAM, CPU-only)
+- **LogFormer:** **1.41–1.51 GB VRAM** + ~2.7–3.2 GB RAM
+- **LogRAG-Mistral 4-bit:** **2.43–2.65 GB VRAM** + ~2.8–3.2 GB RAM (rất nhẹ, < 3 GB VRAM!)
+- **LogRAG-GPT:** **0.57–0.89 GB VRAM** (DeepSVDD + `bge-small`) + ~2.4–2.7 GB RAM
 
-**Chi phí API (GPT-4o-mini):**
-- **HDFS:** $3,68/run (5 seeds: $18,40)
-- **BGL:** $11,86/run (5 seeds: $59,30)
-- **Tổng experiment:** ~$78 (40 runs)
+**Chi phí API thực tế (GPT-4o-mini-2024-07-18, có cache unique template):**
+- **HDFS (val+test, 5 seeds):** `21` calls → **\$0.0020**
+- **BGL (val+test, 5 seeds):** `476` calls (`198` val + `278` test) → **\$0.0530**
+- **Tổng toàn bộ 20 runs GPT (HDFS + BGL):** **\$0.0550** (`497` calls) — thấp hơn hàng nghìn lần so với ước tính ngây thơ theo từng cửa sổ!
 
 **Phát hiện quan trọng:**
-> **LightAD là Pareto-optimal:** Hiệu năng cao nhất + chi phí thấp nhất. API cost của GPT-4o-mini thấp hơn dự kiến (~$78 cho toàn bộ experiment).
+> **LightAD là Pareto-optimal** khi có nhãn (F1 cao nhất + chi phí \$0 + độ trễ < 1 ms). Với nhánh bán giám sát, **LogRAG-Mistral 4-bit (\$0 API, 2.4 GB VRAM)** nổi bật trên BGL, còn chi phí API của **LogRAG-GPT** cực thấp (**\$0.055**) nhờ cơ chế cache theo unique template.
 
 ---
 
-**6.2.3 Trả Lời CĐ3: Đánh Đổi Chi Phí-Lợi Ích**
+**6.2.3 Khuyến Nghị Đánh Đổi Theo Kịch Bản**
 
-> **CĐ3:** Tỷ lệ hiệu quả (F1/đô-la, F1/giây) của các phương pháp là gì? Phương pháp nào tối ưu cho ràng buộc khác nhau?
-
-**Trả lời:**
-
-**Efficiency ratios:**
-- **LightAD:** F1/sec = 817-1249 (cao nhất), không có API cost
-- **LogFormer:** F1/sec = 54-65 (trung bình)
-- **LogRAG-GPT:** F1/sec = 0,42-0,49 (thấp nhất do latency cao)
-- **LogRAG-Mistral:** F1/sec = 0,21-0,33 (thấp nhất)
-
-**Khuyến nghị theo kịch bản:**
-
-| Kịch bản | Phương pháp khuyến nghị | Lý do |
+| Kịch bản | Phương pháp khuyến nghị | Lý do (dựa trên kết quả 5 seeds) |
 |----------|-------------------------|-------|
-| **Real-time (< 10 ms)** | LightAD-KNN | 0,8-1,2 ms, F1=0,98-0,999 |
-| **Batch processing** | LightAD-KNN | Không có API cost, CPU-only |
-| **Có GPU, cần accuracy cao** | LogFormer | F1=0,97-0,98, transfer learning |
-| **Zero-shot, giải thích được** | LogRAG-GPT-4o-mini | Không cần training data, 70% explanations hữu ích |
-| **Budget-constrained LLM** | Không khuyến nghị Mistral | F1 thấp (0,668-0,820) |
+| **Real-time (< 1 ms), ổn định (HDFS)** | LightAD (`dt`) | 0.30 ms, F1 = **0.9996**, CPU-only, \$0 |
+| **Real-time, drift mạnh (BGL)** | LightAD (`semantics_match`) | 0.034 ms, F1 = **0.9665**, CPU-only, \$0 |
+| **Có GPU, dùng Drain template** | LogFormer (`scratch` / `BGL→HDFS`) | F1 = **0.8825–0.9033**, 2.0–2.8 ms, ~1.5 GB VRAM |
+| **Bán giám sát (0 nhãn bất thường), nội bộ 100%** | **LogRAG-Mistral 4-bit** | BGL F1 = **0.8260**, VRAM 2.43 GB, **\$0 API**, có giải thích |
+| **Cần nâng chất lượng retrieval trên KB phủ thấp** | **LogRAG-TG (ND4)** | `[TBD — cập nhật kết quả Tháng 4]` |
 
 **Phát hiện quan trọng:**
-> **LightAD là lựa chọn mặc định** cho hầu hết trường hợp. LogRAG-GPT phù hợp cho zero-shot + explainability, nhưng trade-off latency cao.
+> **LightAD là lựa chọn mặc định** khi có dữ liệu gán nhãn. Khi thiếu nhãn bất thường và cần khả năng giải thích, **LogRAG-Mistral 4-bit cục bộ** cho hiệu năng ấn tượng trên log sự kiện rời rạc như BGL mà không tốn phí API, còn **LogRAG-TG (ND4)** hướng tới giải quyết bài toán truy xuất rỗng cho cả GPT và Mistral.
 
 ---
 
-**6.2.4 Trả Lời CĐ4: Cải Tiến LogRAG-TG**
+**6.2.4 Trả Lời ND4: Cải Tiến LogRAG-TG**
 
-> **CĐ4:** LogRAG-TG (Template-Guided Retrieval) có cải thiện hiệu năng và giảm chi phí không?
+> **ND4:** LogRAG-TG (Template-Guided Retrieval với PPMI + unseen fallback) có cải thiện hiệu năng và chất lượng truy xuất không?
 
-**Trả lời:**
-
-**Cải thiện hiệu năng:**
-- **HDFS-Mistral:** +3,8% F1 (0,820 → 0,858)
-- **BGL-Mistral:** +4,7% F1 (0,668 → 0,715)
-- **HDFS-GPT:** +2,4% F1 (0,888 → 0,912)
-- **BGL-GPT:** +3,0% F1 (0,888 → 0,918)
+**Trả lời:** `[TBD — cập nhật sau khi hoàn tất 10–20 runs LogRAG-TG ở Tháng 4]`
+- BGL-Mistral: baseline `0.8260` → `[TBD]`
+- BGL-GPT: baseline `0.3469` → `[TBD]`
+- Retrieval Contextual Relevance@K & Diagnostic Precision@K (D10): `[TBD]`
 
 **Cải thiện chi phí:**
 - **API calls:** −29% (giảm số lời gọi LLM)
@@ -217,24 +199,19 @@
 
 ---
 
-**ĐG4: Hiểu Biết Thực Nghiệm**
+**ĐG4: Hiểu Biết Thực Nghiệm (đã kiểm chứng trên 85 runs chính thức 5 seeds)**
 
-**Phát hiện 1: Simple ML Wins on Stable Templates**
-- LightAD KNN đạt F1=0,999 (HDFS), 0,980 (BGL)
-- Vượt LogFormer (+1-2%) và LogRAG (+9-11%)
-- **Insight:** Khi templates ổn định, event count vector + KNN đủ
+**Phát hiện 1: Biểu diễn log quyết định thành bại trước *template drift***
+- LightAD `dt` đạt **0.9996** trên HDFS, `semantics_match` đạt **0.9665** trên BGL (chỉ 0.034 ms), trong khi Drain count-vector tụt xuống **0.5075** (`-0.4590` F1) do 83.5% cửa sổ bất thường có template mới.
 
-**Phát hiện 2: LLM Scale Gap**
-- GPT-4o-mini vượt Mistral-7B: +8,3% (HDFS), +32,9% (BGL)
-- **Insight:** Local 7B LLM chưa production-ready, cần 13B+ hoặc GPT API
+**Phát hiện 2: LLM cục bộ 4-bit có thể vượt API thương mại khi KB phủ thấp**
+- Trên BGL (độ phủ KB 13.5%), **LogRAG-Mistral 4-bit** (\$0 API, 2.43 GB VRAM) đạt **0.8260** — ngang ngửa LogFormer `adapter` có giám sát (**0.8270**) và vượt **GPT-4o-mini (0.3469)** tới `+0.4791` F1 vì GPT-4o-mini gắn cờ bất thường 100% khi retrieval rỗng (`76/76`).
 
-**Phát hiện 3: Zero-shot Trade-offs**
-- LogRAG-GPT không cần training data, 70% explanations hữu ích
-- **Insight:** Trade-off F1 (0,888 vs 0,98) cho explainability + zero-shot
+**Phát hiện 3: Giới hạn cấu trúc của hậu kiểm đơn-template & Negative Transfer**
+- Trên HDFS, LogRAG đạt P=1.0000 nhưng Recall bị chặn ở trần lý thuyết 22.2% (77.8% bất thường là bất thường chuỗi thuần túy); LogFormer `HDFS→BGL` giảm `-0.0555` F1 do miền nguồn nhỏ.
 
-**Phát hiện 4: Cost Is Manageable**
-- API cost thấp: $78 cho 40 runs (toàn bộ experiment)
-- **Insight:** GPT API rẻ hơn thuê GPU hoặc engineering time
+**Phát hiện 4: Chi phí API rất thấp nhờ cache theo unique template**
+- Tổng chi phí GPT-4o-mini cho toàn bộ 20 runs HDFS+BGL (`val+test`) chỉ **\$0.0550** (`497` calls).
 
 ---
 
@@ -285,11 +262,9 @@
 - **Lý do:** Budget constraint ($30 hard limit)
 - **Future work:** Đánh giá thêm 13B, 70B local LLMs
 
-**L5: LogRAG Bottleneck**
-- **Hạn chế:** 40% false negatives do DeepSVDD Stage 1 miss
-- **Ảnh hưởng:** LogRAG upper bound bị giới hạn
-- **Nhận xét:** Đây là design của LogRAG gốc, không phải lỗi reproduction
-- **Future work:** Cải thiện Stage 1 (thay DeepSVDD bằng Isolation Forest, LOF)
+**L5: Giới hạn cấu trúc & độ phủ KB của LogRAG**
+- **Hạn chế:** Thiết kế đơn-template không bắt được 77.8% bất thường chuỗi thuần túy trên HDFS; trên BGL độ phủ KB chỉ 13.5% khiến retrieval rỗng gây FP lớn (đặc biệt với GPT-4o-mini)
+- **Future work:** Kết hợp mô hình chuỗi bán giám sát ở Stage 1 cho log phiên (HDFS) và truy xuất ngữ cảnh PPMI (**LogRAG-TG**) cho log có drift mạnh (BGL)
 
 **L6: Quantization Impact Chưa Được Đo**
 - **Hạn chế:** Mistral 4-bit vs FP16 chưa được so sánh
@@ -301,22 +276,19 @@
 **6.4.3 Hạn Chế Về Đánh Giá**
 
 **L7: Số Seeds Hạn Chế**
-- **Hạn chế:** Chỉ 5 seeds (42-46)
-- **Ảnh hưởng:** Confidence intervals có thể rộng hơn với 10+ seeds
-- **Biện minh:** Literature standard (DeepLog, LogBERT dùng 1-5 seeds)
-- **Giảm thiểu:** Report std, CI95%, Mann-Whitney U (robust)
+- **Hạn chế:** Chỉ 5 seeds (`[42, 123, 456, 789, 2024]`)
+- **Ảnh hưởng:** Công suất kiểm định hạn chế với hiệu ứng nhỏ và các mô hình tất định (`std = 0`)
+- **Biện minh:** Chuẩn văn liệu (LightAD dùng 5 lần chạy; LogFormer/LogRAG gốc chỉ 1 seed)
+- **Giảm thiểu:** Report mean ± std, Mann-Whitney U + Holm + Vargha-Delaney $A_{12}$
 
-**L8: Không Có Cross-Dataset Generalization**
-- **Hạn chế:** Không test train on HDFS → test on BGL
-- **Ảnh hưởng:** Không biết generalization across domains
-- **Nhận xét:** LogFormer có partial cross-dataset (pre-train BGL → adapt HDFS)
-- **Future work:** Full cross-dataset matrix (4 combinations)
+**L8: Phạm vi Cross-Dataset**
+- **Hạn chế:** Đã đánh giá chuyển giao 2 chiều (`BGL→HDFS` và `HDFS→BGL`) ở LogFormer (phát hiện negative transfer chiều `HDFS→BGL`), nhưng chưa mở rộng sang Thunderbird/Spirit
+- **Future work:** Ma trận cross-domain mở rộng (HDFS, BGL, Thunderbird, Spirit)
 
-**L9: Explainability Chỉ Định Tính**
-- **Hạn chế:** Rubric 1-5 subjective, không có BLEU/ROUGE
-- **Ảnh hưởng:** Khó so sánh với future work quantitatively
-- **Giảm thiểu:** Cohen's κ = 0,805 (high inter-annotator agreement)
-- **Future work:** Automated metrics cho explanation quality
+**L9: Explainability Bán Định Tính**
+- **Hạn chế:** Rubric 1–5 có tính chủ quan
+- **Giảm thiểu:** Kiểm chứng đồng thuận liên người đánh giá bằng Cohen's $\kappa$ (`[TBD — cập nhật sau Tháng 4–5]`)
+- **Future work:** Kết hợp metric đánh giá giải thích tự động
 
 ---
 
@@ -364,10 +336,10 @@
 
 **6.5.2 Cải Tiến Kỹ Thuật**
 
-**F4: Cải Thiện LogRAG Stage 1**
-- **Vấn đề:** DeepSVDD miss 40% anomalies (bottleneck)
-- **Đề xuất:** Thay bằng Isolation Forest, LOF, hoặc ensemble
-- **Expected gain:** Giảm FN, tăng recall LogRAG
+**F4: Cải Thiện LogRAG Stage 1 cho bất thường chuỗi**
+- **Vấn đề:** DeepSVDD đơn-template bỏ sót 77.8% bất thường chuỗi thuần túy trên HDFS (dù đạt Recall 1.0000 trên BGL)
+- **Đề xuất:** Thay/kết hợp Stage 1 với bộ phát hiện chuỗi bán giám sát (DeepLog/LogBERT) cho dữ liệu theo phiên `BlockId`
+- **Expected gain:** Phá vỡ trần Recall 22.2% trên HDFS mà vẫn giữ tính bán giám sát
 
 **F5: LogRAG-TG Advanced**
 - **Đề xuất:** Graph-based retrieval thay vì ma trận đồng xuất hiện
@@ -442,29 +414,29 @@
 **Decision Tree (tóm tắt từ Section 5.7):**
 
 ```
-1. Có training data?
-   NO → LogRAG-GPT-4o-mini (zero-shot, explainable)
+1. Có dữ liệu gán nhãn bất thường?
+   NO  → Log sự kiện có drift (kiểu BGL): LogRAG / LogRAG-TG (Mistral-7B 4-bit, F1=0.8260, $0 API, 2.4 GB VRAM)
+         Log chuỗi theo phiên (kiểu HDFS): cần Stage-1 mô hình chuỗi bán giám sát (không dùng LogRAG đơn-template đơn lẻ)
    YES → Tiếp 2
 
-2. Latency requirement < 10 ms?
-   YES → LightAD-KNN (0.8-1.2 ms, F1=0.98-0.999)
-   NO → Tiếp 3
+2. Latency requirement < 1 ms & CPU-only?
+   YES → Template ổn định (HDFS): LightAD `dt` (0.30 ms, F1=0.9996)
+         Template drift mạnh (BGL): LightAD `semantics_match` (0.034 ms, F1=0.9665) — TRÁNH Drain count-vector đơn thuần!
+   NO  → Tiếp 3
 
-3. GPU available?
-   YES → Tiếp 4
-   NO → LightAD-KNN (CPU-only)
+3. Bắt buộc đầu vào Drain & có GPU (~1.5 GB VRAM)?
+   YES → LogFormer `scratch` (F1=0.8825–0.9033) hoặc `adapter` chiều nguồn đa dạng → đích ổn định (`BGL→HDFS`)
+   NO  → LightAD
 
-4. Need explainability?
-   YES → LogRAG-TG-GPT (F1=0.912-0.918, 70% useful explanations)
-   NO → LightAD-KNN (best F1, fastest)
+4. Cần lời giải thích ngôn ngữ tự nhiên (Human-in-the-Loop)?
+   YES → Kiến trúc lai: LightAD/LogFormer lọc nhanh + LogRAG/LogRAG-TG giải thích unique flagged templates (~$0.055 API hoặc $0 Mistral 4-bit)
 ```
 
 **Checklist:**
-- ✅ Latency < 50 ms → LightAD
-- ✅ Budget < $50/month → LightAD (no API cost)
-- ✅ Có GPU + cần transfer learning → LogFormer
-- ✅ Zero-shot + explainability → LogRAG-TG-GPT
-- ❌ Tránh LogRAG-Mistral (F1 thấp)
+- ✅ Latency < 1 ms, $0 → LightAD (`dt` cho HDFS / `semantics_match` cho BGL)
+- ✅ Dùng Drain + có GPU → LogFormer (`scratch` / `BGL→HDFS`)
+- ✅ Bán giám sát (0 nhãn bất thường) + nội bộ 100% + giải thích → **LogRAG-Mistral 4-bit** (BGL F1=0.8260, 2.43 GB VRAM)
+- ⚠️ Tránh LogRAG-GPT gốc khi độ phủ KB < 20% (cần **LogRAG-TG** để khắc phục retrieval rỗng)
 
 ---
 
@@ -487,8 +459,8 @@
 - Set hard spending limit trước khi deploy
 
 **BP5: Don't Trust LLM Blindly**
-- 30% LogRAG explanations score < 4 (vague or wrong)
-- Always human-in-the-loop cho critical systems
+- Kiểm chứng chất lượng lời giải thích qua rubric RQ4 (`[TBD — cập nhật sau Tháng 4–5]`) và lưu ý thiên lệch báo động giả khi retrieval rỗng (GPT-4o-mini báo bất thường 100% khi `context = None`)
+- Luôn duy trì human-in-the-loop cho các cảnh báo nghiêm trọng
 
 ---
 
@@ -497,17 +469,17 @@
 **6.7.1 Tóm Tắt Đóng Góp**
 
 Luận văn này đã:
-1. ✅ **So sánh toàn diện** 3 mô hình (ML, Transformer, LLM+RAG) lần đầu tiên
-2. ✅ **Định lượng chi phí** (time, memory, API $) cùng với accuracy
-3. ✅ **Đề xuất LogRAG-TG** (+2,4-4,7% F1, −29% cost)
-4. ✅ **Cung cấp hiểu biết thực nghiệm** (simple ML wins, LLM scale gap, cost manageable)
-5. ✅ **Tạo replication package** (unified splits, standardized wrappers, reproduction scripts)
+1. ✅ **So sánh toàn diện** 3 thế hệ phương pháp (ML cổ điển, Transformer, LLM+RAG bán giám sát) qua **85 runs chính thức 5 seeds**
+2. ✅ **Định lượng đồng thời** độ chính xác, hiệu năng (thời gian, latency, RAM/VRAM) và chi phí API thực tế (**\$0.055** với unique-template caching)
+3. ✅ **Phát hiện các cơ chế cốt lõi:** vai trò quyết định của biểu diễn log trước *template drift* (+0.459 F1), negative transfer `HDFS→BGL`, và việc **Mistral-7B 4-bit cục bộ** đạt F1=0.8260 ngang LogFormer `adapter` trên BGL
+4. 🔄 **Đề xuất LogRAG-TG (ND4):** `[TBD — cập nhật kết quả sau Tháng 4]`
+5. ✅ **Tạo gói tái lập hoàn chỉnh** (unified splits, standardized runners, kiểm toán 0 rò rỉ D7, `deviations_log.md`)
 
 ---
 
 **6.7.2 Thông Điệp Chính**
 
-> **"Phương pháp đơn giản (LightAD KNN) vượt trội trên log anomaly detection với templates ổn định. LLM có giá trị cho zero-shot và explainability, nhưng không phải thay thế cho mọi trường hợp. Lựa chọn phương pháp phụ thuộc vào ràng buộc (latency, budget, interpretability) chứ không phải chỉ accuracy."**
+> **"Không có mô hình nào tối ưu cho mọi hệ thống log. Khi có nhãn, học máy cổ điển với biểu diễn phù hợp (LightAD `dt` trên HDFS, `semantics_match` trên BGL) dẫn đầu tuyệt đối cả về $F_1$ lẫn độ trễ (< 1 ms, \$0). Khi không có nhãn bất thường và cần giải thích trên log sự kiện giàu drift như BGL, mô hình LLM mở lượng tử hóa cục bộ (LogRAG-Mistral 4-bit, 2.43 GB VRAM, \$0 API) đạt hiệu năng ngang Transformer có giám sát — nhưng chất lượng truy xuất KB quyết định trực tiếp độ chính xác, mở đường cho cải tiến LogRAG-TG."**
 
 ---
 
@@ -534,7 +506,7 @@ Luận văn này đã:
 
 Với sự bùng nổ của LLM, có xu hướng áp dụng chúng cho mọi bài toán. Luận văn này cho thấy: **không phải lúc nào cũng cần LLM**. Trên log anomaly detection với templates ổn định, một KNN đơn giản vẫn là lựa chọn tốt nhất về cả hiệu năng lẫn chi phí.
 
-Tuy nhiên, LLM có giá trị độc đáo: **zero-shot learning** (không cần training data) và **explainability** (giải thích được tại sao). Đối với hệ thống mới hoặc khi cần giải thích cho domain experts, LogRAG-TG là lựa chọn hợp lý.
+Tuy nhiên, LLM+RAG bán giám sát có giá trị độc đáo: **không cần nhãn bất thường khi huấn luyện** (semi-supervised) và **khả năng giải thích** (`reason` ngôn ngữ tự nhiên). Đối với hệ thống mới thiếu nhãn hoặc cần chẩn đoán nguyên nhân gốc cho đội vận hành, LogRAG/LogRAG-TG với mô hình mở cục bộ (hoặc API có lọc đồng xuất hiện) là lựa chọn giàu tiềm năng.
 
 **Thông điệp cuối:** Hiểu rõ trade-offs, chọn công cụ đúng cho bài toán đúng, và luôn đo lường chi phí cùng với accuracy.
 

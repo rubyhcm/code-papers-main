@@ -638,30 +638,30 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 **Representative:** Guo et al. (AAAI 2024) - *LogFormer: A Pre-train and Tuning Pipeline for Log Anomaly Detection*
 
 **Approach:**
-- **Transformer encoder** with multi-head self-attention
-- Template embeddings (learned)
-- **Global semantic correlation** (attends to all templates in sequence)
-- Next-template prediction + classification head
+- **Two-stage Pre-train & Adapter Tuning pipeline:**
+  1. Encode unique templates via frozen **Sentence-BERT** (`distilbert-base-nli-mean-tokens`, 768-dim)
+  2. **Stage 1 (Pre-training):** 4-layer Transformer Encoder (`nhead=8`, `FFN=3072`, GELU, `window_size=20`) trained on source domain
+  3. **Stage 2 (Adapter Tuning):** Freeze backbone and train **Bottleneck Serial Adapters** (`768→64→768`) + LayerNorm + linear head `fc1` (**2.87%** trainable params: 836K / 29.2M)
+  4. Paper also describes a **Log-Attention** module ($\phi_p$) for parameter encoding (not released in public `LogFormer/model.py`; ~3.6% F1 ablation gap per Table 5)
 
 **Datasets:**
-- HDFS (575K blocks, 2.93% anomaly)
-- BGL (86K windows, 6.34% anomaly)
+- HDFS (575K blocks, 2.93% anomaly), BGL (86K windows, 6.34% anomaly), Thunderbird
 
-**Reported Metrics (original paper):**
-- HDFS: F1=0.979, P=0.981, R=0.977
-- BGL: F1=0.966, P=0.952, R=0.981
+**Reported Metrics (original paper Table 2):**
+- HDFS: **F1=0.98** (`adapter`) / **0.95** (`LogFormer_S` scratch)
+- BGL: **F1=0.97** (`LogFormer_S` / transfer from Thunderbird); Thunderbird: **F1=0.99**
+- *Our 5-seed reproduction (unified splits, public `model.py` without Log-Attention, `window_size=20`):* HDFS **0.8984** (`adapter`) / **0.9033** (`scratch`); BGL **0.8270** (`adapter` HDFS→BGL) / **0.8825** (`scratch`)
 
 **Code:** https://github.com/HC-Guo/LogFormer
 
 **Advantages:**
-- State-of-the-art on HDFS/BGL (at time of publication)
-- Captures long-range dependencies
-- Interpretable attention maps
+- Semantic Sentence-BERT embeddings handle unseen templates far better than discrete count-vectors (+0.375 F1 over Drain DT on BGL)
+- Parameter-efficient adaptation (~2.87% trainable params preserves 99.5% of scratch F1 on HDFS)
 
 **Limitations:**
-- Requires GPU (not deployable on edge devices)
-- O(n²) complexity (slow on very long sequences)
-- Still template-only (ignores parameters)
+- Requires GPU (~1.4–1.5 GB VRAM) and longer training time than LightAD
+- Fixed `window_size=20` truncation caps Recall (~0.83) on longer HDFS blocks
+- Cross-domain `HDFS→BGL` transfer suffers negative transfer (-0.0555 F1) due to tiny source vocabulary (29 vs 1,820 templates)
 
 ---
 
@@ -888,39 +888,37 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 
 ### 6.1 LogRAG (ISSRE'24, Target baseline)
 
-**Representative:** Zhang et al. (ISSRE 2024) - *Leveraging RAG-Enhanced Large Language Model for Semi-Supervised Log Anomaly Detection*
+**Representative:** Zhang et al. (ISSRE 2024) - *Leveraging RAG-Enhanced Large Language Model for Semi-Supervised Log Anomaly Detection* (DOI: `10.1109/ISSRE62328.2024.00026`)
 
 **Approach:**
-- **RAG pipeline:**
-  1. Parse logs → templates
-  2. Build **vector database** (ChromaDB) with template embeddings (SentenceTransformer)
-  3. For test sample: retrieve top-K similar training templates
-  4. Augment prompt with retrieved context
-  5. Query **LLM** (GPT-4o or Mistral-7B) with prompt: "Is this sequence anomalous given context?"
-- **Two variants:**
-  - **Mistral-7B-Instruct-v0.2** (4-bit quantized, local inference)
-  - **GPT-4o-mini** (API, $0.15/1M input tokens, $0.60/1M output tokens)
+- **Semi-supervised two-stage pipeline (trained ONLY on normal logs, ZERO anomaly labels):**
+  1. **Stage 1 (DeepSVDD):** Clean log tokens (`clean()`), encode unique cleaned strings via BigLog (or `bert-base-uncased` 768d fallback, D5), train soft-boundary DeepSVDD `MLP(768→128→128→32)` (`nu=0.1`) solely on normal logs; flag candidate anomalies with $\|\phi(x)-c\|^2 - R^2 > 0$.
+  2. **Stage 2 (RAG Post-processing):** Build leakage-free Normal Template KB (D6: local `BAAI/bge-small-en-v1.5`, cosine `> 0.8`, `top_k=5`; D7: `val` uses `train`, `test` uses `train+val`). Query LLM **once per unique flagged `EventTemplate`** using `prompt5` (3-step CoT → JSON `{is_anomaly, reason}`), then aggregate lines to evaluation units (D1).
+- **Two LLM backbones evaluated in this thesis:**
+  - **Mistral-7B-Instruct-v0.2** (4-bit NF4 local, ~2.4–2.6 GB VRAM, $0 API)
+  - **GPT-4o-mini-2024-07-18** (OpenAI API JSON mode, `$0.15/1M` input, `$0.60/1M` output)
 
 **Datasets:**
-- BGL (86K windows, 6.34% anomaly)
-- Spirit (proprietary, not publicly available)
+- Original paper: BGL, Spirit (HDFS not evaluated in original paper; added in this thesis)
 
-**Reported Metrics (original paper):**
-- BGL + Mistral: F1=0.887, P=0.843, R=0.936
-- BGL + GPT-4o: F1=0.914, P=0.892, R=0.937
+**Reported Metrics (original paper Table I & III, BGL 80/20):**
+- BGL (`w=200` lines): **Mistral F1=0.898**, ChatGPT F1=0.798
+- BGL (`w=0.5h`): Mistral F1=0.668, **ChatGPT F1=0.888**; DeepSVDD-only ablation: F1=0.254
+- *Our 5-seed reproduction (unified splits, 0 KB leakage):*
+  - BGL (70/15/15, 20s/10s): **Mistral 4-bit F1=0.8260** (P=0.7403, R=0.9343), GPT-4o-mini F1=0.3469 (P=0.2114, R=0.9668), DeepSVDD-only F1=0.1862
+  - HDFS (80/10/10): GPT-4o-mini **F1=0.3635** (P=1.0000, R=0.2221), Mistral 4-bit F1=0.3294 (P=1.0000, R=0.1971)
 
 **Code:** https://github.com/WanhaoZhang/LogRAG
 
 **Advantages:**
-- Leverages LLM's semantic understanding
-- RAG grounds generation (reduces hallucination)
-- Explainable (LLM provides reasoning)
+- Semi-supervised (requires zero anomaly labels during training)
+- Explainable natural-language `reason` output grounded in normal KB templates
+- Unique-template caching keeps full-test OpenAI API cost extremely low ($0.055 total across all 20 HDFS+BGL runs)
 
 **Limitations:**
-- **High inference cost** (GPT-4o-mini: ~$0.002/sample @ 100 tokens)
-- **Slow inference** (5-10s/sample for GPT, 2-3s for Mistral 4-bit)
-- **Sensitive to retrieval quality** (if top-K templates are irrelevant, LLM fails)
-- **No HDFS in original paper** (only BGL + Spirit)
+- **Severe sensitivity to KB coverage & retrieval quality** (under 13.5% KB coverage on BGL, empty retrieval causes 100% anomaly predictions in GPT-4o-mini → directly motivates **LogRAG-TG**)
+- **Single-template design cannot detect sequence-only anomalies** (caps Recall at 22.2% on HDFS where 77.8% of anomalous blocks contain only normal templates)
+- Higher latency on newly seen templates (~2.1s/tpl Mistral 4-bit, ~0.44s/tpl GPT-4o-mini)
 
 ---
 
@@ -1043,7 +1041,7 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 | ASGNet | 2023 | DL Graph | HDFS, BGL | 0.976 | - | No | Subgraph extraction expensive |
 | Logs2Graphs | 2024 | DL Graph | HDFS, BGL | 0.981 | - | ✅ | Graph construction overhead |
 | LogEntity-Graph | 2025 | DL Graph | Interleaved | - | - | No | Entity extraction required |
-| **LogFormer** | 2024 | DL Transformer | HDFS, BGL | **0.979** | **0.966** | ✅ | O(n²) complexity |
+| **LogFormer** | 2024 | DL Transformer (Supervised) | HDFS, BGL, TB | **0.98** | **0.97** | ✅ | Public code omits Log-Attention; GPU needed |
 | LogPrompt | 2023 | LLM | HDFS, BGL | 0.901 | - | No | Expensive |
 | TransLog | 2022 | DL Transformer | HDFS, BGL | 0.967 | - | No | Multi-task complex |
 | LogFiT | 2024 | DL Transformer | HDFS, BGL | 0.971 | - | No | Large corpus needed |
@@ -1053,7 +1051,7 @@ Log anomaly detection (LogAD) methods can be classified by their core technique:
 | DivLog | 2024 | DL Transformer | HDFS, BGL | 0.984 | - | No | Ensemble overhead |
 | LogGPT | 2024 | LLM | HDFS, BGL | 0.971 | - | ✅ | Slow inference |
 | CoLog | 2025 | DL Transformer | HDFS, BGL | 0.986 | - | No | Contrastive sampling hard |
-| **LogRAG** | 2024 | LLM + RAG | BGL, Spirit | - | **0.914** | ✅ | Expensive, slow |
+| **LogRAG** | 2024 | Semi-sup DeepSVDD + RAG | BGL, Spirit | - | **0.898 / 0.888** | ✅ | Sensitive to KB coverage; single-template only |
 | RAGLog | 2024 | LLM + RAG | HDFS, BGL | 0.896 | 0.908 | No | Hybrid retrieval complex |
 | LogLLM | 2025 | LLM | HDFS, BGL | 0.923 | 0.937 | No | GPU required |
 | LogGemini | 2025 | LLM | HDFS, BGL | 0.941 | - | No | Multimodal preprocessing |

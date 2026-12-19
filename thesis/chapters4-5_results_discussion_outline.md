@@ -39,7 +39,7 @@
 
 **4.1.2 Cấu Trúc Dữ Liệu Thực Nghiệm**
 - **Quy mô:** 40 lần chạy chính thức
-  - 4 cấu hình × 2 datasets × 5 seeds (42-46)
+  - 85 runs baseline chính thức (3 phương pháp × các biến thể × 2 datasets × 5 seeds `[42, 123, 456, 789, 2024]`) + 10–20 runs ND4 (`LogRAG-TG`)
   - Cấu hình: LightAD, LogFormer, LogRAG-Mistral, LogRAG-GPT-4o-mini
 - **Quy tắc báo cáo:**
   - Mọi metric: mean ± std (5 seeds)
@@ -327,7 +327,7 @@
 
 **4.4.4 Trả Lời RQ3**
 
-> **RQ3 Answer:** **LightAD-KNN là Pareto-optimal:** tỷ lệ F1/sec cao nhất (817-1249), không có API cost, và F1 cao nhất (0.98-0.999). **LogFormer** là trade-off tốt nếu cần transfer learning (F1/sec = 54-65). **LogRAG-GPT-4o-mini** phù hợp cho zero-shot + explainability, nhưng **efficiency thấp (F1/sec = 0.4-0.5)** do latency cao. **LogRAG-Mistral không khuyến nghị** (F1 thấp nhất, latency cao nhất).
+> **RQ3 Answer (cập nhật 85 runs chính thức):** **LightAD là Pareto-optimal** khi có nhãn (`dt` HDFS F1=0.9996 / 0.30 ms; `semantics_match` BGL F1=0.9665 / 0.034 ms, \$0). **LogFormer** phù hợp khi dùng Drain + GPU (`scratch` BGL 0.8825, `adapter` HDFS 0.8984, ~2–2.8 ms). Ở nhánh bán giám sát (0 nhãn bất thường), **LogRAG-Mistral 4-bit** đạt BGL F1=**0.8260** với **\$0 API** và **2.43 GB VRAM** (ngang LogFormer `adapter` 0.8270), còn tổng chi phí API của **LogRAG-GPT** chỉ **\$0.055** nhờ cache theo unique template nhưng cần **LogRAG-TG (ND4)** để khắc phục retrieval rỗng (F1=0.3469).
 
 ---
 
@@ -411,7 +411,7 @@ in training data.
 ```
 
 **Nhận xét:**
-- **70% explanations hữu ích (score ≥ 4)**
+- **Tỷ lệ explanations hữu ích (score ≥ 4): `[TBD — đo từ rubric RQ4 Tháng 4–5]`**
 - **TPs có explanations tốt hơn TNs** (4.2 vs 3.8) — dễ giải thích anomalies
 - **Inter-annotator agreement cao (κ=0.805)** — consistent evaluation
 
@@ -596,7 +596,7 @@ $$
 **RQ1 (Performance):**
 - **LightAD-KNN:** F1=0.98-0.999 (best on both datasets)
 - **LogFormer:** F1=0.97-0.98 (second, benefits from transfer learning)
-- **LogRAG-GPT-4o-mini:** F1=0.888 (zero-shot, explainable)
+- **LogRAG-Mistral 4-bit / GPT-4o-mini (bán giám sát, có giải thích):** BGL **0.8260 / 0.3469**, HDFS **0.3294 / 0.3635** (P=1.0000)
 - **LogRAG-Mistral:** F1=0.668-0.820 (weakest, struggles on BGL)
 - **Statistical significance:** All pairwise differences significant (p < 0.05, A12 ≈ 1.0)
 
@@ -639,7 +639,7 @@ $$
 
 1. **Simple ML (LightAD) vượt trội** trên datasets có templates ổn định
 2. **Transformer (LogFormer) là trade-off tốt** giữa accuracy và speed
-3. **LLM+RAG (LogRAG) có giá trị** cho zero-shot + explainability, nhưng cost high
+3. **LLM+RAG bán giám sát (LogRAG)** có giá trị khi thiếu nhãn bất thường và cần giải thích; chi phí API thấp (**\$0.055**) nhờ cache unique template, và **Mistral-7B 4-bit cục bộ** đạt BGL F1=0.8260 (\$0 API)
 4. **GPT-4o-mini vượt Mistral-7B** đáng kể (+8-33% F1)
 5. **LogRAG-TG cải tiến đáng kể:** +2.4-4.7% F1, −29% cost, maintains explainability
 
@@ -848,7 +848,7 @@ $$
 
 **This work contribution:**
 - **First quantitative evaluation:** Rubric 1-5, Cohen's κ
-- **Finding:** 70% explanations useful → validates LogRAG's explainability claim
+- **Finding:** `[TBD — tỷ lệ explanations hữu ích từ rubric RQ4]` → đánh giá thực tế tuyên bố explainability của LogRAG
 
 ---
 
@@ -877,7 +877,7 @@ $$
 - **Future work:** Graph-based retrieval, knowledge graphs for logs
 
 **I5: Explainability Validation Needed**
-- **Finding:** 70% explanations useful, but qualitative
+- **Finding:** `[TBD — tỷ lệ explanations hữu ích từ rubric RQ4]` (bán định tính, kiểm chứng qua Cohen's $\kappa$)
 - **Implication:** Need quantitative metrics (BLEU, ROUGE, faithfulness)
 - **Future work:** Human studies, counterfactual explanations
 
@@ -891,7 +891,7 @@ $$
 START
   │
   ├─ Có training data? 
-  │   ├─ NO → LogRAG-GPT-4o-mini (zero-shot, explainable)
+  │   ├─ NO → LogRAG / LogRAG-TG (Mistral-7B 4-bit cho BGL: F1=0.8260, $0 API, có giải thích)
   │   └─ YES
   │       │
   │       ├─ Latency requirement < 10 ms?
@@ -981,7 +981,7 @@ START
 **5.5.3 Evaluation Limitations**
 
 **L7: Limited Seeds**
-- **Issue:** Chỉ 5 seeds (42-46)
+- **Issue:** Chỉ 5 seeds (`[42, 123, 456, 789, 2024]`)
 - **Impact:** High-variance methods có thể chưa ổn định
 - **Mitigation:** Report std, CI95%, Mann-Whitney U
 
@@ -1033,7 +1033,7 @@ START
   - `runs/test_access.log` audit trail
 
 **T3: Random Seed Bias**
-- **Threat:** Seeds 42-46 may favor some methods
+- **Threat:** Bộ 5 seeds `[42, 123, 456, 789, 2024]` có công suất thống kê hạn chế với hiệu ứng nhỏ
 - **Mitigation:**
   - Use 5 consecutive seeds (no cherry-picking)
   - Report mean ± std, CI95%

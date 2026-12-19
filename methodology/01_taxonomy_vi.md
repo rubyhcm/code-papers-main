@@ -638,30 +638,30 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 **Representative:** Guo et al. (AAAI 2024) - *LogFormer: A Pre-train and Tuning Pipeline for Log Anomaly Detection*
 
 **Approach:**
-- **Transformer encoder** with multi-head self-attention
-- Template embeddings (learned)
-- **Global semantic correlation** (attends to all templates in sequence)
-- Next-template prediction + classification head
+- **Quy trình 2 giai đoạn Pre-train & Adapter Tuning:**
+  1. Mã hóa các template duy nhất bằng **Sentence-BERT đóng băng** (`distilbert-base-nli-mean-tokens`, 768 chiều)
+  2. **Giai đoạn 1 (Pre-training):** 4 lớp Transformer Encoder (`nhead=8`, `FFN=3072`, GELU, `window_size=20`) huấn luyện trên miền nguồn
+  3. **Giai đoạn 2 (Adapter Tuning):** Đóng băng backbone, chỉ huấn luyện **Bottleneck Serial Adapters** (`768→64→768`) + LayerNorm + `fc1` (**2.87%** tham số: 836K / 29.2M)
+  4. Bài báo mô tả thêm mô-đun **Log-Attention** ($\phi_p$) mã hóa tham số nhưng mã nguồn công khai `LogFormer/model.py` không phát hành (chênh ~3.6% F1 theo Table 5)
 
 **Datasets:**
-- HDFS (575K blocks, 2.93% anomaly)
-- BGL (86K windows, 6.34% anomaly)
+- HDFS (575K blocks, 2.93% bất thường), BGL (86K cửa sổ, 6.34% bất thường), Thunderbird
 
-**Reported Metrics (original paper):**
-- HDFS: F1=0.979, P=0.981, R=0.977
-- BGL: F1=0.966, P=0.952, R=0.981
+**Reported Metrics (bài báo gốc Table 2):**
+- HDFS: **F1=0.98** (`adapter`) / **0.95** (`LogFormer_S` scratch)
+- BGL: **F1=0.97** (`LogFormer_S` / transfer từ Thunderbird); Thunderbird: **F1=0.99**
+- *Kết quả tái lập 5 seeds của luận văn (unified splits, `model.py` công khai, `window_size=20`):* HDFS **0.8984** (`adapter`) / **0.9033** (`scratch`); BGL **0.8270** (`adapter` HDFS→BGL) / **0.8825** (`scratch`)
 
 **Code:** https://github.com/HC-Guo/LogFormer
 
 **Advantages:**
-- State-of-the-art on HDFS/BGL (at time of publication)
-- Captures long-range dependencies
-- Interpretable attention maps
+- Nhúng ngữ nghĩa Sentence-BERT chống template drift tốt hơn hẳn count-vector rời rạc (+0.375 F1 so với Drain DT trên BGL)
+- Hiệu quả tham số cao (~2.87% tham số giữ được 99.5% F1 của `scratch` trên HDFS)
 
 **Limitations:**
-- Requires GPU (not deployable on edge devices)
-- O(n²) complexity (slow on very long sequences)
-- Still template-only (ignores parameters)
+- Cần GPU (~1.4–1.5 GB VRAM) và thời gian huấn luyện lớn hơn LightAD
+- Cắt cụt cố định `window_size=20` giới hạn Recall (~0.83) trên các block HDFS dài
+- Chuyển giao `HDFS→BGL` gặp negative transfer (-0.0555 F1) do miền nguồn có ít template (29 vs 1,820)
 
 ---
 
@@ -888,39 +888,37 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 
 ### 6.1 LogRAG (ISSRE'24, Target baseline)
 
-**Representative:** Zhang et al. (ISSRE 2024) - *Leveraging RAG-Enhanced Large Language Model for Semi-Supervised Log Anomaly Detection*
+**Representative:** Zhang et al. (ISSRE 2024) - *Leveraging RAG-Enhanced Large Language Model for Semi-Supervised Log Anomaly Detection* (DOI: `10.1109/ISSRE62328.2024.00026`)
 
 **Approach:**
-- **RAG pipeline:**
-  1. Parse logs → templates
-  2. Build **vector database** (ChromaDB) with template embeddings (SentenceTransformer)
-  3. For test sample: retrieve top-K similar training templates
-  4. Augment prompt with retrieved context
-  5. Query **LLM** (GPT-4o or Mistral-7B) with prompt: "Is this sequence anomalous given context?"
-- **Two variants:**
-  - **Mistral-7B-Instruct-v0.2** (4-bit quantized, local inference)
-  - **GPT-4o-mini** (API, $0.15/1M input tokens, $0.60/1M output tokens)
+- **Kiến trúc bán giám sát 2 giai đoạn (CHỈ huấn luyện trên log bình thường, 0 nhãn bất thường):**
+  1. **Giai đoạn 1 (DeepSVDD):** Làm sạch token (`clean()`), mã hóa chuỗi sạch duy nhất bằng BigLog (hoặc fallback `bert-base-uncased` 768d theo D5), huấn luyện soft-boundary DeepSVDD `MLP(768→128→128→32)` (`nu=0.1`) chỉ trên mẫu bình thường; gắn cờ mẫu có $\|\phi(x)-c\|^2 - R^2 > 0$.
+  2. **Giai đoạn 2 (Hậu kiểm RAG):** Xây dựng Normal Template KB sạch rò rỉ (D6: `BAAI/bge-small-en-v1.5` cục bộ, cosine `> 0.8`, `top_k=5`; D7: `val` dùng `train`, `test` dùng `train+val`). Gọi LLM **1 lần/unique flagged `EventTemplate`** bằng `prompt5` (CoT 3 bước → JSON `{is_anomaly, reason}`), sau đó gộp về đơn vị đánh giá theo D1.
+- **2 LLM backbone đánh giá trong luận văn:**
+  - **Mistral-7B-Instruct-v0.2** (lượng tử hóa 4-bit NF4 cục bộ, ~2.4–2.6 GB VRAM, \$0 API)
+  - **GPT-4o-mini-2024-07-18** (OpenAI API JSON mode, `\$0.15/1M` input, `\$0.60/1M` output)
 
 **Datasets:**
-- BGL (86K windows, 6.34% anomaly)
-- Spirit (proprietary, not publicly available)
+- Bài báo gốc: BGL, Spirit (chưa đánh giá trên HDFS; luận văn mở rộng đánh giá cả HDFS và BGL)
 
-**Reported Metrics (original paper):**
-- BGL + Mistral: F1=0.887, P=0.843, R=0.936
-- BGL + GPT-4o: F1=0.914, P=0.892, R=0.937
+**Reported Metrics (bài báo gốc Table I & III, BGL 80/20):**
+- BGL (`w=200` dòng): **Mistral F1=0.898**, ChatGPT F1=0.798
+- BGL (`w=0.5h`): Mistral F1=0.668, **ChatGPT F1=0.888**; DeepSVDD-only ablation: F1=0.254
+- *Kết quả tái lập 5 seeds của luận văn (unified splits, 0 rò rỉ KB):*
+  - BGL (70/15/15, 20s/10s): **Mistral 4-bit F1=0.8260** (P=0.7403, R=0.9343), GPT-4o-mini F1=0.3469 (P=0.2114, R=0.9668), DeepSVDD-only F1=0.1862
+  - HDFS (80/10/10): GPT-4o-mini **F1=0.3635** (P=1.0000, R=0.2221), Mistral 4-bit F1=0.3294 (P=1.0000, R=0.1971)
 
 **Code:** https://github.com/WanhaoZhang/LogRAG
 
 **Advantages:**
-- Leverages LLM's semantic understanding
-- RAG grounds generation (reduces hallucination)
-- Explainable (LLM provides reasoning)
+- Bán giám sát (không cần nhãn bất thường khi huấn luyện)
+- Sinh lời giải thích ngôn ngữ tự nhiên (`reason`) dựa trên ngữ cảnh KB
+- Cache theo unique template giúp tổng chi phí OpenAI cho cả 20 runs HDFS+BGL chỉ **\$0.055**
 
 **Limitations:**
-- **High inference cost** (GPT-4o-mini: ~$0.002/sample @ 100 tokens)
-- **Slow inference** (5-10s/sample for GPT, 2-3s for Mistral 4-bit)
-- **Sensitive to retrieval quality** (if top-K templates are irrelevant, LLM fails)
-- **No HDFS in original paper** (only BGL + Spirit)
+- **Rất nhạy cảm với độ phủ KB và chất lượng truy xuất** (ở độ phủ KB 13.5% trên BGL, retrieval rỗng khiến GPT-4o-mini dự đoán bất thường 100% → động lực trực tiếp cho **LogRAG-TG**)
+- **Thiết kế đơn-template không bắt được bất thường chuỗi thuần túy** (giới hạn Recall ở 22.2% trên HDFS vì 77.8% block bất thường chỉ gồm template bình thường)
+- Độ trễ cao trên template mới (~2.1s/tpl Mistral 4-bit, ~0.44s/tpl GPT-4o-mini)
 
 ---
 
@@ -1043,7 +1041,7 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 | ASGNet | 2023 | DL Graph | HDFS, BGL | 0.976 | - | No | Subgraph extraction expensive |
 | Logs2Graphs | 2024 | DL Graph | HDFS, BGL | 0.981 | - | ✅ | Graph construction overhead |
 | LogEntity-Graph | 2025 | DL Graph | Interleaved | - | - | No | Entity extraction required |
-| **LogFormer** | 2024 | DL Transformer | HDFS, BGL | **0.979** | **0.966** | ✅ | O(n²) complexity |
+| **LogFormer** | 2024 | DL Transformer (Supervised) | HDFS, BGL, TB | **0.98** | **0.97** | ✅ | Code công khai thiếu Log-Attention; cần GPU |
 | LogPrompt | 2023 | LLM | HDFS, BGL | 0.901 | - | No | Expensive |
 | TransLog | 2022 | DL Transformer | HDFS, BGL | 0.967 | - | No | Multi-task complex |
 | LogFiT | 2024 | DL Transformer | HDFS, BGL | 0.971 | - | No | Large corpus needed |
@@ -1053,7 +1051,7 @@ Các phương pháp phát hiện bất thường log (LogAD) có thể được 
 | DivLog | 2024 | DL Transformer | HDFS, BGL | 0.984 | - | No | Ensemble overhead |
 | LogGPT | 2024 | LLM | HDFS, BGL | 0.971 | - | ✅ | Slow inference |
 | CoLog | 2025 | DL Transformer | HDFS, BGL | 0.986 | - | No | Contrastive sampling hard |
-| **LogRAG** | 2024 | LLM + RAG | BGL, Spirit | - | **0.914** | ✅ | Expensive, slow |
+| **LogRAG** | 2024 | Bán giám sát DeepSVDD+RAG | BGL, Spirit | - | **0.898 / 0.888** | ✅ | Nhạy độ phủ KB; chỉ đơn-template |
 | RAGLog | 2024 | LLM + RAG | HDFS, BGL | 0.896 | 0.908 | No | Hybrid retrieval complex |
 | LogLLM | 2025 | LLM | HDFS, BGL | 0.923 | 0.937 | No | GPU required |
 | LogGemini | 2025 | LLM | HDFS, BGL | 0.941 | - | No | Multimodal preprocessing |

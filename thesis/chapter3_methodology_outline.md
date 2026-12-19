@@ -450,7 +450,7 @@ from scipy.stats import mannwhitneyu
 from statsmodels.stats.multitest import multipletests
 
 # 5 điểm F1 từ mỗi phương pháp
-method_a = [0.95, 0.96, 0.95, 0.96, 0.95]  # seed 42-46
+method_a = [0.95, 0.96, 0.95, 0.96, 0.95]  # seeds [42, 123, 456, 789, 2024]
 method_b = [0.92, 0.93, 0.92, 0.93, 0.92]
 
 # Mann-Whitney U test
@@ -493,7 +493,7 @@ print(f"P-value đã điều chỉnh: {p_adjusted}")
 **Tiêu Chuẩn Benchmarking ACM SIGSOFT:**
 - ✅ Tập dữ liệu: Công khai (LogHub)
 - ✅ Mã nguồn: Open-source baseline repo
-- ✅ Seeds: Cố định (42-46)
+- ✅ Seeds: Cố định `[42, 123, 456, 789, 2024]`
 - ✅ Splits: Deterministic (seed=42)
 - ✅ Phần cứng: Được ghi lại (Kaggle T4)
 - ✅ Phần mềm: Có phiên bản (`env/versions.json`)

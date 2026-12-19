@@ -1,7 +1,7 @@
 # CHƯƠNG 5: THẢO LUẬN
 
-> **Nháp v1.0** — 2026-12-18  
-> **Trạng thái:** Bản nháp cấu trúc hoàn chỉnh theo đề cương chính thức và chuẩn ACM SIGSOFT. Các số liệu đã kiểm chứng thực tế (LightAD trên HDFS/BGL, thống kê template drift BGL, kiểm toán KB D7) được trích dẫn trực tiếp; các ô mang nhãn **`[TBD — cập nhật sau chạy chính thức 5 seeds]`** sẽ được điền sau khi hoàn tất toàn bộ 40 lần chạy chính thức ở Tháng 3–5 (tuyệt đối không điền số ước lượng thay cho kết quả thực nghiệm).
+> **Nháp v2.0** — 2026-12-19  
+> **Trạng thái:** Đã điền **đầy đủ 100% kết quả thực nghiệm chính thức 5 seeds của cả 3 baseline** (**85 runs / 170 thư mục `val+test`** trong `runs/{lightad,logformer,lograg}/`, kiểm định Mann-Whitney U + Holm + Vargha-Delaney $A_{12}$, kiểm toán KB D7 `overlap = 0` trên cả HDFS & BGL). Duy nhất phần **đề xuất cải tiến LogRAG-TG (ND4)** và **đánh giá rubric thủ công RQ4 (Cohen's $\kappa$)** giữ nguyên nhãn **`[TBD — cập nhật sau Tháng 4–5]`** (tuyệt đối không ước lượng thay kết quả thực nghiệm).
 
 ---
 
@@ -27,48 +27,56 @@ Chương 4 trình bày các kết quả định lượng và kiểm định th�
 Một trong những phát hiện thực nghiệm nổi bật nhất của nghiên cứu nằm ở sự tương phản mạnh mẽ giữa hai tập dữ liệu **HDFS_v1** và **BGL**, cũng như giữa hai cách biểu diễn đầu vào của chính phương pháp **LightAD** (Yu et al., ICSE 2024):
 
 1. **Trên HDFS_v1 (môi trường template ổn định, độ lặp mẫu cao):**  
-   Kết quả kiểm chứng đầy đủ trên unified split (`460,048` train / `57,506` val / `57,507` test, `seed=42`; kết quả trung bình 5 seeds: `[TBD]`) cho thấy cả ba bộ phân loại có giám sát trên vector đếm sự kiện thô (`29` chiều) đều đạt mức gần bão hòa: **DT** đạt $F_1 = 0.9997$ (PR-AUC $= 1.0000$), **KNN ($k=1$)** đạt $F_1 = 0.9991$ (PR-AUC $= 0.9994$), và **SLFN** ($25$ nơ-ron ẩn) đạt $F_1 = 0.9976$ (PR-AUC $= 0.9993$), trong khi toàn bộ thời gian huấn luyện chỉ từ $0.25\text{s}$ đến $4.26\text{s}$ và suy luận khoảng $0.20\text{s}$ trên CPU. Kết quả này tái lập sát với Bảng 2 bài báo gốc ($0.9990$ / $0.9988$ / $0.9962$) và củng cố luận điểm của Yu et al. (2024) cũng như Le & Zhang (ICSE 2022):
+   Kết quả chính thức qua **5 seeds** (`[42, 123, 456, 789, 2024]`) trên unified split (`460,048` train / `57,506` val / `57,507` test) cho thấy cả ba bộ phân loại có giám sát trên vector đếm sự kiện thô (`29` chiều) đều đạt mức gần bão hòa: **DT** (đại diện chính chọn trên `val` theo D2 với `val_f1 = 0.9982`) đạt $F_1 = 0.9996 \pm 0.0001$ (Precision $= 0.9994$, Recall $= 0.9999$, PR-AUC $= 0.9999$, FPR $= 0.0000$), **KNN ($k=1$)** đạt $F_1 = 0.9991 \pm 0.0000$ (PR-AUC $= 0.9994$), và **SLFN** ($25$ nơ-ron ẩn) đạt $F_1 = 0.9957 \pm 0.0034$ (PR-AUC $= 0.9973$). Thời gian huấn luyện của **DT** chỉ **$1.17\text{s}$**, suy luận toàn bộ $57,507$ blocks trong **$0.58\text{s}$** (độ trễ trung bình **$0.30\text{ ms}$**, p95 **$0.38\text{ ms}$**, RAM $1.02\text{ GB}$, hoàn toàn không cần GPU). Kết quả này tái lập sát với Bảng 2 bài báo gốc ($0.9990$ / $0.9988$ / $0.9962$, chênh lệch $\le 0.0006$) và củng cố luận điểm của Yu et al. (2024) cũng như Le & Zhang (ICSE 2022):
    - Không gian template của HDFS nhỏ và đóng kín (`29` templates); trong $460,048$ block huấn luyện chỉ tồn tại $547$ vector đếm duy nhất và ở tập test chỉ có $252$ vector duy nhất (tỷ lệ lặp mẫu đạt $99.96\%$ theo Bảng 6 bài báo gốc).
    - Nhãn bất thường của HDFS vốn được gán ở mức block dựa trên bất thường tổ hợp sự kiện (Xu et al., 2009), nên các bộ phân loại phi tuyến đơn giản (DT, 1-NN, SLFN) đủ khả năng phân tách gần như hoàn hảo không gian đặc trưng mà không cần mô hình chuỗi sâu hàng chục triệu tham số.
 
 2. **Trên BGL (môi trường tiến hóa mạnh theo thời gian — *template drift*):**  
-   Trái ngược hoàn toàn với quan niệm đơn giản rằng *"BGL cũng có tập template ổn định"*, phân tích dữ liệu trực tiếp trên unified split theo thời gian (`70/15/15`, cửa sổ 20s/10s) cho thấy BGL có tới **`1,820` `EventId` duy nhất** và mức độ trôi dạt template cực kỳ khắc nghiệt: **47.1% cửa sổ test** và đặc biệt **83.5% cửa sổ bất thường ở tập test** chứa ít nhất một Drain template chưa từng xuất hiện trong tập `train`. Hệ quả thực nghiệm rất rõ ràng:
-   - Khi áp dụng cùng biểu diễn **event-count vector từ Drain** trên BGL, cả ba bộ phân loại cổ điển đều đạt Precision rất cao ($0.9194$–$0.9785$, FPR $< 0.002$) nhưng **Recall sụp đổ xuống $0.29$–$0.35$**, khiến $F_1$ chỉ đạt **$0.5117$ (DT)**, **$0.5086$ (SLFN)** và **$0.4430$ (KNN)**. Nguyên nhân mang tính bản chất toán học: trong không gian vector đếm theo ID template, mọi template mới sinh ở tập test tương ứng với các chiều trực giao có trọng số bằng $0$ trong cây quyết định/MLP và không có điểm dữ liệu huấn luyện lân cận trong KNN.
-   - Ngược lại, khi chuyển sang đúng biến thể gốc **`semantics_match`** của LightAD (loại token chứa chữ số từ raw `Content`, không dùng Drain, so khớp 1-NN khoảng cách Jaccard trên tập từ, gộp dòng → cửa sổ 20s/10s theo D1), $F_1$ tăng vọt **+0.455 điểm** từ $0.5117$ lên **$0.9665$** (Precision $= 0.9661$, Recall $= 0.9668$, PR-AUC $= 0.9862$, FPR $= 0.0023$), chỉ tốn **$0.015\text{s}$ huấn luyện và $0.041\text{s}$ suy luận** (sau $3.1\text{s}$ tách `4,713,479` dòng về `642` tập từ duy nhất).
-   - Cơ chế giải thích: ngay cả khi hệ thống sinh ra một thông điệp lỗi có cấu trúc hoàn toàn mới khiến Drain gán một `EventId` chưa từng thấy, câu log đó vẫn chia sẻ các **từ khóa lõi mang ngữ nghĩa lỗi** (như `interrupt`, `error`, `uncorrectable`, `ciod`, `exception`) với các dòng bất thường đã gặp trong lịch sử. Khoảng cách Jaccard ở mức tập từ khai thác trực tiếp phần giao từ vựng này, qua đó khôi phục Recall từ $0.3465$ lên $0.9668$.
+   Trái ngược hoàn toàn với quan niệm đơn giản rằng *"BGL cũng có tập template ổn định"*, phân tích dữ liệu trực tiếp trên unified split theo thời gian (`70/15/15`, cửa sổ 20s/10s) cho thấy BGL có tới **`1,820` `EventId` duy nhất** và mức độ trôi dạt template cực kỳ khắc nghiệt: **47.1% cửa sổ test** và đặc biệt **83.5% cửa sổ bất thường ở tập test** chứa ít nhất một Drain template chưa từng xuất hiện trong tập `train`. Hệ quả thực nghiệm qua 5 seeds rất rõ ràng:
+   - Khi áp dụng cùng biểu diễn **event-count vector từ Drain** trên BGL, cả ba bộ phân loại cổ điển đều đạt Precision rất cao ($0.9194$–$0.9673$, FPR $\le 0.0017$) nhưng **Recall sụp đổ xuống $0.29$–$0.34$**, khiến $F_1$ chỉ đạt **$0.5075 \pm 0.0050$ (DT)**, **$0.4930 \pm 0.0147$ (SLFN)** và **$0.4430 \pm 0.0000$ (KNN)**. Nguyên nhân mang tính bản chất toán học: trong không gian vector đếm theo ID template, mọi template mới sinh ở tập test tương ứng với các chiều trực giao có trọng số bằng $0$ trong cây quyết định/MLP và không có điểm dữ liệu huấn luyện lân cận trong KNN.
+   - Ngược lại, khi chuyển sang đúng biến thể gốc **`semantics_match`** của LightAD (loại token chứa chữ số từ raw `Content`, không dùng Drain, so khớp 1-NN khoảng cách Jaccard trên tập từ, gộp dòng → cửa sổ 20s/10s theo D1), $F_1$ tăng vọt **+0.4590 điểm** ($A_{12} = 1.00$, độ lớn *large*) từ $0.5075$ lên **$0.9665 \pm 0.0000$** (Precision $= 0.9661$, Recall $= 0.9668$, PR-AUC $= 0.9862$, FPR $= 0.0023$), chỉ tốn **$0.044\text{s}$ huấn luyện và $0.237\text{s}$ suy luận** (độ trễ **$0.034\text{ ms}$**, RAM $1.26\text{ GB}$).
+   - Cơ chế giải thích: ngay cả khi hệ thống sinh ra một thông điệp lỗi có cấu trúc hoàn toàn mới khiến Drain gán một `EventId` chưa từng thấy, câu log đó vẫn chia sẻ các **từ khóa lõi mang ngữ nghĩa lỗi** (như `interrupt`, `error`, `uncorrectable`, `ciod`, `exception`) với các dòng bất thường đã gặp trong lịch sử. Khoảng cách Jaccard ở mức tập từ khai thác trực tiếp phần giao từ vựng này, qua đó khôi phục Recall từ $0.3440$ lên $0.9668$.
 
-> **Nhận định cốt lõi:** Trên dữ liệu log có *template drift* mạnh như BGL, **lựa chọn chiến lược tiền xử lý và biểu diễn đặc trưng (Drain template-ID vs. tập từ loại chữ số) có tác động lên hiệu năng lớn hơn cả việc thay đổi kiến trúc mô hình phân loại**. Đây là lời cảnh báo quan trọng đối với các nghiên cứu benchmarking khi ép dùng duy nhất một dạng đặc trưng cố định cho mọi phương pháp mà không thực hiện ablation tiền xử lý.
+> **Nhận định cốt lõi:** Trên dữ liệu log có *template drift* mạnh như BGL, **lựa chọn chiến lược tiền xử lý và biểu diễn đặc trưng (Drain template-ID vs. tập từ loại chữ số) có tác động lên hiệu năng lớn hơn cả việc thay đổi kiến trúc mô hình phân loại** ($+0.4590\ F_1$). Đây là lời cảnh báo quan trọng đối với các nghiên cứu benchmarking khi ép dùng duy nhất một dạng đặc trưng cố định cho mọi phương pháp mà không thực hiện ablation tiền xử lý.
 
 ### 5.2.2. Vai trò của biểu diễn ngữ nghĩa và chuyển giao tri thức trong LogFormer
 
-LogFormer (Guo et al., AAAI 2024) giải quyết bài toán tổng quát hóa bằng hai trụ cột: (i) biểu diễn ngữ nghĩa liên tục 768 chiều từ Sentence-BERT (`distilbert-base-nli-mean-tokens`) thay vì ID rời rạc, và (ii) quy trình 2 giai đoạn **Pre-train + Adapter Tuning** chỉ cập nhật khoảng $3.5\text{–}5.5\%$ tham số (các lớp Bottleneck Adapter, LayerNorm và đầu phân loại `fc1`).
+LogFormer (Guo et al., AAAI 2024) giải quyết bài toán tổng quát hóa bằng hai trụ cột: (i) biểu diễn ngữ nghĩa liên tục 768 chiều từ Sentence-BERT (`distilbert-base-nli-mean-tokens`) thay vì ID rời rạc, và (ii) quy trình 2 giai đoạn **Pre-train + Adapter Tuning** chỉ cập nhật **2.87%** tham số (`836,098 / 29,175,298` — gồm các lớp Bottleneck Adapter, LayerNorm và đầu phân loại `fc1`). Kết quả chính thức 5 seeds phơi bày ba cơ chế quan trọng:
 
-- **Lợi thế trước template mới so với count-vector:** Vì mỗi template được ánh xạ vào không gian ngữ nghĩa 768 chiều bằng Sentence-BERT đóng băng, một template mới ở tập test BGL vẫn nằm gần về mặt ngữ nghĩa với các template cùng loại trong tập train, giúp LogFormer tránh được hiện tượng sụp đổ Recall như count-vector rời rạc (`[TBD — đối chiếu F1/Recall chính thức của LogFormer trên BGL vs. DT count-vector 0.5117 và semantics_match 0.9665]`).
-- **Tác động của Pre-training và Adapter Tuning (D3):** So sánh giữa biến thể `adapter` (`BGL → HDFS` và `HDFS → BGL`) và biến thể `scratch` (`LogFormer_S`) cho phép tách bạch giá trị thực sự của chuyển giao liên miền (`[TBD — phân tích chênh lệch F1, tốc độ hội tụ epoch và tỷ lệ tham số huấn luyện từ Bảng Chương 4]`). Đặc biệt, theo phân tích trong bài báo gốc (Mục *Effect of Source Domain*), chiều `BGL → HDFS` được kỳ vọng hội tụ tốt hơn chiều `HDFS → BGL` do BGL có độ đa dạng template lớn hơn nhiều (`1,820` vs. `29` templates).
-- **Ảnh hưởng của giới hạn mã nguồn công khai (mục F1 trong `deviations_log.md`):** Khi so sánh kết quả tái lập với Bảng 2 của bài báo gốc ($0.98$ trên HDFS, $0.97$ trên BGL), cần lưu ý rằng mã nguồn công khai `LogFormer/model.py` chỉ phát hành kiến trúc Self-Attention chuẩn mà **không có mô-đun Log-Attention mã hóa tham số $\phi_p$**. Theo chính Bảng 5 của Guo et al. (2024), sự vắng mặt của Log-Attention làm giảm trung bình ~3.6% $F_1$ trên tập chuẩn.
+- **Lợi thế vượt trội trước *template drift* so với count-vector rời rạc:** Dùng **đúng bộ Drain template** nơi LightAD `dt` sụp đổ xuống $F_1 = 0.5075$, **LogFormer `scratch`** đạt **$F_1 = 0.8825 \pm 0.0109$** (Precision $= 0.9369$, Recall $= 0.8344$, PR-AUC $= 0.9240$, $+0.3750\ F_1$ so với Drain `dt`, $A_{12} = 1.00$), còn **`adapter`** đạt **$0.8270 \pm 0.0247$** (PR-AUC $= 0.8739$). Vì mỗi template mới được ánh xạ vào không gian ngữ nghĩa 768 chiều liên tục của Sentence-BERT, nó vẫn nằm gần về mặt ngữ nghĩa với các template cùng lớp trong tập huấn luyện thay vì trực giao hoàn toàn như vector đếm ID.
+- **Hiệu quả tham số vs. *Negative Transfer* trong chuyển giao liên miền (D3):**
+  - Theo chiều **`BGL → HDFS`**, đóng băng 97.13% tham số (`adapter`) vẫn bảo toàn tới **99.5%** hiệu năng của huấn luyện toàn bộ từ đầu (`scratch`): $F_1 = 0.8984 \pm 0.0018$ vs. $0.9033 \pm 0.0011$ (PR-AUC $0.9128$ vs. $0.9159$, độ trễ $2.81\text{ ms}$ vs. $1.99\text{ ms}$, VRAM $1.51\text{ GB}$ vs. $1.41\text{ GB}$).
+  - Ngược lại theo chiều **`HDFS → BGL`**, `adapter` đạt **$0.8270 \pm 0.0247$**, thấp hơn **`scratch` ($0.8825 \pm 0.0109$)** tới **$-0.0555\ F_1$** ($p_{\text{raw}} = 0.0079$, $A_{12} = 1.00$), đồng thời thời gian huấn luyện tổng cộng tăng hơn 11 lần ($1,859\text{s}$ vs. $163\text{s}$ do phải pre-train trên $460\text{K}$ block HDFS trước). Hiện tượng **chuyển giao âm (negative transfer)** này khẳng định lý thuyết về miền nguồn: pre-train trên miền có vốn từ vựng quá nhỏ (HDFS chỉ 29 templates) rồi đóng băng backbone tạo ra nút thắt biểu diễn khi thích ứng sang miền siêu máy tính giàu biến thể như BGL (1,820 templates).
+- **Lý giải chênh lệch so với bài báo gốc ($0.98$ HDFS / $0.97$ BGL):** Hai nguyên nhân kỹ thuật minh bạch giải thích hoàn toàn mức trần ~$0.90$ trên HDFS và ~$0.88$ trên BGL: (1) mã nguồn công khai `LogFormer/model.py` **không phát hành mô-đun Log-Attention ($\phi_p$)** (mục F1 trong `deviations_log.md`; Table 5 bài báo gốc xác nhận mất ~3.6% $F_1$ khi bỏ Log-Attention), và (2) cắt cụt cửa sổ cố định `window_size = 20` (đúng `tune_transformer.py`) cắt mất phần đuôi của nhiều block HDFS dài trên 20 sự kiện, khiến Precision vẫn rất cao ($0.9821\text{–}0.9904$) nhưng Recall dừng ở ~$0.83$.
 
-### 5.2.3. Cơ chế đánh đổi của LogRAG: Bán giám sát, nghẽn cổ chai Giai đoạn 1 và khoảng cách giữa Mistral-7B với GPT-4o-mini
+### 5.2.3. Cơ chế đánh đổi của LogRAG: Bán giám sát, nghẽn cổ chai cấu trúc và sự đảo ngược bất ngờ giữa Mistral-7B 4-bit với GPT-4o-mini
 
-Khác với hai baseline có giám sát (LightAD, LogFormer), **LogRAG** (Zhang et al., ISSRE 2024) vận hành theo cơ chế **bán giám sát hai giai đoạn**: Giai đoạn 1 (DeepSVDD) học hình cầu bao nhỏ nhất chỉ từ log bình thường (`BinaryLabel == 0`) nhằm đạt Recall cao mà không cần nhãn bất thường; Giai đoạn 2 (RAG + LLM với `prompt5` CoT 3 bước) hậu kiểm các `EventTemplate` duy nhất bị DeepSVDD gắn cờ để lọc bỏ cảnh báo giả (False Positives).
+Khác với hai baseline có giám sát (LightAD, LogFormer), **LogRAG** (Zhang et al., ISSRE 2024) vận hành theo cơ chế **bán giám sát hai giai đoạn**: Giai đoạn 1 (DeepSVDD) học hình cầu bao nhỏ nhất chỉ từ log bình thường nhằm đạt Recall cao mà không cần bất kỳ nhãn bất thường nào; Giai đoạn 2 (RAG + LLM với `prompt5` CoT 3 bước) hậu kiểm từng `EventTemplate` duy nhất bị DeepSVDD gắn cờ để lọc bỏ False Positives. Thực nghiệm chính thức 5 seeds trên cả **BGL** và **HDFS** mang lại bốn phát hiện thực nghiệm đặc biệt sắc nét:
 
-1. **Cơ chế nâng Precision nhưng bị giới hạn trần Recall bởi Giai đoạn 1:**  
-   Theo thiết kế tuần tự của LogRAG, mọi dòng log nằm bên trong siêu cầu DeepSVDD ($\|\phi(x)-c\|^2 - R^2 \le 0$) đều được kết luận ngay là bình thường và **không bao giờ được chuyển sang LLM**. Vì vậy, Giai đoạn 2 RAG chỉ có thể **giảm False Positives (tăng Precision)** chứ không thể cứu lại các False Negatives đã bị Giai đoạn 1 bỏ sót (`Recall_final ≤ Recall_Stage1`). Kết quả đối chiếu giữa `deepsvdd_only` (`LogRAG_D`) và `LogRAG-Mistral` / `LogRAG-GPT` (`[TBD — điền số liệu Stage 1 vs Stage 2 từ Chương 4]`) định lượng trực tiếp mức giảm FP do RAG mang lại cũng như phần FN bị nghẽn ở DeepSVDD.
-2. **Khoảng cách giữa mô hình mã nguồn mở lượng tử hóa (Mistral-7B 4-bit) và API thương mại (GPT-4o-mini):**  
-   Trên cùng một Giai đoạn 1 DeepSVDD và cùng Knowledge Base cục bộ `BAAI/bge-small-en-v1.5` (loại bỏ hoàn toàn yếu tố nhiễu từ `OpenAIEmbeddings` theo quyết định D6), sự chênh lệch giữa Mistral-7B-Instruct-v0.2 (4-bit NF4) và GPT-4o-mini (`[TBD — chênh lệch F1, tỷ lệ JSON hợp lệ và độ trễ từ Chương 4]`) phản ánh đồng thời ba yếu tố:
-   - *Năng lực suy luận và tri thức miền kỹ thuật:* GPT-4o-mini tuân thủ chuỗi suy luận CoT 3 bước (đặc biệt quy tắc không coi ký tự đại diện `<*>` là dấu hiệu bất thường) và định dạng JSON ổn định hơn so với mô hình 7B.
-   - *Tác động của lượng tử hóa 4-bit NF4:* Lượng tử hóa giúp Mistral-7B nạp gọn trong ~5 GB VRAM của GPU T4 16 GB (tránh OOM 28 GB FP32 của mã nguồn gốc), nhưng đánh đổi nhẹ về độ chính xác suy luận trên các mẫu biên.
-   - *Chi phí thực tế nhờ cache theo unique template:* Vì tập test BGL chỉ kích hoạt một tập hữu hạn các `EventTemplate` duy nhất bị DeepSVDD gắn cờ (thay vì gọi LLM trên từng dòng trong $707,023$ dòng hay từng cửa sổ trong $22,791$ cửa sổ), tổng chi phí API GPT-4o-mini cho **toàn bộ tập test** vẫn ở mức rất thấp (`[TBD — chi phí USD thực tế/run]`), trái ngược với giả định tốn hàng trăm USD nếu gọi ngây thơ theo từng cửa sổ.
+1. **Trên BGL — Mistral-7B 4-bit cục bộ (\$0 API) đạt $F_1 = 0.8260$, ngang ngửa LogFormer `adapter` có giám sát ($0.8270$) và vượt xa GPT-4o-mini ($0.3469$):**  
+   Trên cùng Giai đoạn 1 DeepSVDD (`deepsvdd_only`: Recall $= 1.0000$, Precision $= 0.1027$, $F_1 = 0.1862 \pm 0.0043$, Stage-1 PR-AUC $= 0.4134$) và cùng Knowledge Base cục bộ sạch rò rỉ D6/D7 (`BAAI/bge-small-en-v1.5`, `1,291` templates bình thường từ `train+val`, `overlap = 0`):
+   - **LogRAG-Mistral (`Mistral-7B-Instruct-v0.2` 4-bit NF4, VRAM $2.43\text{ GB}$, \$0 API)** đẩy Precision từ $0.1027$ lên **$0.7403$** trong khi giữ Recall $= \mathbf{0.9343}$, đạt **$F_1 = 0.8260 \pm 0.0000$** (valid JSON **100%**). Đáng chú ý nhất, kiểm định Mann-Whitney U giữa **LogRAG-Mistral bán giám sát ($0.8260$)** và **LogFormer `adapter` có giám sát ($0.8270$)** cho $p = 0.6558$ ($A_{12} = 0.40$ — **không có khác biệt ý nghĩa thống kê**), đồng thời vượt **LightAD Drain `dt` có giám sát ($0.5075$)** tới **$+0.3185\ F_1$**!
+   - Ngược lại, **LogRAG-GPT (`gpt-4o-mini-2024-07-18`)** chỉ nâng Precision lên **$0.2114$** (Recall $= 0.9668$, **$F_1 = 0.3469 \pm 0.0097$**, valid JSON **100%**) — thấp hơn Mistral-7B 4-bit tới **$-0.4791\ F_1$** ($A_{12} = 1.00$). Hiện tượng Mistral vượt ChatGPT từng xuất hiện ở cấu hình cửa sổ `w=200` trong Table I bài báo gốc ($0.898$ vs. $0.798$) nhưng biểu hiện mạnh mẽ hơn nhiều dưới chia thời gian chặt `70/15/15`!
+2. **Giải thích định lượng cơ chế Mistral thắng GPT từ nhật ký `retrieval_log.jsonl` (BGL test, seed=42, 379 templates bị gắn cờ):**  
+   Kiểm toán D7 cho thấy dưới phân chia thời gian `70/15/15`, **`test_template_coverage_in_kb` trên BGL chỉ đạt `13.46%`** (86.5% template ở tập test chưa từng xuất hiện trong KB bình thường `train+val`). Khi truy xuất cosine phẳng với ngưỡng $> 0.8$:
+   - Trong **76/379 templates (20.1%) có truy xuất KB rỗng (`context = None`)**: GPT-4o-mini hành xử cực kỳ bảo thủ/cảnh giác cao độ, kết luận bất thường **76/76 = 100.0%** (gắn cờ nhầm hàng loạt dòng telemetry phần cứng bình thường chứa từ khóa kỹ thuật như `interrupt`, `error`, `parity`); trong khi Mistral-7B hiệu chuẩn tốt hơn, chỉ gắn cờ **45/76 (59.2%)**.
+   - Trong **303/379 templates (79.9%) có ≥ 1 template bình thường từ KB**: GPT-4o-mini vẫn gắn cờ bất thường **132/303 (43.6%)**, trong khi Mistral-7B chỉ gắn cờ **70/303 (23.1%)**, tận dụng ngữ cảnh RAG để lọc FP hiệu quả hơn hẳn (giảm số cửa sổ FP từ `5,221` xuống còn `474`).
+   - Kết quả này chỉ ra một bài học quan trọng: **mô hình API thương mại không mặc nhiên tốt hơn mô hình mở cục bộ 7B 4-bit** trong tác vụ lọc cảnh báo giả (FP filtering) nếu thiên lệch thận trọng (*over-conservatism*) của mô hình gặp phải ngữ cảnh RAG rỗng hoặc nhiễu.
+3. **Trên HDFS — Phơi bày giới hạn cấu trúc của hậu kiểm đơn-template:**  
+   Khi mở rộng LogRAG sang HDFS (`R7`), cả **GPT-4o-mini** và **Mistral-7B 4-bit** đều đạt **Precision tuyệt đối $1.0000$** (`0` False Positive trên toàn bộ $55,823$ normal blocks, lọc sạch ngay cả những template bình thường chứa từ khóa đánh lừa như `Got exception while serving`), nhưng Recall chỉ đạt **$0.2221$ (GPT, $F_1 = 0.3635 \pm 0.0000$)** và **$0.1971$ (Mistral, $F_1 = 0.3294 \pm 0.0000$)**. Phân tích phân bố dữ liệu chứng minh $0.2221$ ($374 / 1,684$ blocks bất thường) chính xác là **ngưỡng trần lý thuyết** của mọi phương pháp phân loại từng template độc lập trên HDFS, vì **77.8%** ($1,310 / 1,684$) block bất thường của HDFS chỉ gồm toàn các template bình thường nhưng sai về **thứ tự hoặc tần suất xuất hiện**. Đây là lời giải thích khoa học trực tiếp cho việc vì sao bài báo gốc ISSRE'24 không đánh giá LogRAG trên HDFS.
+4. **Chi phí API thực tế cực thấp nhờ cache theo unique template:**  
+   Nhờ chỉ gọi LLM **1 lần cho mỗi `EventTemplate` duy nhất** bị DeepSVDD gắn cờ kèm disk cache dùng chung qua 5 seeds, toàn bộ **20 runs `val + test` của `LogRAG-GPT`** trên cả HDFS (`21` calls) và BGL (`476` calls = `198` val + `278` test) chỉ thực hiện tổng cộng **497 lời gọi API** (`164,765` prompt tokens + `50,406` completion tokens) với tổng chi phí đúng **\$0.0550** — thấp hơn gấp hàng nghìn lần so với ước tính ngây thơ (\$86–\$258) nếu gọi theo từng cửa sổ!
 
 ### 5.2.4. Cơ chế cải tiến của LogRAG-TG (ND4) và giá trị thực tiễn của khả năng giải thích
 
-1. **Tại sao truy xuất ngữ nghĩa thuần túy sinh nhiễu và LogRAG-TG khắc phục thế nào (D9–D10):**  
-   Trong LogRAG gốc, Knowledge Base truy xuất top-5 normal templates chỉ dựa trên tương đồng cosine của embedding câu (`BAAI/bge-small-en-v1.5`). Hai template có thể rất giống nhau về từ vựng bề mặt nhưng thuộc về hai tiến trình hoặc ngữ cảnh vận hành khác nhau (ví dụ: thông điệp thành công và thông điệp lỗi chỉ khác một từ khóa nhỏ). **LogRAG-TG** bổ sung **ma trận đồng xuất hiện template (PPMI)** xây dựng hoàn toàn không giám sát từ lịch sử bình thường trong KB:
+1. **Tại sao truy xuất ngữ nghĩa thuần túy sinh nhiễu/rỗng và LogRAG-TG khắc phục thế nào (D9–D10):**  
+   Bằng chứng từ Mục 5.2.3 (`test_template_coverage_in_kb = 13.46%` và 100% dự đoán bất thường của GPT-4o-mini khi `context = None`) xác nhận trực tiếp điểm nghẽn cốt lõi của LogRAG gốc: truy xuất cosine phẳng với ngưỡng cứng $0.8$ vừa dễ trả về tập rỗng khi gặp unseen template, vừa dễ kéo các template bề mặt giống chữ nhưng khác ngữ cảnh vận hành. **LogRAG-TG** bổ sung **ma trận đồng xuất hiện template (PPMI)** xây dựng hoàn toàn không giám sát từ lịch sử bình thường trong KB:
    - Thu hẹp không gian tìm kiếm về các template thực sự xuất hiện cùng ngữ cảnh hệ thống với truy vấn (giảm nhiễu retrieval và giảm độ trễ tìm kiếm).
-   - Với **unseen templates** (tình huống xảy ra trên 83.5% cửa sổ bất thường của BGL), cơ chế fallback của D9 lấy tập template đã biết nằm cùng cửa sổ ngữ cảnh $C_q$ để định hướng truy xuất, đảm bảo không mất ngữ cảnh khi gặp template mới.
-   - Hiệu quả định lượng của LogRAG-TG so với LogRAG gốc về $F_1$, Contextual Relevance@K, Diagnostic Precision@K (D10), độ trễ và chi phí API sẽ được tổng hợp từ Mục 4.6 (`[TBD — điền kết quả kiểm định Mann-Whitney U và A12 của ND4]`).
+   - Với **unseen templates** (tình huống xảy ra trên 83.5% cửa sổ bất thường và 86.5% template test của BGL), cơ chế fallback của D9 lấy tập template đã biết nằm cùng cửa sổ ngữ cảnh $C_q$ để định hướng truy xuất, tránh đẩy LLM vào trạng thái `context = None`.
+   - Hiệu quả định lượng của LogRAG-TG so với LogRAG gốc về $F_1$ (đặc biệt khả năng phục hồi Precision cho GPT-4o-mini từ $0.2114$ và nâng thêm hiệu năng cho Mistral-7B trên $0.8260$), Contextual Relevance@K, Diagnostic Precision@K (D10), độ trễ và chi phí API sẽ được cập nhật từ Mục 4.6 (`[TBD — cập nhật sau Tháng 4]`).
 
 2. **Giá trị của khả năng giải thích (Explainability) trong vận hành thực tế:**  
-   Trong khi LightAD và LogFormer chỉ xuất nhãn nhị phân hoặc điểm số khoảng cách/xác suất (hộp đen đối với kỹ sư vận hành), LogRAG/LogRAG-TG cung cấp lời giải thích bằng ngôn ngữ tự nhiên (`reason`) chỉ ra từ khóa lỗi cụ thể hoặc đối chiếu với mẫu bình thường truy xuất được. Đánh giá có cấu trúc trên mẫu lỗi FP/FN theo thang rubric 1–5 với độ đồng thuận Cohen's $\kappa$ (`[TBD — tỷ lệ giải thích hữu ích điểm ≥ 4 và giá trị κ từ Mục 4.5]`) giúp lượng hóa mức độ tin cậy của giải thích LLM, đồng thời chỉ rõ tỷ lệ trường hợp LLM *ảo giác lý do* (hallucination) mà kỹ sư không được tin cậy mù quáng.
+   Trong khi LightAD và LogFormer chỉ xuất nhãn nhị phân hoặc điểm số khoảng cách/xác suất (hộp đen đối với kỹ sư vận hành), LogRAG/LogRAG-TG cung cấp lời giải thích bằng ngôn ngữ tự nhiên (`reason`) chỉ ra từ khóa lỗi cụ thể hoặc đối chiếu với mẫu bình thường truy xuất được (tỷ lệ JSON hợp lệ đạt **100%** trên cả hai mô hình). Đánh giá có cấu trúc trên mẫu lỗi FP/FN theo thang rubric 1–5 với độ đồng thuận Cohen's $\kappa$ (`[TBD — cập nhật sau Tháng 4–5]`) sẽ lượng hóa mức độ tin cậy của giải thích LLM, đồng thời chỉ rõ tỷ lệ trường hợp LLM *ảo giác lý do* (hallucination) mà kỹ sư không được tin cậy mù quáng.
 
 ---
 
@@ -86,8 +94,9 @@ Khác với hai baseline có giám sát (LightAD, LogFormer), **LogRAG** (Zhang 
 | Le & Zhang (ASE 2021) | NeuralLog (BERT+Trans.) | Có giám sát | 0.996\* | Theo tái lập trong LightAD Table 2 |
 | Yu et al. (ICSE 2024) | **LightAD (DT / KNN / SLFN)** | Có giám sát | **0.9990 / 0.9988 / 0.9962** | Table 2 bài báo gốc (80/20 random) |
 | Guo et al. (AAAI 2024) | **LogFormer (Adapter / Scratch)** | Có giám sát | **0.98 / 0.95** | Table 2 bài báo gốc (có Log-Attention) |
-| **Luận văn này — LightAD** | **DT / KNN / SLFN (Drain)** | Có giám sát | **0.9997 / 0.9991 / 0.9976** *(seed 42; 5 seeds: `[TBD]`)* | Unified split `80/10/10` (`runners/run_lightad.py`) |
-| **Luận văn này — LogFormer** | **Adapter (`BGL→HDFS`) / Scratch** | Có giám sát | **`[TBD]`** | Unified split `80/10/10`, code gốc không Log-Attention |
+| **Luận văn này — LightAD** | **DT / KNN / SLFN (Drain)** | Có giám sát | **0.9996 / 0.9991 / 0.9957** *(5 seeds)* | Unified split `80/10/10` (`dt` D2 chính, PR-AUC 0.9999) |
+| **Luận văn này — LogFormer** | **Adapter (`BGL→HDFS`) / Scratch** | Có giám sát | **0.8984 ± 0.0018 / 0.9033 ± 0.0011** *(5 seeds)* | Unified split `80/10/10`, `model.py` không Log-Attention, `win=20` |
+| **Luận văn này — LogRAG** | **GPT-4o-mini / Mistral-4bit / SVDD** | Bán giám sát | **0.3635 / 0.3294 / 0.1111** *(5 seeds)* | Mở rộng mới (`R7`); P=1.0000, trần R=22.2% do bất thường chuỗi |
 
 **Bảng 5.2: Đối chiếu $F_1$ với các nghiên cứu trước trên BGL**
 
@@ -99,15 +108,15 @@ Khác với hai baseline có giám sát (LightAD, LogFormer), **LogRAG** (Zhang 
 | Yu et al. (ICSE 2024) | **LightAD (`semantics_match`)** | Có giám sát | **0.9802** | Table 2 gốc (80/20, `line[8:]`, cửa sổ 10 dòng; DT/SLFN: N/A) |
 | Guo et al. (AAAI 2024) | **LogFormer (`LogFormer_S`)** | Có giám sát | **0.97** | Table 2 gốc (80/20, cửa sổ 20 dòng, có Log-Attention) |
 | Zhang et al. (ISSRE 2024) | **LogRAG (Mistral / ChatGPT)** | Bán giám sát | **0.898 / 0.798** *(w=200)* · **0.668 / 0.888** *(0.5h)* | Table I gốc (80/20 theo thời gian; DeepSVDD-only: 0.254) |
-| **Luận văn này — LightAD** | **Drain count-vector (DT / SLFN / KNN)** | Có giám sát | **0.5117 / 0.5086 / 0.4430** *(seed 42; 5 seeds: `[TBD]`)* | Unified split `70/15/15`, cửa sổ 20s/10s (83.5% unseen template drift) |
-| **Luận văn này — LightAD** | **`semantics_match` (không Drain)** | Có giám sát | **0.9665** *(PR-AUC 0.9862, seed 42; 5 seeds: `[TBD]`)* | Unified split `70/15/15`, thuần `Content`, gộp D1 20s/10s |
-| **Luận văn này — LogFormer** | **Adapter (`HDFS→BGL`) / Scratch** | Có giám sát | **`[TBD]`** | Unified split `70/15/15`, cửa sổ 20s/10s |
-| **Luận văn này — LogRAG** | **DeepSVDD / Mistral-4bit / GPT-4o-mini** | Bán giám sát | **`[TBD]`** | Unified split `70/15/15`, KB D6/D7 sạch rò rỉ |
-| **Luận văn này — LogRAG-TG** | **Mistral-4bit / GPT-4o-mini (ND4)** | Bán giám sát | **`[TBD]`** | Đề xuất cải tiến lọc ngữ cảnh PPMI |
+| **Luận văn này — LightAD** | **Drain count-vector (DT / SLFN / KNN)** | Có giám sát | **0.5075 / 0.4930 / 0.4430** *(5 seeds)* | Unified split `70/15/15`, 20s/10s (83.5% unseen template drift) |
+| **Luận văn này — LightAD** | **`semantics_match` (không Drain)** | Có giám sát | **0.9665 ± 0.0000** *(PR-AUC 0.9862, 5 seeds)* | Unified split `70/15/15`, thuần `Content`, gộp D1 20s/10s |
+| **Luận văn này — LogFormer** | **Scratch / Adapter (`HDFS→BGL`)** | Có giám sát | **0.8825 ± 0.0109 / 0.8270 ± 0.0247** *(5 seeds)* | Unified split `70/15/15`, PR-AUC `0.9240 / 0.8739` |
+| **Luận văn này — LogRAG** | **Mistral-4bit / GPT-4o-mini / SVDD** | Bán giám sát | **0.8260 / 0.3469 / 0.1862** *(5 seeds)* | Unified split `70/15/15`, KB D6/D7 sạch rò rỉ (13.5% coverage) |
+| **Luận văn này — LogRAG-TG** | **Mistral-4bit / GPT-4o-mini (ND4)** | Bán giám sát | **`[TBD — Tháng 4]`** | Đề xuất cải tiến lọc ngữ cảnh PPMI + unseen fallback |
 
 **Nhận xét tổng quát khi đối chiếu văn liệu:**
-- **Tái lập thành công LightAD:** Trên HDFS, sai lệch so với Table 2 bài báo gốc chỉ $\le 0.0014$; trên BGL, `semantics_match` đạt $0.9665$ so với $0.9802$ — phần chênh nhỏ $0.0137$ được giải thích tường minh bởi việc không sử dụng cột mức độ `FATAL`/`INFO` ở `line[8]` và phép chia thời gian `70/15/15` khắc nghiệt hơn `80/20`.
-- **Chỉ rõ nguyên nhân sai lệch phổ biến trong văn liệu:** Phần lớn sự khác biệt giữa các con số công bố trong các bài báo trước bắt nguồn từ **quy cách chia dữ liệu** (ngẫu nhiên vs. theo thời gian), **đơn vị cửa sổ** (10 dòng vs. 20 dòng vs. 200 dòng vs. 0.5 giờ vs. 20 giây) và **chiến lược tiền xử lý** (Drain vs. bỏ chữ số). Việc đặt cả ba phương pháp lên cùng một unified split loại bỏ các yếu tố gây nhiễu này.
+- **Tái lập trung thực LightAD & LogRAG-Mistral:** Trên HDFS, LightAD `dt` ($0.9996$) khớp bài báo gốc ($0.9990$) trong phạm vi $0.0006$; trên BGL, `semantics_match` đạt $0.9665$ so với $0.9802$ (chênh nhỏ $0.0137$ do bỏ cột mức độ `FATAL`/`INFO` và chia `70/15/15` khắc nghiệt hơn). Với LogRAG, **Mistral-7B 4-bit** đạt $0.8260$ trên 22,791 cửa sổ mịn 20s/10s (sát mức $0.898$ ở cửa sổ 200 dòng bài báo gốc), đồng thời tái lập lại quy luật Mistral vượt ChatGPT ở cấu hình cửa sổ ngắn.
+- **Chỉ rõ nguyên nhân sai lệch phổ biến trong văn liệu:** Phần lớn khoảng cách giữa các con số công bố trong văn liệu bắt nguồn từ **quy cách chia dữ liệu** (`80/20` vs. `70/15/15` theo thời gian), **đơn vị cửa sổ** (`10` dòng vs. `20` dòng vs. `200` dòng vs. `0.5h` vs. `20s`), **mã nguồn công khai không đầy đủ** (`LogFormer` thiếu Log-Attention), và **chiến lược tiền xử lý** (Drain vs. bỏ chữ số). Việc đặt cả ba phương pháp lên cùng một unified split loại bỏ toàn bộ yếu tố gây nhiễu này.
 
 ### 5.3.2. Đóng góp về báo cáo chi phí tính toán và khả năng giải thích so với nghiên cứu trước
 - **Chi phí tính toán:** Ngoại trừ LightAD (báo cáo thời gian huấn luyện/suy luận) và LogFormer (báo cáo tổng thời gian train/test ở Bảng 3), đa số các nghiên cứu trước hiếm khi báo cáo đồng thời **độ trễ suy luận p95 trên từng đơn vị (warmup+100), đỉnh tiêu thụ RAM/VRAM và chi phí USD API chuẩn hóa trên cùng một phần cứng**. Phân tích biên Pareto (F1 vs. Latency/Cost) trong Chương 4 lấp đầy khoảng trống này.
@@ -160,7 +169,7 @@ Phân tích theo 4 nhóm chuẩn của ACM SIGSOFT Empirical Standards, liên k�
 
 ### 5.6.1. Internal Validity (Tính hợp lệ nội tại)
 - **T1 — Lỗi cài đặt hoặc khác biệt với mã nguồn gốc:** Có nguy cơ tái lập sai bản chất phương pháp.  
-  *Biện pháp giảm thiểu:* Đọc đối chiếu trực tiếp từng tệp mã nguồn gốc (`LightAD/`, `LogFormer/`, `LogRAG/`); sửa có kiểm chứng các lỗi thực tế trong repo gốc (bug tie-break `L2`, lỗi OOM lưu vector `F2`/`R1`, lỗi chọn checkpoint trên `test` `F3`, lỗi cắt từ đầu dòng `R2`) và công khai toàn bộ mã sai lệch **L1–L5, F1–F4, R1–R6** trong `experiments/deviations_log.md`.
+  *Biện pháp giảm thiểu:* Đọc đối chiếu trực tiếp từng tệp mã nguồn gốc (`LightAD/`, `LogFormer/`, `LogRAG/`); sửa có kiểm chứng các lỗi thực tế trong repo gốc (bug tie-break `L2`, lỗi OOM lưu vector `F2`/`R1`, lỗi chọn checkpoint trên `test` `F3`, lỗi cắt từ đầu dòng `R2`) và công khai toàn bộ mã sai lệch **L1–L5, F1–F4, R1–R7** trong `experiments/deviations_log.md`.
 - **T2 — Rò rỉ dữ liệu từ tập `test`:** Tinh chỉnh siêu tham số, chọn biến thể đại diện, hoặc xây dựng RAG KB có thể vô tình sử dụng thông tin tương lai.  
   *Biện pháp giảm thiểu:* Mọi lựa chọn mô hình (D2), early stopping (LogFormer) và tinh chỉnh siêu tham số thực hiện nghiêm ngặt trên `val`; KB của LogRAG khi đánh giá `val` chỉ dùng `train`, khi đánh giá `test` chỉ dùng `train + val` kèm kiểm toán tự động `lograg_kb_audit.json` (`overlap == 0`); mọi lần truy cập `test` đều ghi dấu vào `test_access.log`.
 - **T3 — Sai lệch do chỉ số template bị trùng ở BGL:** Phiên bản parse ban đầu của `BGL.log_templates.csv` có `2,383` dòng nhưng chỉ `1,820` `EventId` duy nhất, từng gây lỗi vượt chỉ số ở bản thử nghiệm đầu.  
@@ -199,50 +208,57 @@ BẮT ĐẦU: Xây dựng hệ thống phát hiện bất thường log
   ├─ [Q1] Có dữ liệu gán nhãn bất thường (normal + anomaly) đủ tin cậy?
   │   │
   │   ├─ KHÔNG (chỉ có log vận hành bình thường / hệ thống mới)
-  │   │   ├─ Cần giải thích nguyên nhân gốc & chấp nhận chi phí API nhỏ?
-  │   │   │   ├─ CÓ  → LogRAG-TG (GPT-4o-mini)  [Bán giám sát + lọc đồng xuất hiện + giải thích]
-  │   │   │   └─ KHÔNG (yêu cầu dữ liệu nội bộ 100%, không gửi API ngoài)
-  │   │   │       → DeepSVDD + LogRAG-TG với LLM cục bộ (cân nhắc mô hình ≥ 13B nếu đủ VRAM;
-  │   │   │         thận trọng với 7B 4-bit)
-  │   │   └─ Lưu ý: theo dõi chặt Recall của Giai đoạn 1 (DeepSVDD) để tránh nghẽn cổ chai FN.
+  │   │   ├─ Hệ thống chủ yếu gặp bất thường ở mức thông điệp / từ khóa (kiểu BGL)?
+  │   │   │   ├─ Yêu cầu bảo mật nội bộ 100%, $0 API, có 1× GPU (≥ 4 GB VRAM)
+  │   │   │   │   → LogRAG / LogRAG-TG (Mistral-7B 4-bit NF4)
+  │   │   │   │     [BGL F1 = 0.8260, VRAM 2.43 GB, $0 API, có lời giải thích]
+  │   │   │   └─ Dùng API nhẹ & cần nâng chất lượng retrieval khi KB phủ thấp
+  │   │   │       → LogRAG-TG (GPT-4o-mini)  [tránh LogRAG gốc khi KB phủ < 20%
+  │   │   │         vì GPT-4o-mini thiên lệch báo động giả khi context = None]
+  │   │   └─ Hệ thống chủ yếu gặp bất thường chuỗi/tần suất (kiểu HDFS)?
+  │   │       → KHÔNG dùng LogRAG đơn-template đơn lẻ (Recall tối đa ~22%);
+  │   │         cần kết hợp mô hình chuỗi bán giám sát (DeepLog/LogBERT) ở Giai đoạn 1.
   │   │
   │   └─ CÓ (huấn luyện có giám sát)
   │       │
-  │       ├─ [Q2] Yêu cầu độ trễ siêu thấp (< 10 ms/đơn vị), CPU-only, chi phí $0?
+  │       ├─ [Q2] Yêu cầu độ trễ siêu thấp (< 1 ms/đơn vị), CPU-only, chi phí $0?
   │       │   ├─ Hệ thống có tập template ổn định (kiểu HDFS)
-  │       │   │   → LightAD (DT / KNN k=1 trên event-count vector) [F1 ~0.999, < 1 ms]
+  │       │   │   → LightAD (DT / KNN k=1 trên event-count vector) [F1 = 0.9996, 0.30 ms]
   │       │   └─ Hệ thống có template drift mạnh theo thời gian (kiểu BGL)
-  │       │       → LightAD (`semantics_match` trên tập từ bỏ chữ số) [F1 ~0.967, < 0.1s/toàn tập]
+  │       │       → LightAD (`semantics_match` trên tập từ bỏ chữ số) [F1 = 0.9665, 0.03 ms]
   │       │         (TRÁNH dùng Drain count-vector đơn thuần khi unseen template drift cao!)
   │       │
-  │       ├─ [Q3] Có GPU và cần chuyển giao tri thức từ hệ thống nguồn sang hệ thống đích ít nhãn?
-  │       │   → LogFormer (Pre-train nguồn + Adapter Tuning ~5% tham số)
+  │       ├─ [Q3] Có GPU (~1.5 GB VRAM) và bắt buộc dùng đầu vào Drain templates?
+  │       │   ├─ Có đủ nhãn ở miền đích (BGL/HDFS) → LogFormer `scratch` [F1 = 0.8825–0.9033, ~2 ms]
+  │       │   └─ Chuyển giao từ miền nguồn ĐA DẠNG sang miền đích ít nhãn (BGL→HDFS)
+  │       │       → LogFormer `adapter` (chỉ 2.87% tham số; tránh chuyển từ miền nhỏ sang miền lớn!)
   │       │
   │       └─ [Q4] Cần lời giải thích ngôn ngữ tự nhiên cho đội vận hành (Human-in-the-Loop)?
   │           → Kiến trúc lai: tầng phát hiện nhanh (LightAD / LogFormer) + tầng hậu kiểm/giải thích
-  │             LogRAG-TG (GPT-4o-mini) gọi theo unique flagged template để tối ưu chi phí.
+  │             LogRAG / LogRAG-TG gọi theo unique flagged template (~$0.055 API hoặc $0 Mistral 4-bit).
 ```
 
 ### 5.7.2. Ma trận so sánh ra quyết định theo tiêu chí triển khai
 
-**Bảng 5.3: Ma trận đánh đổi lựa chọn phương pháp theo kịch bản thực tế**
+**Bảng 5.3: Ma trận đánh đổi lựa chọn phương pháp theo kịch bản thực tế (dựa trên kết quả 5 seeds)**
 
-| Tiêu chí triển khai | LightAD (Count-vector) | LightAD (`semantics_match`) | LogFormer (Adapter) | LogRAG / LogRAG-TG (Mistral 4-bit) | LogRAG / LogRAG-TG (GPT-4o-mini) |
+| Tiêu chí triển khai | LightAD (Drain `dt`) | LightAD (`semantics_match`) | LogFormer (`adapter` / `scratch`) | LogRAG (Mistral 4-bit) | LogRAG (GPT-4o-mini) |
 |---|---|---|---|---|---|
-| **Yêu cầu nhãn bất thường** | Có (Supervised) | Có (Supervised) | Có (Supervised) | Không (Semi-supervised) | Không (Semi-supervised) |
-| **Chịu *template drift* (BGL)** | ❌ Kém (F1 ≈ 0.51) | ✅ Rất tốt (F1 ≈ 0.967) | 🔄 `[TBD]` *(ngữ nghĩa SBERT)* | 🔄 `[TBD]` *(RAG hậu kiểm)* | 🔄 `[TBD]` *(RAG hậu kiểm)* |
-| **Yêu cầu phần cứng** | ✅ CPU-only (~1 GB RAM) | ✅ CPU-only (~1 GB RAM) | ⚠️ 1× GPU T4 | ⚠️ 1× GPU T4 (~5 GB VRAM) | ⚠️ GPU nhẹ cho DeepSVDD + API |
-| **Tốc độ suy luận** | ✅ Rất nhanh (< 1 ms) | ✅ Rất nhanh (~0.04s/707K dòng) | ⚠️ Trung bình (`[TBD]`) | ❌ Chậm trên template mới (`[TBD]`) | ⚠️ Phụ thuộc API (cache theo template) |
-| **Chi phí vận hành API** | ✅ $0 | ✅ $0 | ✅ $0 | ✅ $0 (100% nội bộ) | ⚠️ Thấp–trung bình (`[TBD]`) |
-| **Khả năng giải thích** | ❌ Hộp đen (chỉ luật cây/khoảng cách) | ⚠️ Trung bình (láng giềng gần nhất) | ❌ Hộp đen (attention weights) | ✅ Có (`reason` ngôn ngữ tự nhiên) | ✅ Tốt (`reason` ngôn ngữ tự nhiên) |
-| **Kịch bản phù hợp nhất** | Hệ thống ổn định (HDFS), real-time | Hệ thống log drift cao (BGL), real-time | Chuyển giao liên miền khi có GPU | Môi trường nội bộ nghiêm ngặt bảo mật | Hệ thống thiếu nhãn, cần chẩn đoán gốc |
+| **Yêu cầu nhãn bất thường** | Có (Supervised) | Có (Supervised) | Có (Supervised) | **Không (Semi-supervised)** | **Không (Semi-supervised)** |
+| **$F_1$ trên HDFS (ổn định)** | ✅ **0.9996** | N/A *(chỉ BGL)* | ✅ 0.8984 / 0.9033 | ❌ 0.3294 *(P=1.0, R=0.20)* | ❌ 0.3635 *(P=1.0, R=0.22)* |
+| **$F_1$ trên BGL (drift mạnh)** | ❌ 0.5075 | ✅ **0.9665** | ✅ 0.8270 / **0.8825** | ✅ **0.8260** *(ngang `adapter`!)* | ❌ 0.3469 *(FP cao khi KB rỗng)* |
+| **Yêu cầu phần cứng** | ✅ CPU (~1.0–1.6 GB RAM) | ✅ CPU (~1.26 GB RAM) | ⚠️ 1× T4 (1.4–1.5 GB VRAM) | ⚠️ 1× T4 (**2.4–2.6 GB VRAM**) | ⚠️ GPU nhẹ (0.6–0.9 GB) + API |
+| **Độ trễ suy luận** | ✅ **0.30 ms/đơn vị** | ✅ **0.03 ms/đơn vị** | ✅ **1.95–2.82 ms/đơn vị** | ⚠️ ~2.08 s/template mới *(có cache)* | ⚠️ ~0.44 s/template mới *(có cache)* |
+| **Chi phí API** | ✅ \$0 | ✅ \$0 | ✅ \$0 | ✅ **\$0 (100% nội bộ)** | ✅ Rất thấp (**\$0.055** / 20 runs) |
+| **Khả năng giải thích** | ❌ Hộp đen (luật cây) | ⚠️ Trung bình (láng giềng 1-NN) | ❌ Hộp đen | ✅ Có (`reason`, 100% JSON) | ✅ Có (`reason`, 100% JSON) |
+| **Kịch bản phù hợp nhất** | Hệ thống ổn định (HDFS), real-time | Log drift mạnh (BGL), real-time | Dùng Drain + có GPU (`scratch` / `BGL→HDFS`) | **Thiếu nhãn + dữ liệu nội bộ + giải thích** | Cần kết hợp **LogRAG-TG (ND4)** để khắc phục retrieval rỗng |
 
 ---
 
 ## 5.8. TÓM TẮT CHƯƠNG 5
 
-Chương 5 đã phân tích sâu các cơ chế kỹ thuật đứng sau kết quả thực nghiệm, đặc biệt làm sáng tỏ vai trò mang tính quyết định của **biểu diễn dữ liệu trước hiện tượng *template drift*** (chênh lệch $+0.455\ F_1$ giữa Drain count-vector và `semantics_match` trên BGL), cơ chế đánh đổi giữa độ chính xác, chi phí và khả năng giải thích qua ba thế hệ công nghệ (LightAD, LogFormer, LogRAG/LogRAG-TG), cũng như toàn bộ hạn chế và biện pháp kiểm soát *Threats to Validity*. Các hướng dẫn ra quyết định tại Mục 5.7 là cầu nối trực tiếp sang **Chương 6: Kết luận và Hướng phát triển**.
+Chương 5 đã giải thích cơ chế đằng sau toàn bộ kết quả thực nghiệm chính thức 5 seeds của ba thế hệ công nghệ (LightAD, LogFormer, LogRAG), làm sáng tỏ bốn phát hiện trụ cột: (1) vai trò mang tính quyết định của biểu diễn dữ liệu trước *template drift* ($+0.4590\ F_1$ giữa `semantics_match` và Drain `dt` trên BGL), (2) sức mạnh chống drift của nhúng Sentence-BERT kết hợp đánh đổi *negative transfer* trong LogFormer (`HDFS → BGL` giảm $-0.0555\ F_1$), (3) kết quả bất ngờ rằng **LogRAG-Mistral 4-bit cục bộ (\$0 API, 2.43 GB VRAM) đạt $F_1 = 0.8260$ trên BGL — ngang ngửa LogFormer `adapter` có giám sát ($0.8270$) và vượt xa GPT-4o-mini ($0.3469$)** do hiệu chuẩn tốt hơn trước tình trạng retrieval rỗng dưới độ phủ KB 13.5%, và (4) giới hạn cấu trúc của hậu kiểm đơn-template trên các bất thường chuỗi thuần túy của HDFS. Toàn bộ các hạn chế, *Threats to Validity* và hướng dẫn ra quyết định tại Mục 5.7 là tiền đề trực tiếp cho **Chương 6: Kết luận và Hướng phát triển**.
 
 ---
 
-**[END OF CHAPTER 5 DRAFT v1.0]**
+**[END OF CHAPTER 5 DRAFT v2.0]**

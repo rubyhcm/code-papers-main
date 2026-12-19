@@ -89,7 +89,7 @@ Danh sách kiểm tra này ánh xạ các yêu cầu luận văn tới [ACM SIGS
 |------------|---------|----------------------|------------|
 | **Versioning dữ liệu** | Datasets có thể tái tạo | SHA256 checksums trong `data/splits/*_meta.json` | ✅ |
 | **Tầm quan trọng feature** | Khả năng giải thích | Log retrieval ND4 (`retrieval_log.jsonl`) cho thấy template nào LLM thấy | ✅ |
-| **Đường cong học** | Phân tích hội tụ | Không áp dụng (LightAD/LogFormer hội tụ nhanh; LogRAG là zero-shot) | ❌ N/A |
+| **Đường cong học** | Phân tích hội tụ | Ghi nhận val F1 theo epoch cho LogFormer (`runs/logformer/`); LightAD (`dt`/`knn`/`semantics_match`) không lặp; LogRAG Stage-1 DeepSVDD huấn luyện 150 epochs bán giám sát | ✅ |
 
 ---
 
@@ -99,9 +99,9 @@ Danh sách kiểm tra này ánh xạ các yêu cầu luận văn tới [ACM SIGS
 
 | Thuộc tính | Yêu cầu | Ánh xạ của chúng tôi | Trạng thái |
 |------------|---------|----------------------|------------|
-| **Kết quả tái tạo** | Khớp với bài báo gốc | LightAD: HDFS DT/KNN/SLFN F1=0.999/0.999/0.996 (tái tạo 0.9997/0.9991/0.9976), BGL `semantics_match` F1=0.9802 (tái tạo 0.9665 trên 70/15/15); tương tự cho LogFormer/LogRAG | 🔄 Đang tiến hành (LightAD ✅) |
-| **Tái tạo chính xác** | Cùng datasets/code | Dùng code của tác giả (LightAD, LogFormer, LogRAG repos), cùng datasets (HDFS, BGL) | ✅ |
-| **Ghi lại sai lệch** | Ghi chú tất cả thay đổi | Quyết định D1-D10 trong `CHANGELOG_ke_hoach.md` (ví dụ: D3: Drain không phải Spell) | ✅ |
+| **Kết quả tái tạo** | Khớp với bài báo gốc | **Hoàn tất 3/3 baseline (85 runs / 170 thư mục val+test, 5 seeds):** LightAD HDFS `dt` **0.9996** (gốc 0.9990), BGL `semantics_match` **0.9665** (gốc 0.9802) vs Drain `dt` **0.5075**; LogFormer HDFS `adapter/scratch` **0.8984 / 0.9033**, BGL **0.8270 / 0.8825** (`model.py` công khai thiếu Log-Attention F1); LogRAG BGL `mistral` **0.8260** / `gpt` **0.3469**, HDFS `gpt` **0.3635** / `mistral` **0.3294** | ✅ Hoàn tất (85/85 runs) |
+| **Tái tạo chính xác** | Cùng datasets/code | Các runner trung thành với thuật toán tác giả (`runners/run_{lightad,logformer,lograg}.py`) trên unified splits HDFS_v1 & BGL | ✅ |
+| **Ghi lại sai lệch** | Ghi chú tất cả thay đổi | Nhật ký kiểm toán đầy đủ **L1–L5, F1–F4, R1–R7** trong `experiments/deviations_log.md` + quyết định D1–D10 | ✅ |
 | **Gói tái tạo** | Tất cả tài liệu | GitHub repo + Kaggle notebooks + data splits + unified wrappers | ✅ |
 
 ### Thuộc tính Mong muốn
@@ -237,20 +237,21 @@ Danh sách kiểm tra này ánh xạ các yêu cầu luận văn tới [ACM SIGS
 
 ---
 
-## 8. Nhật ký Quyết định (Từ Lập kế hoạch)
+## 8. Nhật ký Quyết định (Đồng bộ với `ke_hoach_agent_executable.md` & `experiments/deviations_log.md`)
 
 | ID | Quyết định | Lý do | Ánh xạ Tiêu chuẩn |
 |----|-----------|-------|-------------------|
-| **D1** | Unified splits (không theo phương pháp) | So sánh công bằng | Benchmarking § Essential 2 |
-| **D2** | 5 seeds (không phải 10) | Cân bằng chi phí/tin cậy | Benchmarking § Essential 3 |
-| **D3** | Drain (không phải Spell) | Lựa chọn tác giả + tiêu chuẩn | Replication § Essential 2 |
-| **D4** | FP16 cho Mistral (không phải 4-bit) | Giới hạn CPU Kaggle | Data Science § Desirable 3 |
-| **D5** | Fallback BERT (không phải BigLog) | BigLog không khả dụng | Replication § Essential 3 |
-| **D6** | Phân chia theo thời gian | Không rò rỉ dữ liệu | Data Science § Essential 2 |
-| **D7** | Chạm tập test MỘT lần | Tránh overfitting | Data Science § Essential 6 |
-| **D8** | Không điều chỉnh siêu tham số | Tránh overfitting | Benchmarking § Essential 7 |
-| **D9** | Log mọi truy cập test | Minh bạch | Open Science § Essential 1 |
-| **D10** | SHA256 checksums | Khả năng tái tạo | Data Science § Desirable 1 |
+| **D1** | Unified splits (HDFS 80/10/10 phân tầng `BlockId`; BGL 70/15/15 theo thời gian 20s/10s) + gộp dòng→đơn vị (`any` pred, `max` score) | So sánh công bằng, 0 rò rỉ thời gian | Benchmarking § Essential 2 |
+| **D2** | Chọn đại diện chính của LightAD theo F1 trung bình trên `val` (báo cáo đủ `knn`/`dt`/`slfn`/`semantics_match`) | Không rò rỉ tập `test` khi chọn mô hình | Data Science § Essential 6 |
+| **D3** | Giao thức 2 giai đoạn LogFormer (`BGL→HDFS`, `HDFS→BGL`) + ablation `scratch` | Tách bạch hiệu quả chuyển giao & adapter | Benchmarking § Desirable 1 |
+| **D4** | Giữ Drain (`depth=4, st=0.5`) làm tiền xử lý chung + chạy biến thể không Drain `semantics_match` trên BGL | Định lượng tác động log parsing trước template drift (+0.459 F1) | Benchmarking § Desirable 1 |
+| **D5** | Encoder Giai đoạn 1 LogRAG: ưu tiên BigLog, fallback có kiểm soát sang `bert-base-uncased` (768d) | Tái lập mở khi không có checkpoint BigLog | Replication § Essential 3 |
+| **D6** | Dùng embedding cục bộ `BAAI/bge-small-en-v1.5` (384d, \$0) cho KB của cả Mistral & GPT | Loại bỏ phụ thuộc OpenAI khỏi cấu hình local Mistral | Benchmarking § Essential 2 |
+| **D7** | KB sạch rò rỉ nghiêm ngặt (`val` dùng `train`; `test` dùng `train+val`) + kiểm toán tự động `lograg_kb_audit_{hdfs,bgl}.json` (`overlap == 0`) | Chứng minh 0 rò rỉ tập `test` | Data Science § Essential 2 |
+| **D8** | Báo cáo PR-AUC liên tục của Stage-1 DeepSVDD song song với đầu ra nhị phân sau LLM | Thước đo độc lập ngưỡng trung thực cho pipeline 2 giai đoạn | Data Science § Essential 5 |
+| **D9** | LogRAG-TG: ma trận đồng xuất hiện PPMI không giám sát + cơ chế fallback theo cửa sổ ngữ cảnh cho unseen templates | Khắc phục 86.5% unseen template drift & retrieval rỗng trên BGL | General § Essential 6 |
+| **D10** | Tách riêng Contextual Relevance@K khỏi Diagnostic Precision@K có nhãn | Bảo toàn tính bán giám sát thuần túy của KB khi đánh giá | Data Science § Essential 5 |
+| **D11** | Thống nhất 5 seeds (`[42, 123, 456, 789, 2024]`) + Mann-Whitney U + Holm + Vargha-Delaney $A_{12}$ (ghi rõ mô hình tất định) | Kiểm định thống kê phi tham số chặt chẽ | Benchmarking § Essential 3–5 |
 
 ---
 

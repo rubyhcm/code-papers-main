@@ -38,12 +38,12 @@ Nghiên cứu giải quyết **4 câu hỏi nghiên cứu (RQ)** và **1 câu h�
 
 **RQ1: Độ chính xác** - *Phương pháp nào đạt F1-score cao nhất trên HDFS và BGL?*
 - Metrics: Precision, Recall, F1-score, PR-AUC
-- Thực nghiệm: 30 runs (3 methods × 2 datasets × 5 seeds)
+- **Thực nghiệm:** 85 runs baseline chính thức (5 seeds trên HDFS & BGL cho toàn bộ biến thể LightAD, LogFormer và LogRAG — chi tiết tại Mục 3.4.1) + 10–20 runs ND4 (`LogRAG-TG`)
 - Statistical test: Mann-Whitney U + Holm correction
 
 **RQ2: Hiệu suất** - *Trade-off về hiệu suất (latency/throughput/VRAM) là gì?*
 - Metrics: Inference time, throughput (samples/sec), peak VRAM
-- Profiling: Cùng 30 runs như RQ1
+- Profiling: Cùng 85 runs baseline như RQ1 (tự động ghi vào `cost.json` qua `common/profiler.py`)
 - So sánh: Real-time capability (target: <100ms/sample)
 
 **RQ3: Chi phí** - *Chi phí thực tế (API + GPU) của từng phương pháp?*
@@ -161,7 +161,7 @@ Input (chuỗi TemplateIdx độ dài W=20, dịch +1 để 0 làm padding)
 ```
 
 **Ưu điểm:**
-- Hiệu quả tham số cao ở giai đoạn thích ứng (chỉ huấn luyện ~1M / ~29M tham số, tương đương ~3.5–5.5%)
+- Hiệu quả tham số cao ở giai đoạn thích ứng (chỉ huấn luyện `836,098 / 29,175,298` tham số, tương đương **2.87%**)
 - Khai thác ngữ nghĩa câu từ Sentence-BERT và chuyển giao tri thức liên miền (cross-domain transfer)
 - Học được quan hệ thứ tự chuỗi trong cửa sổ log
 
@@ -172,7 +172,7 @@ Input (chuỗi TemplateIdx độ dài W=20, dịch +1 để 0 làm padding)
 **Cấu hình thực nghiệm (`runners/run_logformer.py` — Quyết định D3):**
 - Giao thức 2 giai đoạn (D3): **HDFS** (pre-train trên `BGL train` → adapter-tune trên `HDFS train`); **BGL** (pre-train trên `HDFS train` → adapter-tune trên `BGL train`); kèm biến thể đối chiếu `scratch` (`LogFormer_S`) không chuyển giao
 - Kiến trúc: `num_layers=4`, `nhead=8`, `dim=768`, `dim_feedforward=3072`, `adapter_size=64`, `window_size=20`, `dropout=0.1`
-- Tối ưu hóa: `Adam(betas=(0.9, 0.99), eps=1e-8)`, `OneCycleLR(max_lr=5e-5)`, `clip_grad_norm_(0.5)`, `batch_size=64`, AMP FP16
+- Tối ưu hóa: `Adam(betas=(0.9, 0.99), eps=1e-8)`, `OneCycleLR(max_lr=5e-5)`, `clip_grad_norm_(0.5)`, `batch_size=256` (tối ưu tốc độ trên 460K blocks HDFS trong ~1.5 GB VRAM T4), AMP FP16 (`GradScaler` có kiểm tra scale trước `scheduler.step()`)
 - Early stopping & chọn checkpoint tốt nhất (deep-copy `state_dict`) nghiêm ngặt trên tập `val` (không chạm `test`)
 
 #### 3.2.2.3. LogRAG (Bán giám sát — DeepSVDD + RAG Post-processing)
@@ -195,9 +195,9 @@ Giai đoạn 2 — Hậu kiểm RAG (chỉ trên các EventTemplate duy nhất b
       theo cosine similarity > 0.8, top_k = 5 (sạch rò rỉ theo D7)
     → Prompt5 gốc (CoT 3 bước, yêu cầu JSON {is_anomaly, reason})
     → LLM Backbone:
-        • Mistral-7B-Instruct-v0.2 (4-bit NF4, ~5 GB VRAM trên 1× T4, chỉ decode token mới)
+        • Mistral-7B-Instruct-v0.2 (4-bit NF4, ~2.4–2.6 GB peak VRAM trên 1× T4, chỉ decode token mới)
         • GPT-4o-mini-2024-07-18 (OpenAI API, JSON mode, temperature=0)
-    → Parse JSON bằng regex + disk cache → Gộp dòng → cửa sổ 20s/10s (D1)
+    → Parse JSON bằng regex + disk cache → Gộp mức dòng/sự kiện về cửa sổ 20s/10s (BGL) hoặc block (HDFS) theo D1
 ```
 
 **Ưu điểm:**
@@ -210,10 +210,11 @@ Giai đoạn 2 — Hậu kiểm RAG (chỉ trên các EventTemplate duy nhất b
 - Trần Recall bị giới hạn bởi Giai đoạn 1 (các bất thường bị DeepSVDD bỏ sót sẽ không đi vào Giai đoạn 2 RAG)
 - Phụ thuộc chất lượng truy xuất ngữ nghĩa của Knowledge Base (động lực trực tiếp cho đề xuất **LogRAG-TG** ở ND4)
 
-**Cấu hình thực nghiệm (`runners/run_lograg.py` — Quyết định D5–D8):**
-- DeepSVDD: `MLP(768, 128, 32)`, `nu=0.1`, `lr=1e-4`, `weight_decay=5e-4`, `MultiStepLR([50])`, `batch_size=40960`, `150` epochs (`5` epochs cho smoke test)
-- Knowledge Base (D6 & D7): `BAAI/bge-small-en-v1.5` (384d, $0), cosine `> 0.8`, `top_k=5`; đánh giá `val` chỉ dùng normal templates từ `train` (811 templates), đánh giá `test` dùng `train + val` (1,291 templates) kèm kiểm toán `lograg_kb_audit.json` (`overlap == 0`)
-- Biến thể đánh giá: `deepsvdd_only` (`LogRAG_D` ablation), `mistral` (4-bit NF4), `gpt` (`gpt-4o-mini-2024-07-18`, theo dõi token & USD qua `common/pricing.py`)
+**Cấu hình thực nghiệm (`runners/run_lograg.py` — Quyết định D5–D8 & mở rộng HDFS R7):**
+- DeepSVDD: `MLP(768, 128, 32)`, `nu=0.1`, `lr=1e-4`, `weight_decay=5e-4`, `MultiStepLR([50])`, `batch_size=40960` (vector hóa batching trực tiếp trên GPU), `150` epochs (`5` epochs cho smoke test)
+- Hỗ trợ đồng thời **BGL** (mức dòng `4,713,479` dòng → `836` chuỗi sạch duy nhất) và **HDFS** (`29` templates chuẩn hóa `[*]`→`<*>`, DeepSVDD huấn luyện trên `8,711,116` sự kiện của `446,578` normal blocks, gộp block bằng `np.maximum.reduceat` theo D1)
+- Knowledge Base (D6 & D7): `BAAI/bge-small-en-v1.5` (384d, \$0), cosine `> 0.8`, `top_k=5`; đánh giá `val` chỉ dùng normal templates từ `train` (`811` BGL / `17` HDFS), đánh giá `test` dùng `train + val` (`1,291` BGL / `17` HDFS) kèm kiểm toán tự động `lograg_kb_audit_{hdfs,bgl}.json` (`overlap == 0`)
+- Biến thể đánh giá: `deepsvdd_only` (`LogRAG_D` ablation), `mistral` (4-bit NF4, notebook `03b_baseline_lograg_mistral.ipynb`), `gpt` (`gpt-4o-mini-2024-07-18`, notebook `03a_baseline_lograg_gpt.ipynb`, theo dõi token & USD qua `common/pricing.py`)
 
 ---
 
@@ -316,10 +317,10 @@ hdfs_meta.json:
 
 ### 3.4.1. Cấu hình thực nghiệm
 
-**Tổng số runs chính thức:** 40 experiments (4 cấu hình chính × 2 datasets × 5 seeds, cộng các biến thể ablation LightAD/LogFormer/LogRAG-TG)
-- **LightAD:** `knn`, `dt`, `slfn` trên HDFS & BGL + `semantics_match` trên BGL (× 5 seeds; chọn đại diện chính theo D2 trên `val`)
-- **LogFormer:** `adapter` (D3) + ablation `scratch` trên HDFS & BGL (× 5 seeds)
-- **LogRAG:** `deepsvdd_only` (ablation Stage 1) + `mistral` (4-bit NF4) + `gpt` (`gpt-4o-mini-2024-07-18`) trên toàn bộ tập test (× 5 seeds) — **không subsample tập test** nhờ cơ chế gọi LLM 1 lần/unique flagged `EventTemplate`
+**Tổng số runs baseline chính thức:** **85 runs** (= 170 thư mục `val`/`test` chuẩn `io_contract.py`), cộng 10–20 runs đề xuất **LogRAG-TG** (ND4):
+- **LightAD (35 runs):** `knn`, `dt`, `slfn` trên HDFS & BGL + `semantics_match` trên BGL (× 5 seeds; chọn đại diện chính theo D2 trên `val`)
+- **LogFormer (20 runs):** `adapter` (D3) + ablation `scratch` trên HDFS & BGL (× 5 seeds)
+- **LogRAG (30 runs):** `deepsvdd_only` (ablation Stage 1) + `mistral` (4-bit NF4) + `gpt` (`gpt-4o-mini-2024-07-18`) trên **toàn bộ tập test của cả HDFS và BGL** (× 5 seeds) — **không subsample tập test** nhờ cơ chế gọi LLM 1 lần/unique flagged `EventTemplate`
 - **ND4 (LogRAG-TG):** 2 LLM × 5 seeds (so sánh trực tiếp với LogRAG gốc trên cùng tập dữ liệu và cùng Stage 1 DeepSVDD)
 
 **Seeds ngẫu nhiên:** [42, 123, 456, 789, 2024]
