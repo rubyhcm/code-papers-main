@@ -22,7 +22,7 @@
 | **GVHD** | [Tên GVHD] |
 | **Thời gian** | 01/2027 – 06/2027 (6 tháng) |
 | **Trạng thái** | 🟡 Đang thực hiện (In Progress) |
-| **Tiến độ tổng** | Tháng 1–2: 26/26 (100%) ✅ · Tháng 3: 7/12 (58%) — **ĐỦ 100% 3 BASELINE CHÍNH THỨC 5 SEEDS (85/85 runs = 170 thư mục trong `runs/`)!** |
+| **Tiến độ tổng** | Tháng 1–3: **HOÀN THÀNH 100%** ✅ (85/85 runs baseline, 170 thư mục, bảng/biểu đồ Chương 4 & `reproduction_report.md` sẵn sàng `freeze-v1`) · Tiếp theo: **Tháng 4 (`LogRAG-TG` ND4)** |
 
 ### Phạm vi nghiên cứu
 
@@ -85,8 +85,8 @@
 
 ### Tháng 3 (03/2027): Unified Splits + Tái lập 3 Baseline
 
-**Trạng thái:** 🟡 ĐÃ BẮT ĐẦU (Đang chạy chính thức 5 seeds trên Kaggle)  
-**Tiến độ:** 7/12 tasks hoàn thành (58.3%)  
+**Trạng thái:** ✅ HOÀN THÀNH (Sẵn sàng tag `freeze-v1`)  
+**Tiến độ:** 12/12 tasks hoàn thành (100%) 🎉  
 **Deliverables chính:**
 - [x] ~~Unified splits cố định (`hdfs_split.npz`, `bgl_split.npz` + `BGL.log_structured.parquet` trên Kaggle)~~ ✅ 2026-12-18
 - [x] ~~LightAD chính thức 5 seeds trên HDFS & BGL (35 runs: `knn`/`dt`/`slfn` + `semantics_match` BGL)~~ ✅ 2026-12-18 (`runs/lightad/` 70/70 thư mục, HDFS `dt` **0.9996±0.0001**, BGL `semantics_match` **0.9665±0.0000** vs Drain `dt` **0.5075±0.0050**)
@@ -95,10 +95,13 @@
 - [x] ~~LogRAG-Mistral (`Mistral-7B-Instruct-v0.2` 4-bit) chính thức 5 seeds trên HDFS & BGL (10 runs)~~ ✅ 2026-12-18 (`runs/lograg/`, BGL **F1=0.8260±0.0000**, HDFS **F1=0.3294±0.0000**, VRAM 2.4–2.6 GB, \$0 API)
 - [x] ~~RAG KB + metadata retrieval + audit rò rỉ D7 tự động (`lograg_kb_audit_{hdfs,bgl}.json`)~~ ✅ 2026-12-18
 - [x] ~~Tải & gộp toàn bộ artifacts từ Kaggle về `runs/` (170/170 thư mục: `lightad` 70 + `logformer` 40 + `lograg` 60)~~ ✅ 2026-12-19
-- [ ] Ablation tiền xử lý & kiểm định thống kê 3 baseline (`Mann-Whitney U + Holm + A12`) ⬜ NEXT
-- [ ] Reproduction Report (`experiments/reproduction_report.md`) & tag `freeze-v1` ⬜ NEXT
+- [x] ~~Tổng hợp thống kê (`analysis/aggregate_baselines.py`: Mann-Whitney U + Holm + Vargha-Delaney $A_{12}$ + Bootstrap 95% CI) & bảng (`thesis/tables/`)~~ ✅ 2026-12-19
+- [x] ~~Sinh 3 biểu đồ vector SVG Chương 4 (`analysis/plot_baselines.py` → `thesis/figures/`)~~ ✅ 2026-12-19
+- [x] ~~Ablation tiền xử lý (Drain vs `semantics_match`), transfer (`adapter` vs `scratch`), Stage-2 RAG (`11/11` kiểm định có ý nghĩa sau Holm)~~ ✅ 2026-12-19
+- [x] ~~Đồng bộ toàn bộ 12 tệp `methodology/` & `thesis/` với kết quả 5 seeds thực tế~~ ✅ 2026-12-19
+- [x] ~~Reproduction Report (`experiments/reproduction_report.md`)~~ ✅ 2026-12-19
 
-**Gate:** Đủ runs chính thức 5 seeds cho 3 baseline (HDFS + BGL); 0 rò rỉ; tag `freeze-v1`
+**Gate:** ✅ 85/85 runs chính thức pass (170/170 thư mục); ✅ 0 rò rỉ (D7); ✅ `reproduction_report.md` + bảng/hình hoàn tất → sẵn sàng `git tag freeze-v1` & chuyển sang **Tháng 4 (`LogRAG-TG` ND4)**!
 
 ---
 

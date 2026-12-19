@@ -109,7 +109,7 @@ This checklist maps our thesis requirements to [ACM SIGSOFT Empirical Standards]
 | Attribute | Requirement | Our Mapping | Status |
 |-----------|-------------|-------------|--------|
 | **Conceptual replication** | Different implementations | Not attempted (use original code for fairness) | ❌ N/A |
-| **Replication report** | Detailed comparison | `experiments/reproduction_report.md` (Month 3) | 🔄 Pending |
+| **Replication report** | Detailed comparison | `experiments/reproduction_report.md` (85 runs, Mann-Whitney U + Holm + A12, `thesis/tables/`, `thesis/figures/`) | ✅ Completed |
 
 ---
 

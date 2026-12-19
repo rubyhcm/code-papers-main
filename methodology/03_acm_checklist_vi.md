@@ -109,7 +109,7 @@ Danh sách kiểm tra này ánh xạ các yêu cầu luận văn tới [ACM SIGS
 | Thuộc tính | Yêu cầu | Ánh xạ của chúng tôi | Trạng thái |
 |------------|---------|----------------------|------------|
 | **Tái tạo khái niệm** | Các triển khai khác | Không thử (dùng code gốc cho công bằng) | ❌ N/A |
-| **Báo cáo tái tạo** | So sánh chi tiết | `experiments/reproduction_report.md` (Tháng 3) | 🔄 Chờ xử lý |
+| **Báo cáo tái tạo** | So sánh chi tiết | `experiments/reproduction_report.md` (85 runs, Mann-Whitney U + Holm + A12, `thesis/tables/`, `thesis/figures/`) | ✅ Hoàn tất |
 
 ---
 
