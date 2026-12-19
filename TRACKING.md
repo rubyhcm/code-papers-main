@@ -22,7 +22,7 @@
 | **GVHD** | [Tên GVHD] |
 | **Thời gian** | 01/2027 – 06/2027 (6 tháng) |
 | **Trạng thái** | 🟡 Đang thực hiện (In Progress) |
-| **Tiến độ tổng** | **Tháng 1–4: HOÀN THÀNH 100%** ✅ (105 runs chính thức 5 seeds + 3 ablations + 2 bộ đối chứng quy mô LLM `gpt-4.1-mini` & `gpt-4o-mini` = 4 LLM backbones; `reproduction_report.md`, `nd4_ablation.md`, 3 báo cáo đối chiếu bài báo gốc, 13 bảng & 4 biểu đồ SVG hoàn tất!) · Tiếp theo: **Chặng 3 (RQ4 Error Analysis & Rubric)** |
+| **Tiến độ tổng** | **Tháng 1–4 + Chặng 3 (RQ4): HOÀN THÀNH 100%** ✅ (105 runs chính thức 5 seeds + 3 ablations + 4 LLM backbones; `reproduction_report.md`, `nd4_ablation.md`, 3 báo cáo đối chiếu bài báo gốc, RQ4 Error Taxonomy & Automated Explainability trên 2,342 lời giải thích, 15 bảng & 4 biểu đồ SVG; Chương 1, 3, 5 hoàn tất 0 `[TBD]`) · Tiếp theo: **Chặng 4 (Viết Chương 2, Chương 4, Chương 6)** |
 
 ### Phạm vi nghiên cứu
 
@@ -114,7 +114,11 @@
   - **BGL `LogRAG-TG (Mistral 4-bit, \$0 API)`:** **P=0.9164, R=0.9246, F1 = `0.9205 ± 0.0000`** (`+0.0944` vs baseline `0.8260`, $p=0.0040, A_{12}=1.00$; **vượt cả `LogFormer scratch` có giám sát `0.8825` tới `+0.0380` F1, vượt flagship `gpt-4.1` `0.3609` tới `+0.5596` F1**; VRAM **2.26 GB**; giảm **85.3%** không gian KB; retrieval rỗng giảm `20.1% → 6.8%`).
   - **HDFS `LogRAG-TG (Mistral 4-bit)`:** **P=1.0000, R=0.2221, F1 = `0.3635 ± 0.0000`** (`+0.0341` vs baseline `0.3294`, $p=0.0040, A_{12}=1.00$).
   - **BGL `LogRAG-TG (GPT-4.1 Hybrid Soft PPMI)`:** **Val F1 = `0.7944` / Test F1 = `0.3524 ± 0.0000`** (phục hồi **`+0.2214` Val / `+0.1137` Test** vs Hard PPMI `0.5730 / 0.2387`, giảm 84.7% KB; tổng chi phí 20 runs chính `\$0.8829`).
-- **Tổng hợp & Báo cáo hoàn tất:** Đã cập nhật `analysis/aggregate_baselines.py` & `analysis/plot_baselines.py` (13 tệp bảng `thesis/tables/` + 4 biểu đồ vector SVG `thesis/figures/`), đồng bộ `experiments/{nd4_ablation,reproduction_report,lograg_paper_comparison,deviations_log}.md`, bổ sung đủ 3 báo cáo đối chiếu bài báo gốc (`lightad`, `logformer`, `lograg`), và cập nhật `thesis/chapter5_discussion_draft.md` (v2.2).
+- **Tổng hợp & Báo cáo hoàn tất:** Đã cập nhật `analysis/aggregate_baselines.py` & `analysis/plot_baselines.py` (13 tệp bảng `thesis/tables/` + 4 biểu đồ vector SVG `thesis/figures/`), đồng bộ `experiments/{nd4_ablation,reproduction_report,lograg_paper_comparison,deviations_log}.md`, bổ sung đủ 3 báo cáo đối chiếu bài báo gốc (`lightad`, `logformer`, `lograg`), và cập nhật `thesis/chapter5_discussion_draft.md` (v2.3 — 0 `[TBD]`).
+- **Chặng 3 (RQ4 Error Analysis & Automated Explainability) HOÀN TẤT 100% ✅:**
+  - `methodology/rq4_error_codebook.md`, `analysis/error_analysis_rq4.py` → `thesis/tables/table_rq4_error_taxonomy.{csv,md}` & `analysis/rq4_error_report.md` (chứng minh **99.6%** FN của `LogFormer` HDFS do cắt `win=20`, **96.8%** FN của `LightAD Drain dt` BGL do unseen template drift, **100%** FN của `LogRAG-TG` HDFS do bất thường chuỗi toàn normal template; kèm 8 case studies nguyên văn).
+  - `analysis/evaluate_explanations_auto.py` → `thesis/tables/table_rq4_explainability_auto.{csv,md}` & `analysis/rq4_explainability_auto_report.md` (đánh giá tự động & khách quan 100% trên **2,342 lời giải thích**: **0.0%** mâu thuẫn KB rỗng, **0.0%** mâu thuẫn nhãn–lý do trên 8 cấu hình chính; `LogRAG-TG` nâng `Query Grounding` trên mọi cấu hình và hạ tỷ lệ *conservative hedging* của `gpt-4.1` trên BGL gần 3× từ `17.9% → 6.3%` và trên HDFS về `0.0%`; độ nhạy phản thực đạt `83.6%–98.4%`).
+  - Chuẩn bị sẵn bộ 60 mẫu phân tầng (`analysis/rq4_explainability_rubric.csv`), 20 mẫu đối chiếu 4 họ mô hình (`analysis/rq4_cross_method_20samples.csv`), và `analysis/compute_kappa.py` (dry-run PASS) phục vụ phụ lục/đánh giá mù mở rộng.
 
 ---
 

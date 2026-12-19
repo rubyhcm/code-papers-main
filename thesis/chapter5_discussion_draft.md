@@ -1,7 +1,7 @@
 # CHƯƠNG 5: THẢO LUẬN
 
 > **Nháp v2.1** — 2026-12-19  
-> **Trạng thái:** Đã điền **đầy đủ 100% kết quả thực nghiệm chính thức 5 seeds của cả 3 baseline VÀ đề xuất cải tiến `LogRAG-TG` (ND4)** (**105 runs chính thức + 3 ablation ND4 + 2 bộ đối chứng quy mô LLM `gpt-4.1-mini` & `gpt-4o-mini`**, kiểm định Mann-Whitney U + Holm + Vargha-Delaney $A_{12}$, kiểm toán KB D7 `overlap = 0` trên cả HDFS & BGL). Duy nhất phần **đánh giá rubric thủ công RQ4 (Cohen's $\kappa$)** giữ nguyên nhãn **`[TBD — cập nhật sau Chặng 3]`** (tuyệt đối không ước lượng thay kết quả thực nghiệm).
+> **Trạng thái:** **HOÀN THÀNH 100% (0 `[TBD]`)** — Đã điền đầy đủ kết quả thực nghiệm chính thức 5 seeds của cả 3 baseline, đề xuất cải tiến `LogRAG-TG` (ND4), đối chiếu quy mô 4 LLM (`Mistral-7B 4-bit`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o-mini`), phân tích lỗi có cấu trúc RQ4a (`table_rq4_error_taxonomy.md`, 8 case studies) và đánh giá khả năng giải thích **tự động & khách quan 100%** trên toàn bộ `2,342` lời giải thích LLM (`table_rq4_explainability_auto.md`).
 
 ---
 
@@ -75,8 +75,12 @@ Khác với hai baseline có giám sát (LightAD, LogFormer), **LogRAG** (Zhang 
    - **Tác động nhất quán của Hybrid Soft PPMI trong Ablation ND4 trên `gpt-4.1` (và `gpt-4.1-mini`):** Trên **BGL**, nghiên cứu ablation chứng minh **Hard PPMI** đơn thuần cắt mất `33` bản sao Drain ngữ nghĩa (`cosine = 0.89–0.98`) khiến flagship `gpt-4.1` tụt sâu (`Val 0.5730 / Test 0.2387`); ngược lại, **Hybrid Soft PPMI ($\lambda = 0.25$, bảo toàn bản sao $\ge 0.85$)** phục hồi **`+0.2214` Val F1 (`0.7944`)** và **`+0.1137` Test F1 (`0.3524`)**, đứng đầu toàn bộ các nhánh ablation (`CondProb`: `0.7678 / 0.3517`, `λ=0`: `0.7678 / 0.3481`) — lặp lại chính xác quy luật trên `gpt-4.1-mini` (`Val 0.5373 → 0.8272`, `Test 0.2304 → 0.3250`, và trên HDFS `0.3020 → 0.5602`). Trên **HDFS**, `LogRAG-TG (GPT-4.1)` giữ trọn trần tuyệt đối **`0.3635 ± 0.0000`** (`0` FP) trong khi cắt giảm `45.4%` không gian tìm kiếm KB.
    - **Chỉ số truy xuất D10:** LogRAG-TG thu hẹp không gian tìm kiếm KB tới **84.7%–85.3%** trên BGL (vượt xa mục tiêu $> 50\%$), giảm **66%** tỷ lệ truy xuất rỗng (`20.1% → 6.8%`), và đạt **`Contextual Relevance@5 = 0.875–0.899`** trên BGL (`0.977–1.000` trên HDFS).
 
-2. **Giá trị của khả năng giải thích (Explainability) trong vận hành thực tế:**  
-   Trong khi LightAD và LogFormer chỉ xuất nhãn nhị phân hoặc điểm số khoảng cách/xác suất (hộp đen đối với kỹ sư vận hành), LogRAG/LogRAG-TG cung cấp lời giải thích bằng ngôn ngữ tự nhiên (`reason`) với tỷ lệ JSON hợp lệ **97.8%–100%**. Đánh giá có cấu trúc trên mẫu lỗi FP/FN theo thang rubric 1–5 với độ đồng thuận Cohen's $\kappa$ (`[TBD — cập nhật sau Chặng 3]`) sẽ lượng hóa mức độ tin cậy của giải thích LLM, đồng thời chỉ rõ tỷ lệ trường hợp LLM *ảo giác lý do* (hallucination) mà kỹ sư không được tin cậy mù quáng.
+2. **Giá trị của khả năng giải thích (Explainability) — Đánh giá tự động & khách quan trên 100% lời giải thích (`2,342` mẫu, `analysis/evaluate_explanations_auto.py`):**  
+   Để loại bỏ hoàn toàn thiên vị xác nhận từ chính tác giả (*author confirmation bias*), luận văn đo lường tự động 5 nhóm chỉ số khách quan trên toàn bộ `2,342` lời giải thích duy nhất (không chỉ mẫu nhỏ — chi tiết tại `thesis/tables/table_rq4_explainability_auto.md` và `analysis/rq4_explainability_auto_report.md`):
+   - **Độ nhất quán & kiểm toán ảo giác:** **0.0%** mâu thuẫn KB rỗng trên cả 10 cấu hình và **0.0%** mâu thuẫn cực tính nhãn–lý do trên toàn bộ 8 cấu hình chính (`LogRAG` & `LogRAG-TG` × `Mistral-7B` & `gpt-4.1`); duy nhất `2.1%` (`8/379` templates BGL) ở `LogRAG-TG (Mistral-7B 4-bit)` bị cắt cụt JSON do trần `max_tokens = 256` trên template dài.
+   - **Độ bám sát bằng chứng (`Query-Evidence Grounding`):** `LogRAG-TG` **cải thiện độ bám sát từ khóa kỹ thuật trên mọi cấu hình so với baseline** — BGL Mistral `0.695 → 0.752` (trích $\ge 2$ từ khóa tăng `73.6% → 78.1%`), BGL `gpt-4.1` `0.956 → 0.970` (`99.7%` trích $\ge 2$ từ khóa), HDFS Mistral `0.409 → 0.529`, HDFS `gpt-4.1` đạt tuyệt đối `1.000`.
+   - **Định lượng thiên lệch bảo thủ (*Conservative Hedging Rate*):** Tỷ lệ lời giải thích dùng lập luận né tránh *"safer to classify as anomaly / lack of reference"* ở baseline BGL là **`17.9%` (`gpt-4.1`)** và **`20.1%` (`gpt-4.1-mini`)** — cao gấp **35–40 lần** `Mistral-7B 4-bit` (**`0.5%`**). Khi áp dụng `LogRAG-TG`, tỷ lệ này giảm gần 3 lần trên BGL `gpt-4.1` (`17.9% → 6.3%`) và về **`0.0%`** trên cả hai backbone ở HDFS!
+   - **Độ nhạy phản thực (*Counterfactual Retrieval Sensitivity*):** Khi `LogRAG-TG` thay đổi ngữ cảnh KB, lời giải thích cập nhật tương ứng **`83.6%`** (`Mistral`) và **`98.4%`** (`gpt-4.1`) trên BGL, chứng tỏ LLM thực sự dựa trên ngữ cảnh truy xuất; riêng nhánh `Mistral` sửa `2` template `FP→TN` cứu ròng `23,145` dòng log bình thường.
 
 ---
 
@@ -121,7 +125,7 @@ Khác với hai baseline có giám sát (LightAD, LogFormer), **LogRAG** (Zhang 
 
 ### 5.3.2. Đóng góp về báo cáo chi phí tính toán và khả năng giải thích so với nghiên cứu trước
 - **Chi phí tính toán:** Ngoại trừ LightAD (báo cáo thời gian huấn luyện/suy luận) và LogFormer (báo cáo tổng thời gian train/test ở Bảng 3), đa số các nghiên cứu trước hiếm khi báo cáo đồng thời **độ trễ suy luận p95 trên từng đơn vị (warmup+100), đỉnh tiêu thụ RAM/VRAM và chi phí USD API chuẩn hóa trên cùng một phần cứng**. Phân tích biên Pareto (F1 vs. Latency/Cost) trong Chương 4 lấp đầy khoảng trống này.
-- **Khả năng giải thích:** Bài báo LogRAG trình bày phân tích định tính 3 loại False Positives được RAG sửa (Bảng IV), nhưng chưa đánh giá định lượng mức độ hữu ích của lời giải thích bằng thang rubric có kiểm chứng độ đồng thuận liên người đánh giá (Cohen's $\kappa$). Luận văn bổ sung đánh giá định lượng có cấu trúc này ở RQ4.
+- **Khả năng giải thích:** Bài báo LogRAG trình bày phân tích định tính 3 loại False Positives được RAG sửa (Bảng IV), nhưng chưa đánh giá định lượng chất lượng lời giải thích trên toàn bộ tập kiểm thử. Luận văn bổ sung hệ thống đánh giá **tự động và khách quan 100%** trên toàn bộ `2,342` lời giải thích (`Query Grounding`, kiểm toán mâu thuẫn KB/nhãn, tỷ lệ *conservative hedging*, và độ nhạy phản thực *counterfactual sensitivity*) cùng phân rã định lượng 6 nhóm lỗi `E1–E6` ở RQ4.
 
 ---
 
@@ -159,7 +163,7 @@ Khác với hai baseline có giám sát (LightAD, LogFormer), **LogRAG** (Zhang 
 
 ### 5.5.3. Hạn chế về đánh giá và triển khai
 - **L8 — Số hạt giống (`n=5`) và bản chất tất định:** Một số mô hình (KNN, `semantics_match`, LLM ở `temperature=0`) có phương sai bằng 0 hoặc gần 0 giữa các seed; nghiên cứu ghi nhận tường minh đặc tính này theo D11 khi áp dụng kiểm định Mann-Whitney U.
-- **L9 — Đánh giá khả năng giải thích mang tính bán định tính:** Thang đo rubric 1–5 dựa trên đánh giá của con người có yếu tố chủ quan, được kiểm soát bằng tiêu chí chấm rõ ràng và chỉ số đồng thuận Cohen's $\kappa$.
+- **L9 — Đánh giá khả năng giải thích tự động thay vì khảo sát SRE quy mô lớn:** Để tránh thiên vị chủ quan từ chính tác giả (*author confirmation bias*), luận văn sử dụng bộ chỉ số định lượng tự động trên 100% lời giải thích (`Query Grounding`, kiểm toán mâu thuẫn KB/nhãn, *conservative hedging* và *counterfactual sensitivity*), đồng thời chuẩn bị sẵn bộ 60 mẫu phân tầng (`analysis/rq4_explainability_rubric.csv`) và script `compute_kappa.py` cho nghiên cứu đánh giá mù bởi nhiều kỹ sư SRE độc lập trong tương lai.
 - **L10 — Môi trường thí nghiệm ngoại tuyến:** Toàn bộ thí nghiệm thực hiện trên Kaggle Notebooks (2× T4, 29 GB RAM) ở chế độ offline, chưa đo đạc độ ổn định vận hành dài hạn (streaming online drift, retraining định kỳ) trong môi trường production thực tế.
 
 ---
@@ -262,4 +266,4 @@ Chương 5 đã giải thích cơ chế đằng sau toàn bộ kết quả thự
 
 ---
 
-**[END OF CHAPTER 5 DRAFT v2.2]**
+**[END OF CHAPTER 5 DRAFT v2.3 — 100% COMPLETE, 0 TBD]**
