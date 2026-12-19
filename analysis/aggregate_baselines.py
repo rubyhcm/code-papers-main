@@ -69,7 +69,7 @@ def _load_runs_from_root(root_dir: Path, skip_archive: bool = True) -> pd.DataFr
         rdir = mfile.parent
         if 'smoke' in rdir.parts:
             continue
-        if skip_archive and 'archive_gpt4o_mini' in rdir.parts:
+        if skip_archive and any(part.startswith('archive_') for part in rdir.parts):
             continue
         meta = json.load(open(rdir / 'meta.json', encoding='utf-8'))
         met = json.load(open(mfile, encoding='utf-8'))
@@ -168,7 +168,7 @@ def build_rq1_table(df: pd.DataFrame) -> Tuple[pd.DataFrame, str]:
             f"{pr_s} | {r['fpr_mean']:.4f} | {r['paper_f1_ref']} |"
         )
     lines.append("")
-    lines.append("> *Ghi chú:* Nhánh API chính sử dụng `gpt-4.1-mini-2025-04-14` (xem thêm `table_llm_scale_sensitivity.md` để đối chiếu với `gpt-4o-mini-2024-07-18`). `*(S1)*` là PR-AUC của Stage-1 DeepSVDD theo Quyết định D8.")
+    lines.append("> *Ghi chú:* Nhánh API chính sử dụng `gpt-4.1-2025-04-14` (xem thêm `table_llm_scale_sensitivity.md` để đối chiếu đầy đủ 4 LLM: `Mistral-7B 4-bit`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o-mini`). `*(S1)*` là PR-AUC của Stage-1 DeepSVDD theo Quyết định D8.")
     return out, "\n".join(lines) + "\n"
 
 
@@ -229,13 +229,14 @@ def _run_pair_group(te: pd.DataFrame, group_name: str, ds: str,
         x = sub[(sub['method'] == m1) & (sub['variant'] == v1)].sort_values('seed')['f1'].to_numpy()
         y = sub[(sub['method'] == m2) & (sub['variant'] == v2)].sort_values('seed')['f1'].to_numpy()
         mw = st.mannwhitneyu_test(x, y)
+        p_val = 1.0 if np.isnan(mw['p_value']) else float(mw['p_value'])
         a12 = st.vargha_delaney_a12(x, y)
         recs.append({
             'family': group_name, 'dataset': ds,
             'config_a': f"{m1}:{v1}", 'config_b': f"{m2}:{v2}",
             'f1_a': float(x.mean()), 'f1_b': float(y.mean()),
             'delta_f1': float(x.mean() - y.mean()),
-            'u_stat': mw['statistic'], 'p_raw': mw['p_value'],
+            'u_stat': mw['statistic'], 'p_raw': p_val,
             'a12': a12, 'effect_size': st.effect_size_interpretation(a12),
         })
     pdf = pd.DataFrame(recs)
@@ -367,16 +368,24 @@ def build_nd4_table(df: pd.DataFrame) -> Tuple[pd.DataFrame, str]:
 
 
 def build_llm_scale_table(df_main: pd.DataFrame) -> Tuple[pd.DataFrame, str]:
-    arch_dir = RUNS_DIR / 'archive_gpt4o_mini'
-    df_arch = _load_runs_from_root(arch_dir, skip_archive=False) if arch_dir.exists() else pd.DataFrame()
-    if len(df_arch) > 0:
-        df_arch = df_arch[df_arch['variant'] == 'gpt'].copy()
-        df_arch['backbone'] = 'gpt-4o-mini-2024-07-18'
-
+    frames = []
     cur = df_main[(df_main['method'].isin(['lograg', 'lograg_tg'])) & (df_main['variant'].isin(['gpt', 'mistral']))].copy()
-    cur['backbone'] = cur['variant'].map({'gpt': 'gpt-4.1-mini-2025-04-14', 'mistral': 'Mistral-7B-Instruct-v0.2 (4-bit)'})
+    cur['backbone'] = cur['variant'].map({'gpt': 'gpt-4.1-2025-04-14', 'mistral': 'Mistral-7B-Instruct-v0.2 (4-bit)'})
+    frames.append(cur)
 
-    comb = pd.concat([cur, df_arch], ignore_index=True)
+    for arch_name, bb_label in [
+        ('archive_gpt41_mini', 'gpt-4.1-mini-2025-04-14'),
+        ('archive_gpt4o_mini', 'gpt-4o-mini-2024-07-18'),
+    ]:
+        arch_dir = RUNS_DIR / arch_name
+        if arch_dir.exists():
+            df_arch = _load_runs_from_root(arch_dir, skip_archive=False)
+            if len(df_arch) > 0:
+                df_arch = df_arch[df_arch['variant'] == 'gpt'].copy()
+                df_arch['backbone'] = bb_label
+                frames.append(df_arch)
+
+    comb = pd.concat(frames, ignore_index=True)
     te = comb[comb['split'] == 'test']
     va = comb[comb['split'] == 'val'].groupby(['dataset', 'method', 'backbone'])['f1'].mean()
     cost_sum = comb.groupby(['dataset', 'method', 'backbone'])['api_cost_usd'].sum()
@@ -394,7 +403,7 @@ def build_llm_scale_table(df_main: pd.DataFrame) -> Tuple[pd.DataFrame, str]:
     out = pd.DataFrame(recs).sort_values(['dataset', 'method', 'test_f1'], ascending=[True, True, False]).reset_index(drop=True)
 
     lines = [
-        "# Bảng Phụ lục RQ3: Độ nhạy theo LLM Backbone (Mistral-7B 4-bit vs. GPT-4.1-mini vs. GPT-4o-mini, 5 seeds)",
+        "# Bảng Phụ lục RQ3: Độ nhạy theo Quy mô & Thế hệ LLM (4 Backbones, 5 seeds)",
         "",
         "| Dataset | Method | LLM Backbone | Val F1 | Test P | Test R | Test F1 (mean ± std) | Valid JSON | Total Cost (val+test) |",
         "|---|---|---|---:|---:|---:|---:|---:|---:|",

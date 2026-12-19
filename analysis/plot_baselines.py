@@ -63,7 +63,7 @@ def plot_fig1_f1_comparison(rq1: pd.DataFrame, out_path: Path) -> None:
     svg = _svg_header(w, h, "Figure 1: Official 5-Seed Test F1 Comparison (3 Baselines + LogRAG-TG ND4)")
 
     svg.append(f'<text x="{w/2}" y="34" text-anchor="middle" font-size="18" font-weight="700">So sánh Test F1 chính thức (5 seeds): 3 Baseline &amp; Đề xuất LogRAG-TG (ND4)</text>')
-    svg.append(f'<text x="{w/2}" y="55" text-anchor="middle" font-size="12" class="muted">Unified splits (HDFS 80/10/10; BGL 70/15/15 cửa sổ 20s/10s) · API chính: gpt-4.1-mini · Thanh sai số = ±1 SD</text>')
+    svg.append(f'<text x="{w/2}" y="55" text-anchor="middle" font-size="12" class="muted">Unified splits (HDFS 80/10/10; BGL 70/15/15 cửa sổ 20s/10s) · API chính: gpt-4.1-2025-04-14 · Thanh sai số = ±1 SD</text>')
 
     panels = [
         ('hdfs', 'HDFS_v1 (57,507 test blocks)', 62, [
@@ -257,7 +257,7 @@ def plot_fig3_pareto(rq23: pd.DataFrame, out_path: Path) -> None:
 
 
 def plot_fig4_nd4(nd4: pd.DataFrame, out_path: Path) -> None:
-    """2-panel ND4 chart: (A) Baseline vs LogRAG-TG across 4 main pairs; (B) BGL GPT-4.1-mini Ablation (Val & Test)."""
+    """2-panel ND4 chart: (A) Baseline vs LogRAG-TG across 4 main pairs; (B) BGL GPT-4.1 Ablation (Val & Test)."""
     w, h = 1060, 450
     svg = _svg_header(w, h, "Figure 4: ND4 LogRAG-TG Improvements and Hybrid Soft PPMI Ablation")
 
@@ -282,8 +282,8 @@ def plot_fig4_nd4(nd4: pd.DataFrame, out_path: Path) -> None:
     groups_a = [
         ('BGL\nMistral 4-bit', _get('bgl', 'mistral')),
         ('HDFS\nMistral 4-bit', _get('hdfs', 'mistral')),
-        ('HDFS\nGPT-4.1-mini', _get('hdfs', 'gpt')),
-        ('BGL\nGPT-4.1-mini', _get('bgl', 'gpt')),
+        ('HDFS\nGPT-4.1', _get('hdfs', 'gpt')),
+        ('BGL\nGPT-4.1', _get('bgl', 'gpt')),
     ]
     step = pw / len(groups_a)
     bw = 34
@@ -310,9 +310,9 @@ def plot_fig4_nd4(nd4: pd.DataFrame, out_path: Path) -> None:
     svg.append(f'<rect x="{x0_a + 275}" y="{y0 + 8}" width="12" height="12" rx="2" fill="{COLORS["lograg_tg_gpt"]}"/>')
     svg.append(f'<text x="{x0_a + 291}" y="{y0 + 18}" font-size="10.5">LogRAG-TG (GPT-4.1)</text>')
 
-    # Panel B: BGL Ablation (Val F1 vs Test F1 on gpt-4.1-mini)
+    # Panel B: BGL Ablation (Val F1 vs Test F1 on gpt-4.1)
     x0_b = 580
-    svg.append(f'<text x="{x0_b + pw/2}" y="{y0 - 12}" text-anchor="middle" font-size="13.5" font-weight="600">(B) Ablation ND4 trên BGL (GPT-4.1-mini: Val F1 &amp; Test F1)</text>')
+    svg.append(f'<text x="{x0_b + pw/2}" y="{y0 - 12}" text-anchor="middle" font-size="13.5" font-weight="600">(B) Ablation ND4 trên BGL (GPT-4.1: Val F1 &amp; Test F1)</text>')
     for t in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]:
         yy = y0 + ph - t * ph
         svg.append(f'<line x1="{x0_b}" y1="{yy:.1f}" x2="{x0_b + pw}" y2="{yy:.1f}" class="grid"/>')

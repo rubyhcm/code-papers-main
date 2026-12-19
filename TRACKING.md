@@ -22,7 +22,7 @@
 | **GVHD** | [Tên GVHD] |
 | **Thời gian** | 01/2027 – 06/2027 (6 tháng) |
 | **Trạng thái** | 🟡 Đang thực hiện (In Progress) |
-| **Tiến độ tổng** | **Tháng 1–4: HOÀN THÀNH 100%** ✅ (105 runs chính thức 5 seeds + 3 ablations + đối chứng `gpt-4o-mini` = 216+ thư mục; `reproduction_report.md`, `nd4_ablation.md`, 13 bảng & 4 biểu đồ SVG hoàn tất!) · Tiếp theo: **Chặng 3 (RQ4 Error Analysis & Rubric)** |
+| **Tiến độ tổng** | **Tháng 1–4: HOÀN THÀNH 100%** ✅ (105 runs chính thức 5 seeds + 3 ablations + 2 bộ đối chứng quy mô LLM `gpt-4.1-mini` & `gpt-4o-mini` = 4 LLM backbones; `reproduction_report.md`, `nd4_ablation.md`, 3 báo cáo đối chiếu bài báo gốc, 13 bảng & 4 biểu đồ SVG hoàn tất!) · Tiếp theo: **Chặng 3 (RQ4 Error Analysis & Rubric)** |
 
 ### Phạm vi nghiên cứu
 
@@ -105,15 +105,16 @@
 
 ---
 
-### 2026-12-19 (THÁNG 4 HOÀN TẤT 100% ✅ — ND4 `LogRAG-TG` + Nâng cấp `gpt-4.1-mini-2025-04-14`)
+### 2026-12-19 (THÁNG 4 HOÀN TẤT 100% ✅ — ND4 `LogRAG-TG` + Nâng cấp Flagship `gpt-4.1-2025-04-14` & Bảng độ nhạy 4 LLM)
 
-- **Nâng cấp API backbone:** Chuyển nhánh OpenAI chính từ `gpt-4o-mini-2024-07-18` sang **`gpt-4.1-mini-2025-04-14`** (cùng tầm giá `gpt-3.5-turbo` \$0.40/\$1.60; lưu trữ toàn bộ kết quả `gpt-4o-mini` cũ vào `runs/archive_gpt4o_mini/` làm bảng đối chứng độ nhạy LLM `thesis/tables/table_llm_scale_sensitivity.md`).
-- **Kết quả chính thức 5 seeds `LogRAG-TG` (`runs/lograg_tg/`, 0 rò rỉ D7):**
-  - **BGL `LogRAG-TG (Mistral 4-bit, $0 API)`:** **P=0.9164, R=0.9246, F1 = `0.9205 ± 0.0000`** (`+0.0944` vs baseline `0.8260`, $p=0.0040, A_{12}=1.00$; **vượt cả `LogFormer scratch` có giám sát `0.8825` tới `+0.0380` F1, $p=0.0075$**; VRAM **2.26 GB**; giảm **85.3%** không gian KB; retrieval rỗng giảm `20.1% → 6.8%`).
+- **Nâng cấp API backbone chính lên Flagship `gpt-4.1-2025-04-14`:** Do OpenAI đã ngừng phục vụ `gpt-3.5-turbo-0125` từ 23/10/2026 (`404 NotFoundError`), luận văn hoàn tất trọn vẹn **3 tầng OpenAI** (`gpt-4.1-2025-04-14` chính trong `runs/`, lưu trữ `gpt-4.1-mini-2025-04-14` vào `runs/archive_gpt41_mini/` và `gpt-4o-mini-2024-07-18` vào `runs/archive_gpt4o_mini/`) cùng **`Mistral-7B-Instruct-v0.2` 4-bit** → bảng độ nhạy 4 LLM đầy đủ tại `thesis/tables/table_llm_scale_sensitivity.md`.
+- **Kết quả chính thức 5 seeds (`runs/lograg/` & `runs/lograg_tg/`, 0 rò rỉ D7, 100% valid JSON cho `gpt-4.1`):**
+  - **BGL `LogRAG (GPT-4.1 full)`:** **Val F1 = `0.8688`** (+0.1256 vs `gpt-4.1-mini`, khớp sát gốc `0.888`), **Test F1 = `0.3609 ± 0.0000`** (`P=0.2219, R=0.9668`, `\$0.7390` BGL; tổng baseline HDFS+BGL `\$0.7671`).
+  - **HDFS `LogRAG` & `LogRAG-TG (GPT-4.1 full)`:** **P=1.0000, R=0.2221, F1 = `0.3635 ± 0.0000`** (`0` FP trên `55,823` normal blocks qua cả 5 seeds, chạm đúng trần lý thuyết `374/1,684`; giảm 45.4% KB với `LogRAG-TG`).
+  - **BGL `LogRAG-TG (Mistral 4-bit, \$0 API)`:** **P=0.9164, R=0.9246, F1 = `0.9205 ± 0.0000`** (`+0.0944` vs baseline `0.8260`, $p=0.0040, A_{12}=1.00$; **vượt cả `LogFormer scratch` có giám sát `0.8825` tới `+0.0380` F1, vượt flagship `gpt-4.1` `0.3609` tới `+0.5596` F1**; VRAM **2.26 GB**; giảm **85.3%** không gian KB; retrieval rỗng giảm `20.1% → 6.8%`).
   - **HDFS `LogRAG-TG (Mistral 4-bit)`:** **P=1.0000, R=0.2221, F1 = `0.3635 ± 0.0000`** (`+0.0341` vs baseline `0.3294`, $p=0.0040, A_{12}=1.00$).
-  - **HDFS `LogRAG-TG (GPT-4.1-mini Hybrid Soft PPMI)`:** **P=0.8254, R=0.4240, F1 = `0.5602 ± 0.0000`** (`+0.2583` vs baseline `0.3020`, $p=0.0056, A_{12}=1.00$).
-  - **BGL `LogRAG-TG (GPT-4.1-mini Hybrid Soft PPMI)`:** **Val F1 = `0.8272`** (`+0.0840` vs baseline `0.7432`, **`+0.2899`** vs Hard PPMI `0.5373`!), **Test F1 = `0.3250 ± 0.0003`** (phục hồi `+0.0946` vs Hard PPMI `0.2304`, giảm 84.7% KB; tổng chi phí 20 runs chính \$0.1711).
-- **Tổng hợp & Báo cáo ND4 hoàn tất:** Đã cập nhật `analysis/aggregate_baselines.py` & `analysis/plot_baselines.py` (13 tệp bảng `thesis/tables/` + 4 biểu đồ vector SVG `thesis/figures/`), viết `experiments/nd4_ablation.md`, và điền đầy đủ kết quả ND4 vào `thesis/chapter5_discussion_draft.md`.
+  - **BGL `LogRAG-TG (GPT-4.1 Hybrid Soft PPMI)`:** **Val F1 = `0.7944` / Test F1 = `0.3524 ± 0.0000`** (phục hồi **`+0.2214` Val / `+0.1137` Test** vs Hard PPMI `0.5730 / 0.2387`, giảm 84.7% KB; tổng chi phí 20 runs chính `\$0.8829`).
+- **Tổng hợp & Báo cáo hoàn tất:** Đã cập nhật `analysis/aggregate_baselines.py` & `analysis/plot_baselines.py` (13 tệp bảng `thesis/tables/` + 4 biểu đồ vector SVG `thesis/figures/`), đồng bộ `experiments/{nd4_ablation,reproduction_report,lograg_paper_comparison,deviations_log}.md`, bổ sung đủ 3 báo cáo đối chiếu bài báo gốc (`lightad`, `logformer`, `lograg`), và cập nhật `thesis/chapter5_discussion_draft.md` (v2.2).
 
 ---
 
