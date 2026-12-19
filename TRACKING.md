@@ -22,7 +22,7 @@
 | **GVHD** | [Tên GVHD] |
 | **Thời gian** | 01/2027 – 06/2027 (6 tháng) |
 | **Trạng thái** | 🟡 Đang thực hiện (In Progress) |
-| **Tiến độ tổng** | **Tháng 1–4 + Chặng 3 (RQ4): HOÀN THÀNH 100%** ✅ (105 runs chính thức 5 seeds + 3 ablations + 4 LLM backbones; `reproduction_report.md`, `nd4_ablation.md`, 3 báo cáo đối chiếu bài báo gốc, RQ4 Error Taxonomy & Automated Explainability trên 2,342 lời giải thích, 15 bảng & 4 biểu đồ SVG; Chương 1, 3, 5 hoàn tất 0 `[TBD]`) · Tiếp theo: **Chặng 4 (Viết Chương 2, Chương 4, Chương 6)** |
+| **Tiến độ tổng** | **TOÀN BỘ 6 CHƯƠNG LUẬN VĂN HOÀN TẤT 100% (0 `[TBD]`)** ✅ (Tháng 1–6: 105 runs chính thức 5 seeds + 3 ablations + 4 LLM backbones; 15 bảng + 4 biểu đồ SVG; 3 báo cáo đối chiếu bài báo gốc; RQ4 Error Taxonomy & Automated Explainability trên 2,342 lời giải thích; đủ 6 bản thảo `thesis/chapter{1..6}_*_draft.md`) |
 
 ### Phạm vi nghiên cứu
 
@@ -119,6 +119,9 @@
   - `methodology/rq4_error_codebook.md`, `analysis/error_analysis_rq4.py` → `thesis/tables/table_rq4_error_taxonomy.{csv,md}` & `analysis/rq4_error_report.md` (chứng minh **99.6%** FN của `LogFormer` HDFS do cắt `win=20`, **96.8%** FN của `LightAD Drain dt` BGL do unseen template drift, **100%** FN của `LogRAG-TG` HDFS do bất thường chuỗi toàn normal template; kèm 8 case studies nguyên văn).
   - `analysis/evaluate_explanations_auto.py` → `thesis/tables/table_rq4_explainability_auto.{csv,md}` & `analysis/rq4_explainability_auto_report.md` (đánh giá tự động & khách quan 100% trên **2,342 lời giải thích**: **0.0%** mâu thuẫn KB rỗng, **0.0%** mâu thuẫn nhãn–lý do trên 8 cấu hình chính; `LogRAG-TG` nâng `Query Grounding` trên mọi cấu hình và hạ tỷ lệ *conservative hedging* của `gpt-4.1` trên BGL gần 3× từ `17.9% → 6.3%` và trên HDFS về `0.0%`; độ nhạy phản thực đạt `83.6%–98.4%`).
   - Chuẩn bị sẵn bộ 60 mẫu phân tầng (`analysis/rq4_explainability_rubric.csv`), 20 mẫu đối chiếu 4 họ mô hình (`analysis/rq4_cross_method_20samples.csv`), và `analysis/compute_kappa.py` (dry-run PASS) phục vụ phụ lục/đánh giá mù mở rộng.
+- **Chặng 4 (Hoàn thiện toàn văn 6 chương luận văn) HOÀN TẤT 100% ✅:**
+  - Viết mới hoàn chỉnh `thesis/chapter2_background_draft.md` (32 công trình Q1/Q2 + 3 baseline chuyên sâu + 5 khoảng trống), `thesis/chapter4_results_draft.md` (đủ RQ1–RQ4 & ND4 với 11 bảng + 4 biểu đồ SVG, 0 `[TBD]`), và `thesis/chapter6_conclusion_draft.md` (trả lời đủ RQ1–RQ4 & ND4, đóng góp, hạn chế, 5 hướng phát triển).
+  - Đồng bộ lại `thesis/chapter1_introduction_draft.md` (v2.1) và `thesis/chapter3_methodology_draft.md` với bản flagship `gpt-4.1-2025-04-14`, 4 LLM backbones và kết quả cuối `LogRAG-TG`.
 
 ---
 

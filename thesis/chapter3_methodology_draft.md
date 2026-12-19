@@ -38,7 +38,7 @@ Nghiên cứu giải quyết **4 câu hỏi nghiên cứu (RQ)** và **1 câu h�
 
 **RQ1: Độ chính xác** - *Phương pháp nào đạt F1-score cao nhất trên HDFS và BGL?*
 - Metrics: Precision, Recall, F1-score, PR-AUC
-- **Thực nghiệm:** 85 runs baseline chính thức (5 seeds trên HDFS & BGL cho toàn bộ biến thể LightAD, LogFormer và LogRAG — chi tiết tại Mục 3.4.1) + 10–20 runs ND4 (`LogRAG-TG`)
+- **Thực nghiệm:** 85 runs baseline chính thức (5 seeds trên HDFS & BGL cho toàn bộ biến thể LightAD, LogFormer và LogRAG — chi tiết tại Mục 3.4.1) + **20 runs chính thức & 3 runs ablation ND4 (`LogRAG-TG`)** + 2 bộ lưu trữ đối chiếu quy mô LLM (`gpt-4.1-mini` & `gpt-4o-mini`)
 - Statistical test: Mann-Whitney U + Holm correction
 
 **RQ2: Hiệu suất** - *Trade-off về hiệu suất (latency/throughput/VRAM) là gì?*
@@ -214,7 +214,7 @@ Giai đoạn 2 — Hậu kiểm RAG (chỉ trên các EventTemplate duy nhất b
 - DeepSVDD: `MLP(768, 128, 32)`, `nu=0.1`, `lr=1e-4`, `weight_decay=5e-4`, `MultiStepLR([50])`, `batch_size=40960` (vector hóa batching trực tiếp trên GPU), `150` epochs (`5` epochs cho smoke test)
 - Hỗ trợ đồng thời **BGL** (mức dòng `4,713,479` dòng → `836` chuỗi sạch duy nhất) và **HDFS** (`29` templates chuẩn hóa `[*]`→`<*>`, DeepSVDD huấn luyện trên `8,711,116` sự kiện của `446,578` normal blocks, gộp block bằng `np.maximum.reduceat` theo D1)
 - Knowledge Base (D6 & D7): `BAAI/bge-small-en-v1.5` (384d, \$0), cosine `> 0.8`, `top_k=5`; đánh giá `val` chỉ dùng normal templates từ `train` (`811` BGL / `17` HDFS), đánh giá `test` dùng `train + val` (`1,291` BGL / `17` HDFS) kèm kiểm toán tự động `lograg_kb_audit_{hdfs,bgl}.json` (`overlap == 0`)
-- Biến thể đánh giá: `deepsvdd_only` (`LogRAG_D` ablation), `mistral` (4-bit NF4, notebook `03b_baseline_lograg_mistral.ipynb`), `gpt` (`gpt-4o-mini-2024-07-18`, notebook `03a_baseline_lograg_gpt.ipynb`, theo dõi token & USD qua `common/pricing.py`)
+- Biến thể đánh giá: `deepsvdd_only` (`LogRAG_D` ablation), `mistral` (4-bit NF4, notebook `03b_baseline_lograg_mistral.ipynb`), `gpt` (nhánh chính flagship **`gpt-4.1-2025-04-14`** sau khi `gpt-3.5-turbo-0125` bị OpenAI ngừng phục vụ ngày 23/10/2026; kèm 2 bộ đối chiếu quy mô **`gpt-4.1-mini-2025-04-14`** & **`gpt-4o-mini-2024-07-18`**, notebook `03a_baseline_lograg_gpt.ipynb`, theo dõi token & USD qua `common/pricing.py`)
 
 ---
 
@@ -317,10 +317,10 @@ hdfs_meta.json:
 
 ### 3.4.1. Cấu hình thực nghiệm
 
-**Tổng số runs baseline chính thức:** **85 runs** (= 170 thư mục `val`/`test` chuẩn `io_contract.py`), cộng 10–20 runs đề xuất **LogRAG-TG** (ND4):
+**Tổng số runs chính thức:** **105 runs chính thức 5 seeds** (**85 runs baseline** + **20 runs đề xuất `LogRAG-TG`** = 210 thư mục `val`/`test` + 6 thư mục ablation BGL ND4 = **216 thư mục** chuẩn `io_contract.py`), kèm 2 bộ đối chiếu quy mô LLM lưu trữ (`runs/archive_gpt41_mini/`, `runs/archive_gpt4o_mini/`):
 - **LightAD (35 runs):** `knn`, `dt`, `slfn` trên HDFS & BGL + `semantics_match` trên BGL (× 5 seeds; chọn đại diện chính theo D2 trên `val`)
 - **LogFormer (20 runs):** `adapter` (D3) + ablation `scratch` trên HDFS & BGL (× 5 seeds)
-- **LogRAG (30 runs):** `deepsvdd_only` (ablation Stage 1) + `mistral` (4-bit NF4) + `gpt` (`gpt-4o-mini-2024-07-18`) trên **toàn bộ tập test của cả HDFS và BGL** (× 5 seeds) — **không subsample tập test** nhờ cơ chế gọi LLM 1 lần/unique flagged `EventTemplate`
+- **LogRAG (30 runs) & LogRAG-TG (20 runs + 3 ablations):** `deepsvdd_only` (ablation Stage 1) + `mistral` (4-bit NF4) + `gpt` (`gpt-4.1-2025-04-14`, đối chiếu thêm `gpt-4.1-mini` & `gpt-4o-mini`) trên **toàn bộ tập test của cả HDFS và BGL** (× 5 seeds) — **không subsample tập test** nhờ cơ chế gọi LLM 1 lần/unique flagged `EventTemplate`
 - **ND4 (LogRAG-TG):** 2 LLM × 5 seeds (so sánh trực tiếp với LogRAG gốc trên cùng tập dữ liệu và cùng Stage 1 DeepSVDD)
 
 **Seeds ngẫu nhiên:** [42, 123, 456, 789, 2024]
@@ -413,7 +413,7 @@ Nghiên cứu tuân thủ **ACM SIGSOFT Empirical Standards** (phiên bản 2023
 
 ### 3.6.3. Construct Validity (Tính hợp lệ đo lường)
 - **Đe dọa:** Chỉ số F1 đơn lẻ không phản ánh đánh đổi FP/FN, chi phí suy luận hay tính hữu ích của giải thích; LogRAG chỉ xuất nhãn nhị phân ở Giai đoạn 2; lượng tử hóa 4-bit NF4 và fallback `bert-base-uncased` (D5) / `bge-small-en-v1.5` (D6) có thể tạo chênh lệch nhỏ so với bài báo gốc.
-- **Giảm thiểu:** Báo cáo đồng thời P/R/F1/PR-AUC/FPR (với PR-AUC Giai đoạn 1 DeepSVDD riêng cho LogRAG theo D8), thời gian huấn luyện/suy luận, latency (warmup+100), VRAM/RAM peak và chi phí USD (cố định snapshot `gpt-4o-mini-2024-07-18` và `env/pricing.json`); tách rõ sai lệch có chủ đích trong `experiments/deviations_log.md`.
+- **Giảm thiểu:** Báo cáo đồng thời P/R/F1/PR-AUC/FPR (với PR-AUC Giai đoạn 1 DeepSVDD riêng cho LogRAG theo D8), thời gian huấn luyện/suy luận, latency (warmup+100), VRAM/RAM peak và chi phí USD (cố định snapshot **`gpt-4.1-2025-04-14`** kèm đối chiếu `gpt-4.1-mini-2025-04-14` & `gpt-4o-mini-2024-07-18` trong `env/pricing.json`, ghi nhận việc OpenAI ngừng phục vụ `gpt-3.5-turbo-0125` ngày 23/10/2026); tách rõ sai lệch có chủ đích trong `experiments/deviations_log.md`.
 
 ### 3.6.4. Conclusion Validity (Tính hợp lệ kết luận)
 - **Đe dọa:** Số lượng seed (`n=5`) nhỏ, một số thành phần mang tính tất định (KNN, `semantics_match`, LLM ở `temperature=0`), và nhiều phép so sánh cặp có thể làm tăng sai số loại I.
