@@ -133,15 +133,17 @@ class TemplateGuidedKB:
         top_k_ctx: int = 5,
         top_k_per_ctx: int = 15,
         min_ppmi: float = 0.0,
+        hybrid_sem_threshold: Optional[float] = None,
     ) -> Dict[str, Any]:
         """
         Retrieve top-K normal templates guided by PPMI co-occurrence (D9).
 
         When PPMI/context narrows the candidate pool (mode in {'seen_ppmi', 'unseen_ctx_ppmi'}):
-          - Computes cosine similarity ONLY over the filtered candidate subset.
-          - Ranks by `(1 - lambda_ppmi) * cos_sim + lambda_ppmi * ppmi_norm`.
-          - Applies `tg_threshold` (default 0.65, safe because candidates are pre-filtered
-            to the same co-occurring operational context).
+          - If `hybrid_sem_threshold` is None (Hard PPMI): computes cosine ONLY over the PPMI subset.
+          - If `hybrid_sem_threshold` is set (e.g. 0.85, Hybrid Soft PPMI): unions the PPMI
+            subset with any near-exact semantic twins (`cos_sim >= hybrid_sem_threshold`) so
+            structurally identical Drain variants are never pruned away, while preserving
+            PPMI contextual rescue for unseen templates (`cos_sim < hybrid_sem_threshold`).
         When neither query nor window context exists in KB ('full_kb_fallback'):
           - Falls back to pure semantic cosine over the full KB with strict `fallback_threshold` (0.80).
         """
@@ -171,12 +173,26 @@ class TemplateGuidedKB:
         qv = q_emb[0]
 
         if valid_cands and mode in ('seen_ppmi', 'unseen_ctx_ppmi'):
-            cand_indices = np.array([idx for idx, _ in valid_cands], dtype=np.int64)
-            ppmi_arr = np.array([sc for _, sc in valid_cands], dtype=np.float32)
-            cos_arr = self._embs[cand_indices] @ qv
-            blended = (1.0 - lambda_ppmi) * cos_arr + lambda_ppmi * ppmi_arr
-            order = np.argsort(-blended)
+            ppmi_dict = {idx: sc for idx, sc in valid_cands}
+            if hybrid_sem_threshold is not None:
+                cos_all = self._embs @ qv
+                high_sem = np.flatnonzero(cos_all >= float(hybrid_sem_threshold))
+                union_set = set(ppmi_dict.keys()) | set(int(i) for i in high_sem.tolist())
+                cand_indices = np.array(sorted(union_set), dtype=np.int64)
+                cos_arr = cos_all[cand_indices]
+                ppmi_arr = np.array([ppmi_dict.get(int(i), 0.0) for i in cand_indices], dtype=np.float32)
+                raw_blend = (1.0 - lambda_ppmi) * cos_arr + lambda_ppmi * ppmi_arr
+                # Preserve near-exact semantic twins without penalizing them for zero window co-occurrence
+                blended = np.where(cos_arr >= float(hybrid_sem_threshold), np.maximum(cos_arr, raw_blend), raw_blend)
+                if len(high_sem) > 0:
+                    mode = f"{mode}_hybrid"
+            else:
+                cand_indices = np.array([idx for idx, _ in valid_cands], dtype=np.int64)
+                ppmi_arr = np.array([sc for _, sc in valid_cands], dtype=np.float32)
+                cos_arr = self._embs[cand_indices] @ qv
+                blended = (1.0 - lambda_ppmi) * cos_arr + lambda_ppmi * ppmi_arr
 
+            order = np.argsort(-blended)
             hits, scores, cos_out, ppmi_out = [], [], [], []
             for pos in order[:top_k]:
                 sc = float(blended[pos])

@@ -139,6 +139,7 @@ def run_lograg_tg(
     tg_threshold: float = 0.65,
     fallback_threshold: float = 0.80,
     lambda_ppmi: float = 0.25,
+    hybrid_sem_threshold: Optional[float] = None,
     rag_topk: int = 5,
     top_k_seen: int = 30,
     top_k_ctx: int = 5,
@@ -170,7 +171,7 @@ def run_lograg_tg(
         f"\n{'=' * 78}\n"
         f"LogRAG-TG [{variant_name.upper()}] dataset={dataset.upper()} | device={device} | "
         f"scoring={scoring} tg_thr={tg_threshold} fb_thr={fallback_threshold} lam={lambda_ppmi} "
-        f"topk={rag_topk} seeds={list(seeds_list)}{' [SMOKE]' if smoke else ''}\n{'=' * 78}"
+        f"hybrid_sem={hybrid_sem_threshold} topk={rag_topk} seeds={list(seeds_list)}{' [SMOKE]' if smoke else ''}\n{'=' * 78}"
     )
 
     # 1. Prepare dataset identically to baseline LogRAG + build zero-leakage PPMI graphs
@@ -421,6 +422,7 @@ def run_lograg_tg(
                     top_k_seen=top_k_seen,
                     top_k_ctx=top_k_ctx,
                     top_k_per_ctx=top_k_per_ctx,
+                    hybrid_sem_threshold=hybrid_sem_threshold,
                 )
                 hits = ret['templates']
                 ctx_str = str(hits) if hits else 'None'
@@ -614,6 +616,7 @@ def run_lograg_tg(
                         'svdd_epochs': svdd_epochs, 'svdd_nu': svdd_nu, 'svdd_lr': svdd_lr,
                         'svdd_R': svdd.R, 'scoring': scoring, 'tg_threshold': tg_threshold,
                         'fallback_threshold': fallback_threshold, 'lambda_ppmi': lambda_ppmi,
+                        'hybrid_sem_threshold': hybrid_sem_threshold,
                         'rag_topk': rag_topk, 'top_k_seen': top_k_seen, 'top_k_ctx': top_k_ctx,
                         'top_k_per_ctx': top_k_per_ctx, 'prompt': 'prompt5',
                         'stage1_svdd_metrics': res['svdd_metrics'],
@@ -663,6 +666,7 @@ def main() -> None:
     ap.add_argument('--tg-threshold', type=float, default=0.65)
     ap.add_argument('--fallback-threshold', type=float, default=0.80)
     ap.add_argument('--lambda-ppmi', type=float, default=0.25)
+    ap.add_argument('--hybrid-sem-threshold', type=float, default=None)
     ap.add_argument('--rag-topk', type=int, default=5)
     ap.add_argument('--variant-tag', default=None)
     ap.add_argument('--out-dir', default='runs/lograg_tg')
@@ -678,6 +682,7 @@ def main() -> None:
         bgl_parquet=args.bgl_parquet, svdd_epochs=args.svdd_epochs,
         scoring=args.scoring, tg_threshold=args.tg_threshold,
         fallback_threshold=args.fallback_threshold, lambda_ppmi=args.lambda_ppmi,
+        hybrid_sem_threshold=args.hybrid_sem_threshold,
         rag_topk=args.rag_topk, variant_tag=args.variant_tag,
         out_dir=args.out_dir, smoke=args.smoke, smoke_max_templates=args.smoke_max_templates,
         save_predictions=not args.no_save, use_dummy=args.dummy,

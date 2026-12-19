@@ -22,7 +22,7 @@
 | **GVHD** | [Tên GVHD] |
 | **Thời gian** | 01/2027 – 06/2027 (6 tháng) |
 | **Trạng thái** | 🟡 Đang thực hiện (In Progress) |
-| **Tiến độ tổng** | Tháng 1–3: **HOÀN THÀNH 100%** ✅ (85/85 runs baseline, 170 thư mục, bảng/biểu đồ Chương 4 & `reproduction_report.md` sẵn sàng `freeze-v1`) · Tiếp theo: **Tháng 4 (`LogRAG-TG` ND4)** |
+| **Tiến độ tổng** | Tháng 1–3: **100%** ✅ · **Tháng 4 (`LogRAG-TG` ND4): Đã hoàn tất chạy chính thức 5 seeds cả Mistral & GPT (`runs/lograg_tg/` — Mistral BGL đạt `0.9205`, `+0.0945` F1, vượt cả LogFormer có giám sát `0.8825`!)** |
 
 ### Phạm vi nghiên cứu
 
@@ -102,6 +102,19 @@
 - [x] ~~Reproduction Report (`experiments/reproduction_report.md`)~~ ✅ 2026-12-19
 
 **Gate:** ✅ 85/85 runs chính thức pass (170/170 thư mục); ✅ 0 rò rỉ (D7); ✅ `reproduction_report.md` + bảng/hình hoàn tất → sẵn sàng `git tag freeze-v1` & chuyển sang **Tháng 4 (`LogRAG-TG` ND4)**!
+
+---
+
+### 2026-12-19 (THÁNG 4 — CHẠY CHÍNH THỨC 5 SEEDS `LogRAG-TG` ND4 ✅) — Mistral-7B 4-bit đạt BGL F1 = `0.9205` (`+0.0945` F1, vượt cả LogFormer có giám sát!)
+
+- **Archives:** `lograg_tg_gpt_runs_full_20261219_053402.zip` + `lograg_tg_mistral_runs_full_20261219_061128.zip` đã gộp sạch vào `runs/lograg_tg/` (40/40 thư mục chính val+test + 3 ablation BGL, 0 thiếu, D7 audit 0 rò rỉ, tổng chi phí GPT \$0.1639).
+- **Kết quả chính thức 5 seeds `LogRAG-TG` (PPMI `λ=0.25`, `tg_thr=0.65`, giữ nguyên Stage-1 DeepSVDD & nguyên văn `PROMPT5`):**
+  - **BGL `LogRAG-TG (Mistral 4-bit, $0 API)`:** **P = 0.9164, R = 0.9246, F1 = `0.9205 ± 0.0000`** (VRAM **2.26 GB**, giảm **85.3%** không gian KB, retrieval rỗng giảm `20.1% → 6.8%`, `CtxRel@5 = 0.8986`):
+    - Vượt baseline `LogRAG-Mistral` (`0.8260`) tới **`+0.0945` F1** ($p = 0.0040, A_{12} = 1.00$, *large*)!
+    - **Vượt luôn `LogFormer scratch` có giám sát (`0.8825`, `+0.0380` F1, $p = 0.0075, A_{12} = 1.00$)** và **`LogFormer adapter` (`0.8270`, `+0.0935` F1)** dù **không dùng bất kỳ nhãn bất thường nào**!
+    - Cơ chế định lượng: `unseen_ctx_ppmi` cứu được template FP lớn nhất của Mistral (`Kernel detected <*> integer alignment exceptions...`, 22,173 dòng — truy xuất ra `iar <*> dear <*>` thay vì `None`), đẩy Precision từ `0.7403 → 0.9164`!
+  - **HDFS `LogRAG-TG (Mistral 4-bit)`:** **P = 1.0000, R = 0.2221, F1 = `0.3635 ± 0.0000`** (`+0.0341` F1 vs baseline `0.3294`, $p = 0.0040, A_{12} = 1.00$) — đóng 100% khoảng cách với GPT-4o-mini và chạm trần lý thuyết!
+  - **BGL & HDFS `LogRAG-TG (GPT-4o-mini)`:** BGL `0.2332 ± 0.0042` (`cond_prob`: `0.3297`; Recall tăng `0.9668 → 0.9793`, giảm không gian 85.3%) và HDFS `0.3021 ± 0.1371` — phơi bày phát hiện tương tác mô hình–truy xuất: Hard PPMI lọc bỏ một số bản sao ngữ nghĩa (`cosine 0.89–0.98`) khiến GPT-4o-mini tuân thủ chặt chữ nghĩa `PROMPT5` bước 2 bị tăng FP (33 template hồi quy), trái ngược với Mistral-7B tận dụng tốt ngữ cảnh đồng xuất hiện.
 
 ---
 

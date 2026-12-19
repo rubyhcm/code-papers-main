@@ -181,6 +181,30 @@ def test_real_bgl_ppmi_zero_leakage() -> None:
           f"median_deg={st['median_degree']:.1f}, isolated={st['isolated_templates']}")
 
 
+def test_hybrid_soft_ppmi_preserves_semantic_twins() -> None:
+    """Verify Hybrid Soft PPMI never prunes a near-exact semantic twin outside the window PPMI pool."""
+    wins = (
+        [['total ddr error detected corrected', 'ddr rank status ok']] * 4
+        + [['ce sym mask hardware', 'ciodb restarted normal']] * 4
+    )
+    cooc = CooccurrenceMatrix(scoring='ppmi').fit(wins)
+    kb = TemplateGuidedKB(cooc.vocab, cooc, use_dummy=True)
+
+    # Query is a semantic twin of 'total ddr error detected corrected', but co-occurred with 'ce sym mask hardware'
+    q = 'total ddr error detected corrected'
+    ctx = [('ce sym mask hardware', 5.0)]
+
+    # Hard PPMI (hybrid_sem_threshold=None) only looks at CE/ciodb neighborhood (cannot see 'total ddr...' if q unseen)
+    q_var = 'total ddr error detected corrected seconds'
+    res_hard = kb.retrieve(q_var, context_templates=ctx, top_k=3, tg_threshold=0.2, hybrid_sem_threshold=None)
+    assert 'total ddr error detected corrected' not in res_hard['templates']
+
+    # Hybrid Soft PPMI preserves the high-similarity twin!
+    res_hyb = kb.retrieve(q_var, context_templates=ctx, top_k=3, tg_threshold=0.2, hybrid_sem_threshold=0.75)
+    assert res_hyb['templates'][0] == 'total ddr error detected corrected'
+    assert res_hyb['mode'].endswith('_hybrid')
+
+
 def test_runner_syntax() -> None:
     src = (ROOT / 'runners' / 'run_lograg_tg.py').read_text(encoding='utf-8')
     ast.parse(src)
@@ -193,6 +217,7 @@ def main() -> None:
         test_save_and_load_roundtrip,
         test_d9_seen_and_unseen_contextual_fallback,
         test_template_guided_kb_search_space_reduction_and_d10,
+        test_hybrid_soft_ppmi_preserves_semantic_twins,
         test_real_bgl_ppmi_zero_leakage,
         test_runner_syntax,
     ]
