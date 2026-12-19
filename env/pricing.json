@@ -2,12 +2,19 @@
   "pricing_date": "2024-07-18",
   "note": "Verify current prices at https://openai.com/api/pricing/ before running experiments",
   "models": {
+    "gpt-4.1-2025-04-14": {
+      "input_per_1m_tokens": 2.00,
+      "output_per_1m_tokens": 8.00,
+      "currency": "USD",
+      "context_window": 1048576,
+      "note": "Flagship API LLM backbone (2025-04-14 pinned snapshot, drop-in Chat Completions JSON mode)"
+    },
     "gpt-3.5-turbo-0125": {
       "input_per_1m_tokens": 0.50,
       "output_per_1m_tokens": 1.50,
       "currency": "USD",
       "context_window": 16385,
-      "note": "Exact GPT-3.5-turbo pinned snapshot matching LogRAG (ISSRE 2024)"
+      "note": "Historical reference from LogRAG (ISSRE 2024); shut down by OpenAI on 2026-10-23"
     },
     "gpt-4.1-mini-2025-04-14": {
       "input_per_1m_tokens": 0.40,
